@@ -1,0 +1,99 @@
+# Spec Delta
+
+## Purpose
+
+Go のリポジトリを型情報付きで読み、構造グラフに変換する。
+同じ入力から同じグラフを作り直せるように、解析の入力の範囲と、Go のツールチェーンに渡す環境を固定する。
+
+## ADDED Requirements
+
+### Requirement: コードの構造をグラフに入れる
+
+解析器は、対象のリポジトリのモジュール、パッケージ、ファイル、型、関数、メソッド、インターフェースをノードとして構造グラフに入れなければならない（SHALL）。
+モジュールからパッケージ、パッケージからファイル、ファイルから宣言への `contains` の辺と、パッケージ間の `imports` の辺を入れなければならない（SHALL）。
+
+#### Scenario: 単一モジュールのリポジトリ
+
+- **WHEN** `go.mod` を一つ持ち、`cmd/app` が `internal/core` を import するリポジトリを解析する
+- **THEN** グラフにはモジュール、二つのパッケージ、それぞれのファイルと宣言のノードがあり、`cmd/app` から `internal/core` への `imports` の辺がある
+
+### Requirement: 解析の対象から外すもの
+
+解析器は、`--out` の出力先と、直下に `.evidence.json` を持つディレクトリと、`.repowiki/` の配下を解析の対象から外さなければならない（SHALL）。
+
+#### Scenario: 前回と違う出力先に古い出力が残っている
+
+- **WHEN** 以前 `--out docs/wiki` で生成した出力が残ったまま、`--out wiki` を指定して解析する
+- **THEN** `wiki/` と、`.evidence.json` を持つ `docs/wiki/` のどちらの Markdown も構造グラフに入らない
+
+### Requirement: Go のツールチェーンに渡す環境の固定
+
+解析器は `go list` を呼ぶ前に、`GOTOOLCHAIN=local`、`GOPROXY=off`、`CGO_ENABLED=0`、空の `GOFLAGS` を設定しなければならない（SHALL）。
+`GOWORK` は、リポジトリのルートに `go.work` があればそれを指し、なければ `off` にしなければならない（SHALL）。
+
+#### Scenario: 依存がモジュールキャッシュにない
+
+- **WHEN** 依存モジュールがモジュールキャッシュにも `vendor/` にもない状態で解析する
+- **THEN** 解析器はダウンロードを試みず、`go mod download` の実行を求めるエラーで終わる
+
+#### Scenario: go.mod がより新しいツールチェーンを要求する
+
+- **WHEN** 対象の `go.mod` の `toolchain` 行が手元の `go` より新しい版を指す
+- **THEN** 解析器は別の版のツールチェーンを取得せず、必要な版を示すエラーで終わる
+
+### Requirement: repowiki 自身の Go の版との比較
+
+解析器は解析の前に、対象の各モジュールの `go.mod` の `go` 行と、repowiki のビルドに使われた Go の版を比べなければならない（SHALL）。
+`go` 行のほうが新しければ、型検査を始めずに repowiki の更新を求めるエラーで終わらなければならない（SHALL）。
+
+#### Scenario: 対象が新しい言語の版を使う
+
+- **WHEN** repowiki が Go 1.27 でビルドされ、対象の `go.mod` に `go 1.28` と書かれている
+- **THEN** 解析器は型検査の途中で失敗するのではなく、repowiki の更新を求めるエラーで終わる
+
+### Requirement: ビルド構成の固定
+
+解析器は、既定で `GOOS=linux`、`GOARCH=amd64` で解析しなければならない（SHALL）。
+`--goos` と `--goarch`、または `.repowiki/config.yaml` の指定があれば、それに従わなければならない（SHALL）。
+実行する人の OS や環境変数の `GOOS`、`GOARCH` で既定を変えてはならない（MUST NOT）。
+
+#### Scenario: Windows の手元で実行する
+
+- **WHEN** Windows の手元で、ビルド構成を指定せずに解析する
+- **THEN** `linux` と `amd64` の構成で解析され、Linux の CI で解析した結果と同じグラフになる
+
+### Requirement: ビルドから除外されたファイル
+
+解析器は、ビルド構成やビルドタグ、cgo によって読まれなかったファイルを、宣言を持たないファイルのノードとしてグラフに入れ、除外の理由を属性に持たせなければならない（SHALL）。
+`import "C"` を持つファイルは、cgo を理由に除外されたファイルとして扱わなければならない（SHALL）。
+
+#### Scenario: OS ごとに分けたファイル
+
+- **WHEN** `foo_linux.go` と `foo_windows.go` が同じ関数 `Open` を定義しているリポジトリを既定の構成で解析する
+- **THEN** `Open` のノードは一つだけで、`foo_windows.go` はビルドタグを理由に除外されたファイルのノードとして入る
+
+### Requirement: テストを含むパッケージの重複の除去
+
+解析器は、テストを含まない版のパッケージから宣言のノードを作り、テストを含む版からは `_test.go` のファイルにある宣言だけを取り込まなければならない（SHALL）。
+同じ ID のノードを二度登録してはならない（MUST NOT）。
+
+#### Scenario: 内部テストを持つパッケージ
+
+- **WHEN** `pkg` に `pkg.go` と `pkg_test.go`（同じパッケージ名）がある
+- **THEN** `pkg.go` の宣言のノードは一度だけ登録され、`pkg_test.go` の宣言のノードも登録される
+
+### Requirement: 対象とするモジュールの決め方
+
+解析器は、リポジトリのルートに `go.work` があれば、そこに列挙されたモジュールのうちリポジトリ内にあるものを対象にしなければならない（SHALL）。
+`go.work` がリポジトリの外のモジュールを指していれば、そのモジュールは対象にせず、警告を出さなければならない（SHALL）。
+`go.work` がなければ、`vendor/` と `testdata/` の配下を除くリポジトリ内のすべての `go.mod` を対象にしなければならない（SHALL）。
+
+#### Scenario: go.work がリポジトリの外を指す
+
+- **WHEN** `go.work` に `use ./api` と `use ../shared` がある
+- **THEN** `./api` のモジュールだけが解析され、`../shared` を対象から外したことが警告される
+
+#### Scenario: go.work がない複数モジュール
+
+- **WHEN** ルートと `tools/` に `go.mod` があり、`testdata/fixture/` にも `go.mod` がある
+- **THEN** ルートと `tools/` の二つのモジュールが解析され、`testdata/fixture/` は対象にならない
