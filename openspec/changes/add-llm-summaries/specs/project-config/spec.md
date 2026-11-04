@@ -22,6 +22,16 @@ LLM を使う生成で `.repowiki/config.yaml` がなければ、`language` の�
 - **WHEN** `.repowiki/config.yaml` のないリポジトリで LLM を使う生成を行う
 - **THEN** `.repowiki/config.yaml` が作られ、`language: en` の行が書かれている
 
+### Requirement: 段階ごとのモデルの指定
+
+`.repowiki/config.yaml` の `models` に、ファイル要約とパッケージ要約に使う `summary` と、それ以外の呼び出しに使う `page` を指定できなければならない（SHALL）。
+指定がない段階には、repowiki の既定のモデルを使わなければならない（SHALL）。
+
+#### Scenario: summary だけを指定する
+
+- **WHEN** `.repowiki/config.yaml` に `models: {summary: <モデル名>}` だけが書かれている
+- **THEN** ファイル要約とパッケージ要約には指定のモデルが、それ以外には既定の `page` のモデルが使われる
+
 ### Requirement: 生成の指示
 
 `.repowiki/config.yaml` に書いた生成の指示（文体や訳語の好み）を、すべての LLM の呼び出しのプロンプトに含めなければならない（SHALL）。
