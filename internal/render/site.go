@@ -1,0 +1,227 @@
+// Package render は構造グラフからページを組み立て、Markdown と根拠の一覧 .evidence.json を書き出す。
+package render
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/vcs"
+)
+
+// Site はページの生成に必要な入力。
+type Site struct {
+	Graph *graph.Graph
+	// RepoRoot と OutDir は絶対パス。ソースへの相対リンクの計算に使う。
+	RepoRoot, OutDir string
+	Pkgsite          PkgsiteOptions
+	VCS              vcs.Info
+	GOOS, GOARCH     string
+	// Repowiki と GoVersion は .evidence.json に記録する版。
+	Repowiki, GoVersion string
+}
+
+// page は組み立て中のページ。
+type page struct {
+	path   string
+	blocks []block.Block
+}
+
+func (p *page) heading(level int, text string) {
+	p.blocks = append(p.blocks, block.Block{Kind: block.Heading, Level: level, Text: text})
+}
+
+func (p *page) header(cells ...string) {
+	p.blocks = append(p.blocks, block.Block{Kind: block.Row, Header: true, Cells: cells})
+}
+
+func (p *page) fact(b block.Block, evidence ...string) {
+	b.Basis = block.Fact
+	b.Evidence = evidence
+	p.blocks = append(p.blocks, b)
+}
+
+func (p *page) para(text string, evidence ...string) {
+	p.fact(block.Block{Kind: block.Paragraph, Text: text}, evidence...)
+}
+
+func (p *page) row(cells []string, evidence ...string) {
+	p.fact(block.Block{Kind: block.Row, Cells: cells}, evidence...)
+}
+
+func (p *page) item(text string, evidence ...string) {
+	p.fact(block.Block{Kind: block.Item, Text: text}, evidence...)
+}
+
+// Build はすべてのページと .evidence.json を組み立て、出力先からのパスと内容の対応を返す。
+func (s *Site) Build() (map[string][]byte, error) {
+	l := linker{repoRoot: s.RepoRoot, outDir: s.OutDir}
+	var pages []*page
+	for _, m := range s.Graph.NodesOfKind(graph.KindModule) {
+		pages = append(pages, s.modulePage(l, m))
+		for _, e := range s.Graph.Outgoing(m.ID, graph.EdgeContains) {
+			n, ok := s.Graph.Node(e.To)
+			if !ok || n.Kind != graph.KindPackage {
+				continue
+			}
+			if pd, _ := graph.Data[*graph.PackageData](n); pd == nil || pd.XTest {
+				continue
+			}
+			pages = append(pages, s.packagePage(l, m, n))
+		}
+	}
+
+	files := map[string][]byte{}
+	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion}
+	for _, p := range pages {
+		blocks := s.finalize(p.blocks)
+		block.AssignSections(blocks)
+		files[p.path] = []byte(block.Write(blocks))
+		for _, b := range blocks {
+			eb := EvidenceBlock{Page: p.path, Hash: b.Hash(), Basis: string(b.Basis)}
+			for _, id := range b.Evidence {
+				n, _ := s.Graph.Node(id)
+				eb.Evidence = append(eb.Evidence, Ref{ID: id, Version: graph.ContentHash(n), File: n.Location.File, Line: n.Location.StartLine})
+			}
+			ev.Blocks = append(ev.Blocks, eb)
+		}
+	}
+	data, err := ev.Marshal()
+	if err != nil {
+		return nil, err
+	}
+	files[EvidenceFileName] = data
+	return files, nil
+}
+
+// finalize は根拠を検査し、書き出すブロックだけを残す。
+//   - 根拠の ID のうちグラフに実在しないものは落とし、実在する根拠を一つも持たない事実のブロックは書かない
+//   - データの行が続かない表の見出しの行は書かない
+//   - 中身のブロックが一つも残らなかった節は、見出しごと書かない
+func (s *Site) finalize(in []block.Block) []block.Block {
+	var kept []block.Block
+	for _, b := range in {
+		if len(b.Evidence) > 0 || b.Basis == block.Fact {
+			var ids []string
+			seen := map[string]bool{}
+			for _, id := range b.Evidence {
+				if _, ok := s.Graph.Node(id); ok && !seen[id] {
+					seen[id] = true
+					ids = append(ids, id)
+				}
+			}
+			sort.Strings(ids)
+			if b.Basis == block.Fact && len(ids) == 0 {
+				continue
+			}
+			b.Evidence = ids
+		}
+		kept = append(kept, b)
+	}
+
+	var rows []block.Block
+	for i, b := range kept {
+		if b.Kind == block.Row && b.Header && (i+1 >= len(kept) || kept[i+1].Kind != block.Row || kept[i+1].Header) {
+			continue
+		}
+		rows = append(rows, b)
+	}
+
+	// 次の同じ深さ以浅の見出しまでに中身のブロックがない節は、見出しごと落とす（ページの題の h1 は残す）
+	var out []block.Block
+	for i, b := range rows {
+		if b.Kind == block.Heading && b.Level > 1 && !sectionHasContent(rows, i) {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+func sectionHasContent(blocks []block.Block, i int) bool {
+	level := blocks[i].Level
+	for _, b := range blocks[i+1:] {
+		if b.Kind == block.Heading {
+			if b.Level <= level {
+				return false
+			}
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+// Write は Build の結果を出力先に書き出す。
+// 前回の .evidence.json に記録されていて今回は作らなかったページは消す。内容が同じファイルは書き直さない。
+func Write(outDir string, files map[string][]byte) error {
+	prev, err := readEvidence(filepath.Join(outDir, EvidenceFileName))
+	if err != nil {
+		return err
+	}
+	if prev != nil {
+		for _, p := range prev.Pages() {
+			if _, ok := files[p]; ok {
+				continue
+			}
+			full := filepath.Join(outDir, filepath.FromSlash(p))
+			if err := os.Remove(full); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+			removeEmptyDirs(outDir, filepath.Dir(full))
+		}
+	}
+	paths := make([]string, 0, len(files))
+	for p := range files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	for _, p := range paths {
+		full := filepath.Join(outDir, filepath.FromSlash(p))
+		if old, err := os.ReadFile(full); err == nil && bytes.Equal(old, files[p]) {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(full, files[p], 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func readEvidence(path string) (*Evidence, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var ev Evidence
+	if err := json.Unmarshal(data, &ev); err != nil {
+		return nil, nil // 読めない一覧は無視し、古いページを消さない
+	}
+	return &ev, nil
+}
+
+// removeEmptyDirs は dir から root の手前まで、空になったディレクトリを消す。
+func removeEmptyDirs(root, dir string) {
+	for {
+		rel, err := filepath.Rel(root, dir)
+		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return
+		}
+		if err := os.Remove(dir); err != nil { // 空でなければ失敗する
+			return
+		}
+		dir = filepath.Dir(dir)
+	}
+}

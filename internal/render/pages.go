@@ -1,0 +1,315 @@
+package render
+
+import (
+	"go/doc"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/render/block"
+)
+
+func (s *Site) modulePage(l linker, m graph.Node) *page {
+	md, _ := graph.Data[*graph.ModuleData](m)
+	p := &page{path: ModulePagePath(md.Path)}
+	p.heading(1, md.Path)
+	intro := mdLink("go.mod", l.source(p.path, m.Location.File, m.Location.StartLine))
+	if md.GoVersion != "" {
+		intro += "（`go " + md.GoVersion + "`）"
+	}
+	p.para("モジュールの定義："+intro, m.ID)
+
+	replaceOf := func(r graph.Require) string {
+		for _, rp := range md.Replaces {
+			if rp.OldPath == r.Path && (rp.OldVersion == "" || rp.OldVersion == r.Version) {
+				if rp.NewVersion != "" {
+					return code(rp.NewPath + " " + rp.NewVersion)
+				}
+				return code(rp.NewPath)
+			}
+		}
+		return ""
+	}
+
+	p.heading(2, "リポジトリ内のモジュールへの依存")
+	p.header("モジュール", "バージョン", "置き換え先")
+	for _, r := range md.Requires {
+		target := graph.ModuleID(r.Path)
+		if _, ok := s.Graph.Node(target); !ok {
+			continue
+		}
+		p.row([]string{mdLink(r.Path, l.page(p.path, ModulePagePath(r.Path))), code(r.Version), replaceOf(r)}, m.ID, target)
+	}
+
+	p.heading(2, "外部のモジュールへの依存")
+	p.header("モジュール", "バージョン", "間接", "置き換え先")
+	for _, r := range md.Requires {
+		if _, ok := s.Graph.Node(graph.ModuleID(r.Path)); ok {
+			continue
+		}
+		indirect := ""
+		if r.Indirect {
+			indirect = "indirect"
+		}
+		p.row([]string{code(r.Path), code(r.Version), indirect, replaceOf(r)}, m.ID)
+	}
+
+	p.heading(2, "パッケージ")
+	p.header("パッケージ", "概要")
+	for _, e := range s.Graph.Outgoing(m.ID, graph.EdgeContains) {
+		n, ok := s.Graph.Node(e.To)
+		pd, _ := graph.Data[*graph.PackageData](n)
+		if !ok || pd == nil || pd.XTest {
+			continue
+		}
+		p.row([]string{mdLink(pd.ImportPath, l.page(p.path, PackagePagePath(md.Path, pd.ImportPath))), packageSynopsis(pd.Doc)}, n.ID)
+	}
+	return p
+}
+
+func packageSynopsis(text string) string {
+	return new(doc.Package).Synopsis(text)
+}
+
+// packageFiles はパッケージのファイルのノードを ID の順に返す。外部テストパッケージのファイルも含める。
+func (s *Site) packageFiles(pkg graph.Node) []graph.Node {
+	var out []graph.Node
+	ids := []string{pkg.ID}
+	if _, ok := s.Graph.Node(pkg.ID + "_test"); ok {
+		ids = append(ids, pkg.ID+"_test")
+	}
+	for _, id := range ids {
+		for _, e := range s.Graph.Outgoing(id, graph.EdgeContains) {
+			if n, ok := s.Graph.Node(e.To); ok && n.Kind == graph.KindFile {
+				out = append(out, n)
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+var declKindLabel = map[graph.NodeKind]string{
+	graph.KindType:      "型",
+	graph.KindInterface: "インターフェース",
+	graph.KindFunction:  "関数",
+	graph.KindMethod:    "メソッド",
+}
+
+func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
+	md, _ := graph.Data[*graph.ModuleData](m)
+	pd, _ := graph.Data[*graph.PackageData](pkg)
+	p := &page{path: PackagePagePath(md.Path, pd.ImportPath)}
+	p.heading(1, pd.ImportPath)
+	p.para("モジュール "+mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path)))+"、ディレクトリ "+mdLink(pd.Dir, l.source(p.path, pd.Dir, 0)), pkg.ID)
+	for _, para := range strings.Split(pd.Doc, "\n\n") {
+		if strings.TrimSpace(para) == "" {
+			continue
+		}
+		p.para(para, pkg.ID)
+		p.blocks[len(p.blocks)-1].Basis = block.Doc
+	}
+
+	files := s.packageFiles(pkg)
+	var built []graph.Node // ビルドに含まれたファイル
+	for _, f := range files {
+		if fd, _ := graph.Data[*graph.FileData](f); fd != nil && fd.Excluded == "" {
+			built = append(built, f)
+		}
+	}
+
+	// API リファレンス：pkg.go.dev にリンクするか、公開 API の一覧を書く
+	if u := pkgsiteURL(s.Pkgsite, md.Path, md.Dir, pd.ImportPath, s.VCS); u != "" {
+		p.heading(2, "API リファレンス")
+		p.para("公開 API は "+mdLink(strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://"), u)+" を参照する。", pkg.ID)
+	} else {
+		p.heading(2, "公開 API")
+		p.header("宣言", "種類", "概要")
+		var decls []graph.Node
+		for _, f := range built {
+			if fd, _ := graph.Data[*graph.FileData](f); fd.Test {
+				continue
+			}
+			for _, e := range s.Graph.Outgoing(f.ID, graph.EdgeContains) {
+				n, ok := s.Graph.Node(e.To)
+				if dd, _ := graph.Data[*graph.DeclData](n); ok && dd != nil && dd.Exported && dd.Package == pd.ImportPath {
+					decls = append(decls, n)
+				}
+			}
+		}
+		sort.Slice(decls, func(i, j int) bool { return decls[i].ID < decls[j].ID })
+		for _, n := range decls {
+			dd, _ := graph.Data[*graph.DeclData](n)
+			p.row([]string{mdLink(code(dd.Signature), l.source(p.path, n.Location.File, n.Location.StartLine)), declKindLabel[n.Kind], dd.Synopsis}, n.ID)
+		}
+	}
+
+	// 依存先のパッケージ（テストを除くファイルの import）
+	p.heading(2, "依存先のパッケージ")
+	p.header("パッケージ", "種別")
+	importers := map[string][]string{}
+	for _, f := range built {
+		fd, _ := graph.Data[*graph.FileData](f)
+		if fd.Test {
+			continue
+		}
+		for _, imp := range fd.Imports {
+			importers[imp] = append(importers[imp], f.ID)
+		}
+	}
+	imports := make([]string, 0, len(importers))
+	for imp := range importers {
+		imports = append(imports, imp)
+	}
+	sort.Strings(imports)
+	for _, imp := range imports {
+		ev := importers[imp]
+		if target, ok := s.Graph.Node(imp); ok && target.Kind == graph.KindPackage {
+			tpd, _ := graph.Data[*graph.PackageData](target)
+			p.row([]string{mdLink(imp, l.page(p.path, PackagePagePath(tpd.Module, imp))), "リポジトリ内"}, append([]string{target.ID}, ev...)...)
+			continue
+		}
+		kind := "外部"
+		if first, _, _ := strings.Cut(imp, "/"); !strings.Contains(first, ".") {
+			kind = "標準ライブラリ"
+		}
+		p.row([]string{code(imp), kind}, ev...)
+	}
+
+	// ファイル
+	p.heading(2, "ファイル")
+	p.header("ファイル", "行数", "宣言", "備考")
+	for _, f := range built {
+		fd, _ := graph.Data[*graph.FileData](f)
+		var notes []string
+		if fd.Test {
+			notes = append(notes, "テスト")
+		}
+		if fd.Generated {
+			notes = append(notes, "生成コード")
+		}
+		if fd.BuildConstraint != "" {
+			notes = append(notes, code("//go:build "+fd.BuildConstraint))
+		}
+		decls := len(s.Graph.Outgoing(f.ID, graph.EdgeContains))
+		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), strconv.Itoa(f.Location.EndLine), strconv.Itoa(decls), strings.Join(notes, "、")}, f.ID)
+	}
+
+	// 生成コード
+	p.heading(2, "生成コード")
+	p.header("ファイル", "ツール", "生成の入力", "再生成")
+	for _, f := range built {
+		fd, _ := graph.Data[*graph.FileData](f)
+		if !fd.Generated {
+			continue
+		}
+		var inputs []string
+		for _, in := range fd.GeneratedFrom {
+			if rel, ok := s.findInput(pd.Dir, in); ok {
+				inputs = append(inputs, mdLink(in, l.source(p.path, rel, 0)))
+			} else {
+				inputs = append(inputs, code(in))
+			}
+		}
+		var regen []string
+		ev := []string{f.ID}
+		for _, d := range s.generateDirectives(m, pkg, f, fd) {
+			regen = append(regen, mdLink(code("//go:generate "+d.cmd), l.source(p.path, d.file, d.line)))
+			ev = append(ev, d.file)
+		}
+		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), code(fd.Generator), strings.Join(inputs, "、"), strings.Join(regen, "、")}, ev...)
+	}
+
+	// 除外されたファイル
+	p.heading(2, "このビルド構成（"+s.GOOS+"/"+s.GOARCH+"）で除外されたファイル")
+	for _, f := range files {
+		fd, _ := graph.Data[*graph.FileData](f)
+		if fd == nil || fd.Excluded == "" {
+			continue
+		}
+		reason := "cgo"
+		if fd.Excluded == graph.ExcludedBuildConstraints {
+			reason = "ビルド制約"
+			if fd.BuildConstraint != "" {
+				reason += "（" + code("//go:build "+fd.BuildConstraint) + "）"
+			} else {
+				reason += "（ファイル名）"
+			}
+		}
+		p.item(mdLink(f.Name, l.source(p.path, f.ID, 0))+"："+reason, f.ID)
+	}
+	return p
+}
+
+// findInput は生成の入力ファイルを、パッケージのディレクトリ、リポジトリのルートの順に探す。
+func (s *Site) findInput(pkgDir, in string) (string, bool) {
+	for _, base := range []string{pkgDir, "."} {
+		rel := path.Clean(path.Join(base, filepath.ToSlash(in)))
+		if strings.HasPrefix(rel, "../") {
+			continue
+		}
+		if st, err := os.Stat(filepath.Join(s.RepoRoot, filepath.FromSlash(rel))); err == nil && !st.IsDir() {
+			return rel, true
+		}
+	}
+	return "", false
+}
+
+type directive struct {
+	cmd  string
+	file string
+	line int
+}
+
+// generateDirectives は生成コードのファイルを出力する //go:generate 指示を探す。
+// 指示がファイル名を含むか、指示のツールが生成コードの先頭行のツールと一致するものを選び、
+// 同じパッケージに見つからなければ同じモジュールから探す。
+func (s *Site) generateDirectives(m, pkg graph.Node, gen graph.Node, gd *graph.FileData) []directive {
+	match := func(files []graph.Node) []directive {
+		var out []directive
+		for _, f := range files {
+			fd, _ := graph.Data[*graph.FileData](f)
+			if fd == nil {
+				continue
+			}
+			for _, g := range fd.GoGenerate {
+				if strings.Contains(g.Command, gen.Name) || (gd.Generator != "" && directiveTool(g.Command) == gd.Generator) {
+					out = append(out, directive{cmd: g.Command, file: f.ID, line: g.Line})
+				}
+			}
+		}
+		return out
+	}
+	if d := match(s.packageFiles(pkg)); len(d) > 0 {
+		return d
+	}
+	var all []graph.Node
+	for _, e := range s.Graph.Outgoing(m.ID, graph.EdgeContains) {
+		if n, ok := s.Graph.Node(e.To); ok && n.ID != pkg.ID {
+			all = append(all, s.packageFiles(n)...)
+		}
+	}
+	return match(all)
+}
+
+// directiveTool は //go:generate の指示が呼ぶツールの名前を返す。"go run <path>@<version>" は path の最後の要素にする。
+func directiveTool(cmd string) string {
+	f := strings.Fields(cmd)
+	if len(f) == 0 {
+		return ""
+	}
+	tool := f[0]
+	if tool == "go" && len(f) >= 3 && f[1] == "run" {
+		tool = f[2]
+		for i := 2; i < len(f) && strings.HasPrefix(tool, "-"); i++ {
+			tool = f[i]
+		}
+		tool, _, _ = strings.Cut(tool, "@")
+	}
+	tool = path.Base(filepath.ToSlash(tool))
+	return strings.TrimSuffix(tool, ".exe")
+}

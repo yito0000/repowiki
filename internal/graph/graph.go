@@ -2,12 +2,20 @@
 // 言語ごとの解析器はこの型に変換して渡し、要約やページ生成は言語を知らずに済むようにする。
 package graph
 
+import (
+	"fmt"
+	"sort"
+)
+
 type NodeKind string
 
 const (
+	KindModule    NodeKind = "module"
 	KindPackage   NodeKind = "package"
+	KindFile      NodeKind = "file"
 	KindType      NodeKind = "type"
 	KindFunction  NodeKind = "function"
+	KindMethod    NodeKind = "method"
 	KindInterface NodeKind = "interface"
 )
 
@@ -21,10 +29,11 @@ const (
 )
 
 // Location は wiki の記述からソースへリンクするための根拠になる。
+// File はリポジトリのルートからのスラッシュ区切りの相対パスで、行の情報がないノードでは行は 0 になる。
 type Location struct {
-	File      string
-	StartLine int
-	EndLine   int
+	File      string `json:"file,omitempty"`
+	StartLine int    `json:"startLine,omitempty"`
+	EndLine   int    `json:"endLine,omitempty"`
 }
 
 type Node struct {
@@ -32,29 +41,64 @@ type Node struct {
 	Kind     NodeKind
 	Name     string
 	Location Location
+	// Data は種類ごとの属性。種類ごとの構造体を入れ、Data[T] で読む。
+	Data NodeData
 }
 
 type Edge struct {
 	From string
 	To   string
 	Kind EdgeKind
+	// Data は辺の種類ごとの属性。属性を持たない辺（contains、imports など）では nil にする。
+	Data EdgeData
 }
 
 type Graph struct {
-	nodes map[string]Node
-	edges []Edge
+	nodes    map[string]Node
+	edges    []Edge
+	outgoing map[string][]int
+	incoming map[string][]int
+	edgeSeen map[edgeKey]bool
+}
+
+type edgeKey struct {
+	from, to string
+	kind     EdgeKind
 }
 
 func New() *Graph {
-	return &Graph{nodes: map[string]Node{}}
+	return &Graph{
+		nodes:    map[string]Node{},
+		outgoing: map[string][]int{},
+		incoming: map[string][]int{},
+		edgeSeen: map[edgeKey]bool{},
+	}
 }
 
-func (g *Graph) AddNode(n Node) {
+// AddNode はノードを登録する。同じ ID のノードがすでにあれば登録せずにエラーを返す。
+// 属性の中の集合的なスライスは、登録時に決まった順に並べ替える。
+func (g *Graph) AddNode(n Node) error {
+	if _, dup := g.nodes[n.ID]; dup {
+		return fmt.Errorf("graph: duplicate node %q", n.ID)
+	}
+	if s, ok := n.Data.(sorter); ok {
+		s.sortSlices()
+	}
 	g.nodes[n.ID] = n
+	return nil
 }
 
+// AddEdge は辺を登録する。始点、終点、種類が同じ辺がすでにあれば何もしない。
 func (g *Graph) AddEdge(e Edge) {
+	k := edgeKey{e.From, e.To, e.Kind}
+	if g.edgeSeen[k] {
+		return
+	}
+	g.edgeSeen[k] = true
 	g.edges = append(g.edges, e)
+	i := len(g.edges) - 1
+	g.outgoing[e.From] = append(g.outgoing[e.From], i)
+	g.incoming[e.To] = append(g.incoming[e.To], i)
 }
 
 func (g *Graph) Node(id string) (Node, bool) {
@@ -62,12 +106,64 @@ func (g *Graph) Node(id string) (Node, bool) {
 	return n, ok
 }
 
-func (g *Graph) Outgoing(id string, kind EdgeKind) []Edge {
-	var out []Edge
-	for _, e := range g.edges {
-		if e.From == id && e.Kind == kind {
-			out = append(out, e)
+// Nodes は全ノードを ID の順に返す。
+func (g *Graph) Nodes() []Node {
+	out := make([]Node, 0, len(g.nodes))
+	for _, n := range g.nodes {
+		out = append(out, n)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// NodesOfKind は指定した種類のノードを ID の順に返す。
+func (g *Graph) NodesOfKind(kind NodeKind) []Node {
+	var out []Node
+	for _, n := range g.Nodes() {
+		if n.Kind == kind {
+			out = append(out, n)
 		}
 	}
 	return out
+}
+
+// Edges は全辺を始点、種類、終点の順に並べて返す。
+func (g *Graph) Edges() []Edge {
+	out := append([]Edge(nil), g.edges...)
+	sortEdges(out)
+	return out
+}
+
+// Outgoing は id を始点とする kind の辺を、終点の順に返す。
+func (g *Graph) Outgoing(id string, kind EdgeKind) []Edge {
+	return g.collect(g.outgoing[id], kind)
+}
+
+// Incoming は id を終点とする kind の辺を、始点の順に返す。
+func (g *Graph) Incoming(id string, kind EdgeKind) []Edge {
+	return g.collect(g.incoming[id], kind)
+}
+
+func (g *Graph) collect(idx []int, kind EdgeKind) []Edge {
+	var out []Edge
+	for _, i := range idx {
+		if g.edges[i].Kind == kind {
+			out = append(out, g.edges[i])
+		}
+	}
+	sortEdges(out)
+	return out
+}
+
+func sortEdges(es []Edge) {
+	sort.Slice(es, func(i, j int) bool {
+		a, b := es[i], es[j]
+		if a.From != b.From {
+			return a.From < b.From
+		}
+		if a.Kind != b.Kind {
+			return a.Kind < b.Kind
+		}
+		return a.To < b.To
+	})
 }

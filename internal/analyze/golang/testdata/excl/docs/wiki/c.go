@@ -1,0 +1,3 @@
+package wiki
+
+func C() {}

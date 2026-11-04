@@ -1,0 +1,153 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func runCLI(args ...string) (int, string, string) {
+	var out, errb bytes.Buffer
+	code := run(context.Background(), args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func TestRun_UsageErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		args   []string
+		stderr string
+	}{
+		{"no args", nil, "usage"},
+		{"unknown command", []string{"genrate", "./repo"}, "generate"},
+		{"missing out", []string{"generate", "."}, "--out"},
+		{"missing repository", []string{"generate", "--out", "wiki"}, "usage"},
+		{"invalid pkgsite", []string{"generate", ".", "--out", "wiki", "--pkgsite=sometimes"}, "auto, always, never"},
+		{"invalid goos", []string{"generate", ".", "--out", "wiki", "--goos", "plan10"}, "accepted values"},
+		{"unknown flag", []string{"generate", ".", "--out", "wiki", "--bogus"}, "bogus"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			code, _, stderr := runCLI(tc.args...)
+			if code != 2 {
+				t.Errorf("exit code = %d, want 2", code)
+			}
+			if !strings.Contains(stderr, tc.stderr) {
+				t.Errorf("stderr %q does not contain %q", stderr, tc.stderr)
+			}
+		})
+	}
+}
+
+func copyDir(t *testing.T, src, dst string) {
+	t.Helper()
+	err := filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, path)
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRun_GenerateTwice(t *testing.T) {
+	repo := t.TempDir()
+	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	out := filepath.Join(repo, "wiki")
+
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 0 {
+		t.Fatalf("exit code = %d, stderr = %s", code, stderr)
+	}
+	first := snapshot(t, out)
+	if _, ok := first[".evidence.json"]; !ok {
+		t.Fatal(".evidence.json not written")
+	}
+	if _, ok := first["modules/example.com/mod/pkg/index.md"]; !ok {
+		t.Fatalf("root package page not written: %v", keys(first))
+	}
+	if _, ok := first["modules/example.com/mod/pkg/core_test/index.md"]; ok {
+		t.Error("external test package must not have a page")
+	}
+
+	// 二回目：出力先を解析から外すので、差分は出ない
+	code, _, stderr = runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 0 {
+		t.Fatalf("second run exit code = %d, stderr = %s", code, stderr)
+	}
+	second := snapshot(t, out)
+	if len(first) != len(second) {
+		t.Fatalf("file count changed: %v vs %v", keys(first), keys(second))
+	}
+	for k, v := range first {
+		if second[k] != v {
+			t.Errorf("%s changed on the second run", k)
+		}
+	}
+}
+
+func TestRun_ConfigAndFlagPriority(t *testing.T) {
+	repo := t.TempDir()
+	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	os.MkdirAll(filepath.Join(repo, ".repowiki"), 0o755)
+	os.WriteFile(filepath.Join(repo, ".repowiki", "config.yaml"), []byte("goos: windows\ngoarc: arm64\n"), 0o644)
+	t.Setenv("GOOS", "darwin")
+
+	out := filepath.Join(repo, "wiki")
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(stderr, `"goarc"`) {
+		t.Errorf("unknown key must be warned: %s", stderr)
+	}
+	page := snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]
+	if !strings.Contains(page, "windows/amd64") {
+		t.Errorf("config goos must be used:\n%s", page)
+	}
+
+	code, _, stderr = runCLI("generate", repo, "--out", out, "--no-llm", "--goos", "darwin")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	page = snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]
+	if !strings.Contains(page, "darwin/amd64") {
+		t.Errorf("command line goos must win:\n%s", page)
+	}
+}
+
+func snapshot(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	m := map[string]string{}
+	filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+		if err == nil && !info.IsDir() {
+			rel, _ := filepath.Rel(dir, path)
+			data, _ := os.ReadFile(path)
+			m[filepath.ToSlash(rel)] = string(data)
+		}
+		return nil
+	})
+	return m
+}
+
+func keys(m map[string]string) []string {
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}

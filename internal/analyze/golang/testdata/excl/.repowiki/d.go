@@ -1,0 +1,3 @@
+package repowiki
+
+func D() {}
