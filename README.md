@@ -8,7 +8,7 @@
 - `cmd/repowiki`：CLI の入口
 - `internal/graph`：言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する
 
-設計の判断と未決事項は [docs/design.md](docs/design.md) にまとめている。
+設計の判断と未決事項は [docs/design/](docs/design/README.md) にまとめている。
 
 ## 予定している工程
 
