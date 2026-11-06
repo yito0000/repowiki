@@ -1,0 +1,199 @@
+package golang
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/yito0000/repowiki/internal/graph"
+)
+
+func outgoing(g *graph.Graph, id string, kind graph.EdgeKind) []string {
+	var out []string
+	for _, e := range g.Outgoing(id, kind) {
+		out = append(out, e.To)
+	}
+	return out
+}
+
+func endpoint(t *testing.T, g *graph.Graph, id string) *graph.EndpointData {
+	t.Helper()
+	n, ok := g.Node(id)
+	if !ok {
+		var ids []string
+		for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+			ids = append(ids, n.ID)
+		}
+		t.Fatalf("no endpoint %s; have:\n%s", id, strings.Join(ids, "\n"))
+	}
+	d, _ := graph.Data[*graph.EndpointData](n)
+	return d
+}
+
+func TestEntry_HTTP(t *testing.T) {
+	var warns []string
+	res := analyzeFixture(t, "entry", Options{Warn: func(s string) { warns = append(warns, s) }})
+	g := res.Graph
+	const api = "example.com/entry/api"
+
+	// Go 1.22 のパターン
+	id := "http:" + api + "#NewRouter GET /orders/{id}"
+	if d := endpoint(t, g, id); d.Method != "GET" || d.Path != "/orders/{id}" || !slices.Equal(outgoing(g, id, graph.EdgeHandles), []string{api + "#getOrder"}) {
+		t.Errorf("pattern endpoint = %+v", d)
+	}
+	// switch と if の分岐をメソッドごとに分ける
+	for _, c := range []struct{ method, path, handler string }{
+		{"GET", "/orders", "listOrders"}, {"POST", "/orders", "createOrder"},
+		{"PUT", "/items", "putItem"}, {"DELETE", "/items", "deleteItem"},
+	} {
+		id := "http:" + api + "#NewRouter " + c.method + " " + c.path
+		if d := endpoint(t, g, id); d.FallbackStatus != 405 || !slices.Equal(outgoing(g, id, graph.EdgeHandles), []string{api + "#" + c.handler}) {
+			t.Errorf("%s = %+v %v", id, d, outgoing(g, id, graph.EdgeHandles))
+		}
+	}
+	// chi：Get、Route、Mount（一段と二段）
+	endpoint(t, g, "http:"+api+"#ChiRouter GET /health")
+	endpoint(t, g, "http:"+api+"#ChiRouter GET /orders/{id}")
+	if d := endpoint(t, g, "http:"+api+"#adminRouter GET /admin/stats"); d.PrefixUnknown {
+		t.Error("one-level Mount must resolve the prefix")
+	}
+	if d := endpoint(t, g, "http:"+api+"#legacyRouter GET /legacy/old"); !d.PrefixUnknown {
+		t.Error("two-level Mount must be marked as an unknown prefix")
+	}
+	// gorilla/mux：Methods と PathPrefix
+	endpoint(t, g, "http:"+api+"#Gorilla GET /users")
+	endpoint(t, g, "http:"+api+"#Gorilla POST /users")
+	endpoint(t, g, "http:"+api+"#Gorilla ANY /api/v1")
+	// 別々の関数の healthz は別々のノード、同じ関数の二つの ServeMux は一つにまとめて警告する
+	endpoint(t, g, "http:"+api+"#NewRouter ANY /healthz")
+	endpoint(t, g, "http:example.com/entry/cmd/admin#main GET /healthz")
+	if !slices.ContainsFunc(warns, func(s string) bool { return strings.Contains(s, "ANY /healthz more than once") }) {
+		t.Errorf("warnings = %v", warns)
+	}
+	// import による登録
+	if d := endpoint(t, g, "http:net/http/pprof#init ANY /debug/pprof/"); !d.ViaImport || d.Source != "net/http/pprof" || d.Exposure != graph.NotExposed {
+		t.Errorf("pprof = %+v", d)
+	}
+	if d := endpoint(t, g, "http:github.com/example/lib#init ANY /lib/status"); !d.ViaImport || !slices.Equal(d.ImportChain, []string{"example.com/entry/cmd/admin", "github.com/example/lib"}) {
+		t.Errorf("lib = %+v", d)
+	}
+}
+
+func TestEntry_TransitivePprof(t *testing.T) {
+	g := analyzeFixture(t, "transitive", Options{}).Graph
+	d := endpoint(t, g, "http:net/http/pprof#init ANY /debug/pprof/")
+	if !slices.Equal(d.ImportChain, []string{"example.com/transitive", "github.com/example/lib", "net/http/pprof"}) || d.Exposure != graph.ExposureUnknown {
+		t.Errorf("pprof = %+v", d)
+	}
+}
+
+func TestEntry_Exposure(t *testing.T) {
+	for fixture, want := range map[string]string{"expose_nil": graph.Exposed, "expose_custom": graph.NotExposed, "expose_param": graph.ExposureUnknown} {
+		t.Run(fixture, func(t *testing.T) {
+			g := analyzeFixture(t, fixture, Options{}).Graph
+			if d := endpoint(t, g, "http:net/http/pprof#init ANY /debug/pprof/"); d.Exposure != want {
+				t.Errorf("exposure = %s, want %s", d.Exposure, want)
+			}
+		})
+	}
+}
+
+func TestEntry_CLIAndGRPC(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	flag := func(id string) *graph.FlagData {
+		n, ok := g.Node(id)
+		if !ok {
+			t.Fatalf("no flag %s", id)
+		}
+		d, _ := graph.Data[*graph.FlagData](n)
+		return d
+	}
+	if d := flag("cli:app --addr"); d.Type != "string" || d.Default != ":8080" || d.Usage != "listen address" {
+		t.Errorf("addr = %+v", d)
+	}
+	if d := flag("cli:app serve --timeout"); d.Type != "duration" || d.Default != "5s" {
+		t.Errorf("timeout = %+v", d)
+	}
+	// cobra のサブコマンド
+	if !slices.Contains(outgoing(g, "cli:tool", graph.EdgeContains), "cli:tool generate") {
+		t.Error("cli:tool must contain the generate subcommand")
+	}
+	if d := flag("cli:tool generate --out"); d.Type != "string" || d.Default != "wiki" {
+		t.Errorf("out = %+v", d)
+	}
+	flag("cli:tool --verbose")
+	// gRPC
+	if got := outgoing(g, "grpc:example.com/entry/pb#OrderService", graph.EdgeServes); !slices.Equal(got, []string{"example.com/entry/cmd/app#orderServer"}) {
+		t.Errorf("serves = %v", got)
+	}
+}
+
+func TestEntry_Config(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	n, ok := g.Node("config:example.com/entry/config#Config server.port")
+	if d, _ := graph.Data[*graph.ConfigKeyData](n); !ok || d.Type != "int" || d.Default != "8080" {
+		t.Errorf("server.port = %+v", n)
+	}
+	if _, ok := g.Node("config:example.com/entry/config#ServerConfig port"); ok {
+		t.Error("a nested struct must not have keys of its own")
+	}
+	if _, ok := g.Node("config:example.com/entry/config#Config Secret"); ok {
+		t.Error("a field tagged with - must be skipped")
+	}
+	var readers []string
+	for _, e := range g.Incoming("config:env:PORT", graph.EdgeReads) {
+		readers = append(readers, e.From)
+	}
+	if !slices.Equal(readers, []string{"example.com/entry/cmd/admin#main", "example.com/entry/cmd/app#main"}) {
+		t.Errorf("PORT readers = %v", readers)
+	}
+	n, _ = g.Node("config:viper:server.port")
+	if d, _ := graph.Data[*graph.ConfigKeyData](n); d == nil || d.Default != "8080" {
+		t.Errorf("viper key = %+v", n)
+	}
+	n, _ = g.Node("example.com/entry/config")
+	if pd, _ := graph.Data[*graph.PackageData](n); pd.DynamicConfigKeys != 2 {
+		t.Errorf("dynamic keys = %d", pd.DynamicConfigKeys)
+	}
+}
+
+func TestEntry_External(t *testing.T) {
+	res := analyzeFixture(t, "entry", Options{})
+	g := res.Graph
+	fs, ok := g.Node("net/http#FileServer")
+	xd, _ := graph.Data[*graph.ExternalData](fs)
+	if !ok || fs.Kind != graph.KindExternal || !strings.Contains(xd.Doc, "/index.html") || xd.Version != res.GoVersion || !xd.Standard {
+		t.Fatalf("FileServer = %+v", xd)
+	}
+	if _, ok := g.Node("net/http#NotFound"); ok {
+		t.Error("unreferenced external declarations must not be nodes")
+	}
+	n, _ := g.Node("github.com/go-chi/chi/v5#NewRouter")
+	cd, _ := graph.Data[*graph.ExternalData](n)
+	if cd == nil || cd.Version != "v5.0.0" || cd.PkgGoDevURL() != "https://pkg.go.dev/github.com/go-chi/chi/v5#NewRouter" {
+		t.Fatalf("chi = %+v", cd)
+	}
+	// 版が変われば内容ハッシュが変わる。doc コメントはハッシュに入らない
+	before := graph.ContentHash(n)
+	cd.Version = "v5.1.0"
+	if graph.ContentHash(n) == before {
+		t.Error("version must change the hash")
+	}
+	h := graph.ContentHash(fs)
+	xd.Doc = "changed"
+	if graph.ContentHash(fs) != h {
+		t.Error("the doc comment must not change the hash")
+	}
+}
+
+func TestEntry_Self(t *testing.T) {
+	res, err := Analyze(t.Context(), Options{RepoRoot: "../../.."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"cli:repowiki generate --out", "cli:repowiki generate --no-llm", "cli:repowiki generate --frozen", "cli:repowiki check --out", "cli:repowiki check --format"} {
+		if _, ok := res.Graph.Node(id); !ok {
+			t.Errorf("missing %s", id)
+		}
+	}
+}

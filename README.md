@@ -9,13 +9,21 @@
 - `internal/graph`：言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する
 - `internal/analyze/golang`：Go のリポジトリを型情報付きで読み、構造グラフに変換する
 - `internal/render`：構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json` を書き出す
+- `internal/analyze/golang/entry`：HTTP、CLI、gRPC の入口と設定のキー、参照している外部パッケージの宣言を検出する
+- `internal/registry`：LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き
+- `internal/verify`：生成済みの文書を現在のリポジトリに照らして検査する（`check`）
+- `internal/analyze/ci`：GitHub Actions のワークフロー、ジョブ、ステップ、ジョブの依存、トリガーを構造グラフに入れる
+- `internal/designdoc`：設計書（`design/` の下）のページを組み立てる
+- `internal/llm`、`internal/llm/claudecode`：LLM の呼び出しと、Claude Code を子プロセスとして呼ぶ実装
+- `internal/summarize`：ファイル、パッケージ、モジュールの要約を依存の下流から順に作る
+- `internal/cache`：要約のキャッシュ（`.repowiki/cache/`）
 - `internal/config`：解析対象のリポジトリに置く `.repowiki/config.yaml` の読み取り
 
 設計の判断と未決事項は [docs/design/](docs/design/README.md) にまとめている。
 
 ## 使い方
 
-今のところ、LLM を呼ばずに事実だけで書けるモジュールとパッケージのページを出せる。
+`--no-llm` を付けると、LLM を呼ばずに、事実だけで書けるモジュールとパッケージのページと、ビルドとデプロイのページを出す。
 解析には Go のツールチェーンが要る。
 依存モジュールはダウンロードしないので、先に対象のリポジトリで `go mod download` を実行しておく。
 
@@ -24,6 +32,7 @@ go run ./cmd/repowiki generate <リポジトリのパス> --out wiki --no-llm
 ```
 
 `wiki/modules/<モジュールパス>/index.md` にモジュールのページが、`wiki/modules/<モジュールパス>/pkg/<相対パス>/index.md` にパッケージのページができる。
+`.github/workflows/` があれば、`wiki/design/build-deploy.md` にワークフローごとのトリガー、ジョブ、ジョブの依存の図を載せる。
 根拠の一覧は `wiki/.evidence.json` に書き出される。
 
 | フラグ | 意味 |
@@ -43,6 +52,95 @@ pkgsite: auto
 # タグのないコミットでも疑似バージョン付きで pkg.go.dev にリンクする
 pkgsite_pseudo_version: false
 ```
+
+## LLM を使う生成
+
+`--no-llm` を外すと、ファイル、パッケージ、モジュールの要約を LLM に書かせ、ページに組み込む。
+要約の段落の末尾には「根拠：」として、根拠にした宣言やファイルのソースへのリンクが付く。
+
+```bash
+go run ./cmd/repowiki generate <リポジトリのパス> --out wiki
+```
+
+LLM の呼び出しには Claude Code（`claude` コマンド）が要る。
+repowiki は `claude -p` を子プロセスとして呼ぶだけで、認証情報を読み書きしない。
+認証は、利用者が自分でログインした `claude` か、環境変数 `ANTHROPIC_API_KEY` のどちらかをそのまま使う。
+
+二つの認証は、リポジトリの規模で使い分ける。
+小さなリポジトリと手元での試用にはログインが手軽である。
+ただし、ログインで動かした呼び出しは、対話で使う場合と同じサブスクリプションの利用上限から差し引かれる。
+千ファイル規模のリポジトリの初回は数百回以上の呼び出しになり、上限を使い切るおそれがあるので、大きなリポジトリの初回と CI では API キーを使う。
+
+ログインで動かすときは、`rate_limit_event` から読んだ使用率が `--usage-limit`（既定 50%）に達した時点で、新しい呼び出しを始めずに止まる。
+止まった回はページを書き出さず、終了コード 3 で終わる。
+済んだ要約は `.repowiki/cache/` に残るので、上限がリセットされたあとにもう一度 `generate` を実行すれば続きから再開できる。
+止まる時点で実行中だった呼び出し（最大で `--concurrency` の数）の分だけ、使用率は閾値を超える。
+`--allow-credits` を付けた場合に限り、使用率による停止をせず、上限を超えた分は usage credits（従量課金）で続ける。
+API キーで動かす場合は使用率が流れないので、この判定は行わず、呼び出しごとの費用の上限（`--max-budget-usd`）で管理する。
+
+規約と上限の扱いは、2026 年 11 月に確認したもの（[LLM の使い方](docs/design/llm.md)の「手元での認証と利用規約」）である。
+扱いは変わりうるので、使う前に Anthropic の最新の案内を確かめてほしい。
+
+| フラグ | 意味 |
+| --- | --- |
+| `--concurrency` | 同時に動かす `claude` の数（既定 4） |
+| `--user-settings` | 利用者の `~/.claude` の設定（CLAUDE.md、スキル、フック）を読み込ませる。CLAUDE.md を変えても既存の要約は作り直されない |
+| `--usage-limit` | 止める使用率の百分率（1〜100、既定 50） |
+| `--allow-credits` | 使用率で止めず、usage credits で続ける |
+
+失敗した呼び出しは 2 回まで再試行し、なお失敗した要約は欠けたものとしてページに書いて、終了コード 1 で終わる。
+
+LLM を使う初回の生成で `.repowiki/config.yaml` がなければ、`language: en` の行を書いた設定ファイルを作る。
+LLM に関わる設定は次のとおりである。
+
+```yaml
+language: ja             # LLM が書く本文の言語（既定 en）
+instructions: 常体で書く  # すべての呼び出しのプロンプトに含める生成の指示
+models:
+  summary: claude-sonnet-5-5  # ファイル要約とパッケージ要約
+  page: claude-opus-5-5       # モジュール要約とそれ以外
+file_page_lines: 400     # これを超える行数のファイルは独立したページにする
+file_page_decls: 20      # これを超える宣言を持つファイルも独立したページにする
+```
+
+独立したページにしたファイルは `.repowiki/pages.yaml` に記録し、閾値を下回っても独立したページのまま出す。
+`.repowiki/cache/` は `.repowiki/.gitignore` で無視されるが、`config.yaml` と `pages.yaml` はコミットしておく。
+
+## 生成した文書の検査
+
+`check` は、生成済みの文書を現在のリポジトリに照らして検査する。
+LLM は呼ばないので、Claude Code も認証情報もない CI で動く。
+
+```bash
+go run ./cmd/repowiki check <リポジトリのパス> --out wiki
+```
+
+報告の種類は、根拠のノードが消えた、根拠の内容が変わった（古くなった可能性がある）、リンクの行がずれた、本文中の識別子が根拠の近くに見つからない、手で書き換えたか消した、一覧にない記述を足した、の六つである。
+リンクの行のずれだけなら終了コードは 0、それ以外の報告があれば 1 になる。
+`--format json` で機械可読の形でも出せる。
+
+手元で `generate` した出力をコミットし、CI では `check` だけを走らせる場合は、次のように書ける。
+
+```yaml
+name: wiki
+on:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # タグを根拠にする記述を検査するため
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go mod download
+      - run: go run github.com/yito0000/repowiki/cmd/repowiki@latest check . --out wiki
+```
+
+生成時と CI で Go の版が違うと、標準ライブラリを根拠にした記述が古くなった可能性があるものとして報告される。
+その場合は、検査の結果の冒頭に版の違いが示される。
 
 ## 予定している工程
 

@@ -1,0 +1,186 @@
+package golang
+
+import (
+	"fmt"
+	"go/types"
+	"sort"
+	"strings"
+
+	"golang.org/x/tools/go/callgraph"
+	"golang.org/x/tools/go/callgraph/cha"
+	"golang.org/x/tools/go/callgraph/vta"
+	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/ssa"
+	"golang.org/x/tools/go/ssa/ssautil"
+
+	"github.com/yito0000/repowiki/internal/graph"
+)
+
+// CallGraphMode は呼び出しグラフを作る段階。
+type CallGraphMode string
+
+const (
+	CallGraphVTA CallGraphMode = "vta"
+	CallGraphCHA CallGraphMode = "cha"
+)
+
+// VTAFunctionLimit は、VTA を使う SSA の関数の数の上限。超えたら CHA で止める。
+// 大きなリポジトリで VTA の時間を測って見直す。
+const VTAFunctionLimit = 200000
+
+// addCalls はモジュールの、テストを含まない版のパッケージを SSA に変換し、呼び出しの辺を入れる。
+// 使った段階を返す。
+// basePackages はリポジトリのパッケージのうち、テストを含まない版で、解析から外すディレクトリにないものを返す。
+func (a *analyzer) basePackages(pkgs []*packages.Package) []*packages.Package {
+	var roots []*packages.Package
+	for _, p := range pkgs {
+		if p.ForTest != "" || strings.HasSuffix(p.ID, ".test") || p.Types == nil || p.TypesInfo == nil {
+			continue
+		}
+		if p.Dir != "" && a.ex.underExcluded(p.Dir) {
+			continue
+		}
+		roots = append(roots, p)
+	}
+	return roots
+}
+
+func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn func(string)) (used CallGraphMode, err error) {
+	roots := a.basePackages(pkgs)
+	if len(roots) == 0 {
+		return mode, nil
+	}
+	defer func() {
+		// SSA の構築は、型の情報が食い違うと panic する。呼び出しグラフを諦めて解析は続ける
+		if r := recover(); r != nil {
+			warn(fmt.Sprintf("call graph is skipped: building SSA failed: %v", r))
+			used, err = mode, nil
+		}
+	}()
+
+	prog := ssa.NewProgram(a.fset, ssa.InstantiateGenerics)
+	created := map[*types.Package]bool{}
+	var createDeps func(tp *types.Package)
+	createDeps = func(tp *types.Package) {
+		if created[tp] {
+			return
+		}
+		created[tp] = true
+		for _, imp := range tp.Imports() {
+			createDeps(imp)
+		}
+		if prog.ImportedPackage(tp.Path()) == nil {
+			prog.CreatePackage(tp, nil, nil, true)
+		}
+	}
+	var ssaPkgs []*ssa.Package
+	inRepo := map[string]bool{}
+	for _, p := range roots {
+		inRepo[p.PkgPath] = true
+	}
+	// 依存を先に作り、リポジトリのパッケージはソースから作る
+	for _, p := range roots {
+		for _, imp := range p.Types.Imports() {
+			if !inRepo[imp.Path()] {
+				createDeps(imp)
+			}
+		}
+	}
+	sort.Slice(roots, func(i, j int) bool { return roots[i].PkgPath < roots[j].PkgPath })
+	for _, p := range roots {
+		created[p.Types] = true
+		ssaPkgs = append(ssaPkgs, prog.CreatePackage(p.Types, p.Syntax, p.TypesInfo, true))
+	}
+	prog.Build()
+
+	cg := cha.CallGraph(prog)
+	used = mode
+	if mode == CallGraphVTA {
+		funcs := ssautil.AllFunctions(prog)
+		if len(funcs) > VTAFunctionLimit {
+			warn(fmt.Sprintf("call graph: %d SSA functions exceed the VTA limit %d; using CHA", len(funcs), VTAFunctionLimit))
+			used = CallGraphCHA
+		} else {
+			cg = vta.CallGraph(funcs, cg)
+		}
+	}
+
+	type key struct{ from, to string }
+	direct := map[key]bool{}
+	seen := map[key]bool{}
+	callgraph.GraphVisitEdges(cg, func(e *callgraph.Edge) error {
+		if e.Site == nil || e.Caller == nil || e.Callee == nil {
+			return nil
+		}
+		from := a.funcID(e.Caller.Func, inRepo, true)
+		to := a.funcID(e.Callee.Func, nil, false)
+		if from == "" || to == "" || from == to {
+			return nil
+		}
+		k := key{from, to}
+		seen[k] = true
+		if e.Site.Common().StaticCallee() != nil {
+			direct[k] = true
+		}
+		return nil
+	})
+	keys := make([]key, 0, len(seen))
+	for k := range seen {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].from != keys[j].from {
+			return keys[i].from < keys[j].from
+		}
+		return keys[i].to < keys[j].to
+	})
+	for _, k := range keys {
+		a.g.AddEdge(graph.Edge{From: k.from, To: k.to, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: !direct[k]}})
+	}
+	return used, nil
+}
+
+// funcID は SSA の関数を構造グラフの ID にする。無名関数は、それを囲む関数にまとめる。
+// inRepo が nil でなければ、リポジトリのパッケージの関数だけを返し、ノードがなければ空にする。
+func (a *analyzer) funcID(fn *ssa.Function, inRepo map[string]bool, mustExist bool) string {
+	for fn != nil && fn.Parent() != nil {
+		fn = fn.Parent()
+	}
+	if fn == nil || fn.Synthetic != "" && fn.Origin() == nil {
+		return ""
+	}
+	if o := fn.Origin(); o != nil {
+		fn = o
+	}
+	obj, ok := fn.Object().(*types.Func)
+	if !ok || obj.Pkg() == nil {
+		return ""
+	}
+	pkg := obj.Pkg().Path()
+	if inRepo != nil && !inRepo[pkg] {
+		return ""
+	}
+	var id string
+	if sig, ok := obj.Type().(*types.Signature); ok && sig.Recv() != nil {
+		t := sig.Recv().Type()
+		if p, ok := t.(*types.Pointer); ok {
+			t = p.Elem()
+		}
+		named, ok := t.(*types.Named)
+		if !ok {
+			return "" // インターフェースのメソッドそのもの
+		}
+		id = graph.MethodID(pkg, named.Obj().Name(), obj.Name())
+	} else {
+		if obj.Name() == "init" {
+			return "" // init は番号で区別するので、名前からは決まらない
+		}
+		id = graph.DeclID(pkg, obj.Name())
+	}
+	if mustExist {
+		if _, ok := a.g.Node(id); !ok {
+			return ""
+		}
+	}
+	return id
+}

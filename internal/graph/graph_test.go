@@ -151,3 +151,55 @@ func TestIDs(t *testing.T) {
 		t.Error("module and root package IDs must not collide")
 	}
 }
+
+func TestMarshal_CIOrderIndependent(t *testing.T) {
+	build := func(triggers []Trigger, needs []string) []byte {
+		g := New()
+		g.AddNode(Node{ID: WorkflowID(".github/workflows/ci.yml"), Kind: KindWorkflow, Data: &WorkflowData{System: "github-actions", Path: ".github/workflows/ci.yml", Triggers: triggers}})
+		g.AddNode(Node{ID: JobID(".github/workflows/ci.yml", "release"), Kind: KindJob, Data: &JobData{Key: "release", Needs: needs}})
+		var buf bytes.Buffer
+		for _, n := range g.Nodes() {
+			b, err := Marshal(n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			buf.Write(b)
+			buf.WriteByte('\n')
+		}
+		return buf.Bytes()
+	}
+	push := Trigger{Event: "push", Branches: []string{"main", "!tmp"}}
+	pr := Trigger{Event: "pull_request"}
+	a := build([]Trigger{push, pr}, []string{"test", "lint"})
+	b := build([]Trigger{pr, push}, []string{"lint", "test"})
+	if !bytes.Equal(a, b) {
+		t.Errorf("serialization differs:\n%s\n%s", a, b)
+	}
+	if !bytes.Contains(a, []byte(`"branches":["main","!tmp"]`)) {
+		t.Errorf("patterns must keep the written order: %s", a)
+	}
+	if got := StepID(".github/workflows/ci.yml", "test", 2); got != ".github/workflows/ci.yml#jobs.test.steps.2" {
+		t.Errorf("step id = %q", got)
+	}
+}
+
+func TestMarshal_EntryNodes(t *testing.T) {
+	nodes := []Node{
+		{ID: EndpointID("m/api#NewRouter", "GET", "/orders/{id}"), Kind: KindEndpoint, Data: &EndpointData{Method: "GET", Path: "/orders/{id}", Registrar: "m/api#NewRouter"}},
+		{ID: FlagID("repowiki generate", "out"), Kind: KindFlag, Data: &FlagData{Command: CommandID("repowiki generate"), Name: "out", Type: "string"}},
+		{ID: StructConfigID("m/config#Config", "server.port"), Kind: KindConfigKey, Data: &ConfigKeyData{Source: ConfigStruct, Key: "server.port", Type: "int"}},
+		{ID: "net/http#FileServer", Kind: KindExternal, Data: &ExternalData{Package: "net/http", Name: "FileServer", Version: "go1.27.0"}},
+	}
+	want := []string{
+		`{"id":"http:m/api#NewRouter GET /orders/{id}","kind":"endpoint","name":"","location":{},"data":{"method":"GET","path":"/orders/{id}","registrar":"m/api#NewRouter"}}`,
+		`{"id":"cli:repowiki generate --out","kind":"flag","name":"","location":{},"data":{"command":"cli:repowiki generate","name":"out","type":"string"}}`,
+		`{"id":"config:m/config#Config server.port","kind":"config-key","name":"","location":{},"data":{"source":"struct","key":"server.port","type":"int"}}`,
+		`{"id":"net/http#FileServer","kind":"external","name":"","location":{},"data":{"package":"net/http","name":"FileServer","version":"go1.27.0"}}`,
+	}
+	for i, n := range nodes {
+		b, err := Marshal(n)
+		if err != nil || string(b) != want[i] {
+			t.Errorf("got %s, want %s (%v)", b, want[i], err)
+		}
+	}
+}

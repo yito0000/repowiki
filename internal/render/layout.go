@@ -50,6 +50,11 @@ func (l linker) source(from, file string, line int) string {
 	return link
 }
 
+// Page と Source は designdoc.Links を満たすための公開の入り口。
+func (l linker) Page(from, to string) string { return l.page(from, to) }
+
+func (l linker) Source(from, file string, line int) string { return l.source(from, file, line) }
+
 func escapePath(p string) string {
 	return (&url.URL{Path: p}).EscapedPath()
 }

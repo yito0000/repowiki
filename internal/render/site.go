@@ -10,7 +10,10 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yito0000/repowiki/internal/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/registry"
 	"github.com/yito0000/repowiki/internal/render/block"
 	"github.com/yito0000/repowiki/internal/vcs"
 )
@@ -25,6 +28,16 @@ type Site struct {
 	GOOS, GOARCH     string
 	// Repowiki と GoVersion は .evidence.json に記録する版。
 	Repowiki, GoVersion string
+	// Summaries は LLM の要約。nil なら事実だけのページを書く。
+	Summaries *Summaries
+	// FilePages は独立したページにするファイルの ID。
+	FilePages []string
+	// Components はコンポーネントの一覧。nil ならアーキテクチャ設計で束ねを使わない。
+	Components *registry.Registry
+	// ComponentDescriptions はコンポーネントの slug ごとの説明。
+	ComponentDescriptions map[string][]llm.Block
+	// MaxNodes は図のノードの数の上限。0 なら既定値。
+	MaxNodes int
 }
 
 // page は組み立て中のページ。
@@ -74,7 +87,26 @@ func (s *Site) Build() (map[string][]byte, error) {
 				continue
 			}
 			pages = append(pages, s.packagePage(l, m, n))
+			for _, f := range s.packageFiles(n) {
+				if s.isFilePage(f.ID) {
+					pages = append(pages, s.filePage(l, m, n, f))
+				}
+			}
 		}
+	}
+
+	if ap := designdoc.Architecture(designdoc.ArchitectureInput{
+		Graph: s.Graph, Links: l, Components: s.Components, Descriptions: s.ComponentDescriptions, MaxNodes: s.MaxNodes,
+		PackagePage: func(n graph.Node) string {
+			pd, _ := graph.Data[*graph.PackageData](n)
+			return PackagePagePath(pd.Module, pd.ImportPath)
+		},
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); ap != nil {
+		pages = append(pages, &page{path: ap.Path, blocks: ap.Blocks})
+	}
+	if dp := designdoc.BuildDeploy(s.Graph, l); dp != nil {
+		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}
 
 	files := map[string][]byte{}
@@ -100,14 +132,23 @@ func (s *Site) Build() (map[string][]byte, error) {
 	return files, nil
 }
 
+func (s *Site) isFilePage(id string) bool {
+	for _, f := range s.FilePages {
+		if f == id {
+			return true
+		}
+	}
+	return false
+}
+
 // finalize は根拠を検査し、書き出すブロックだけを残す。
-//   - 根拠の ID のうちグラフに実在しないものは落とし、実在する根拠を一つも持たない事実のブロックは書かない
+//   - 根拠の ID のうちグラフに実在しないものは落とし、実在する根拠を一つも持たないブロック（事実も LLM のものも）は書かない
 //   - データの行が続かない表の見出しの行は書かない
 //   - 中身のブロックが一つも残らなかった節は、見出しごと書かない
 func (s *Site) finalize(in []block.Block) []block.Block {
 	var kept []block.Block
 	for _, b := range in {
-		if len(b.Evidence) > 0 || b.Basis == block.Fact {
+		if len(b.Evidence) > 0 || b.Basis != "" {
 			var ids []string
 			seen := map[string]bool{}
 			for _, id := range b.Evidence {
@@ -117,7 +158,7 @@ func (s *Site) finalize(in []block.Block) []block.Block {
 				}
 			}
 			sort.Strings(ids)
-			if b.Basis == block.Fact && len(ids) == 0 {
+			if b.Basis != "" && len(ids) == 0 {
 				continue
 			}
 			b.Evidence = ids

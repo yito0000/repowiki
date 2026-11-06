@@ -12,8 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yito0000/repowiki/internal/analyze/ci"
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
 	"github.com/yito0000/repowiki/internal/render/block"
 	"github.com/yito0000/repowiki/internal/vcs"
 )
@@ -26,6 +28,9 @@ func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[strin
 	out := filepath.Join(repo, "wiki") // 書き出さず、リンクの計算にだけ使う
 	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ci.Analyze(repo, res.Graph, nil); err != nil {
 		t.Fatal(err)
 	}
 	s := &Site{
@@ -248,5 +253,90 @@ func TestWrite_RemovesStalePages(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "modules", "x", "index.md")); string(b) != "new" {
 		t.Error("page must be updated")
+	}
+}
+
+// TestBuild_DiagramEvidence は依存の図のブロックが、図に描いたジョブをすべて根拠に持つことを確かめる。
+func TestBuild_DiagramEvidence(t *testing.T) {
+	files := buildFixture(t, vcs.Info{}, PkgsiteOptions{})
+	var ev Evidence
+	if err := json.Unmarshal(files[EvidenceFileName], &ev); err != nil {
+		t.Fatal(err)
+	}
+	blocks := block.Parse(string(files["design/build-deploy.md"]))
+	var diagram *block.Block
+	for i, b := range blocks {
+		if b.Kind == block.Code && b.Lang == "mermaid" && strings.Contains(b.Text, "release") && strings.Contains(b.Text, "lint") {
+			diagram = &blocks[i]
+		}
+	}
+	if diagram == nil {
+		t.Fatalf("no diagram of CI jobs:\n%s", files["design/build-deploy.md"])
+	}
+	if got := strings.Count(diagram.Text, "-->"); got != 2 {
+		t.Errorf("arrows = %d, want 2 (lint → release, test → release)", got)
+	}
+	var ids []string
+	for _, b := range ev.Blocks {
+		if b.Page == "design/build-deploy.md" && b.Hash == diagram.Hash() {
+			for _, r := range b.Evidence {
+				ids = append(ids, r.ID)
+			}
+		}
+	}
+	want := []string{".github/workflows/ci.yml#jobs.lint", ".github/workflows/ci.yml#jobs.release", ".github/workflows/ci.yml#jobs.test"}
+	if strings.Join(ids, " ") != strings.Join(want, " ") {
+		t.Errorf("diagram evidence = %v, want %v", ids, want)
+	}
+}
+
+// TestBuild_LLMGolden は LLM の要約を組み込んだページを固定する。根拠と出典のリンク、節の順、欠けた要約の書き方を確かめる。
+func TestBuild_LLMGolden(t *testing.T) {
+	repo, _ := filepath.Abs(filepath.Join("testdata", "repo"))
+	out := filepath.Join(repo, "wiki")
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := func(sec, text string, ev ...string) llm.Block {
+		return llm.Block{Kind: llm.Paragraph, Section: sec, Text: text, Basis: llm.Judgment, Evidence: ev}
+	}
+	sum := &Summaries{
+		Packages: map[string][]llm.Block{"example.com/mod/core": {
+			j("usage", "Callers use `Runner.Run`.", "example.com/mod/core#Runner.Run"),
+			j("overview", "core does the work.\n\n- with a list", "example.com/mod/core#Kind", "example.com/mod/core#Missing"),
+			{Kind: llm.Item, Section: "overview", Text: "Documented.", Basis: llm.Doc, Evidence: []string{"example.com/mod/core"}},
+			j("structure", "dropped: no evidence exists", "example.com/mod/core#Nope"),
+		}},
+		Files:   map[string][]llm.Block{"core/core.go": {j("overview", "core.go defines Kind.", "example.com/mod/core#Kind", "core/core.go")}},
+		Modules: map[string][]llm.Block{"mod:example.com/mod": {j("overview", "The module has a core.", "example.com/mod/core")}},
+		Missing: map[string]bool{"core/win.go": true},
+	}
+	s := &Site{
+		Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH,
+		Repowiki: "v0.0.0-test", GoVersion: "go1.27.0", Summaries: sum, FilePages: []string{"core/native.go"},
+	}
+	files, err := s.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	golden := filepath.Join("testdata", "golden_llm")
+	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md"} {
+		full := filepath.Join(golden, filepath.FromSlash(p))
+		if *update {
+			os.MkdirAll(filepath.Dir(full), 0o755)
+			os.WriteFile(full, files[p], 0o644)
+		}
+		want, _ := os.ReadFile(full)
+		if !bytes.Equal(files[p], bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))) {
+			t.Errorf("%s differs from golden (run go test -update):\n%s", p, files[p])
+		}
+	}
+	core := string(files["modules/example.com/mod/pkg/core/index.md"])
+	if strings.Contains(core, "dropped") || strings.Contains(core, "## 構成") {
+		t.Error("a block without existing evidence and its empty section must not be written")
+	}
+	if strings.Index(core, "## 概要") > strings.Index(core, "## 使い方") {
+		t.Error("sections must follow the defined order")
 	}
 }

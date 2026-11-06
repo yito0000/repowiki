@@ -20,6 +20,76 @@ type Config struct {
 	GOARCH               string
 	Pkgsite              string
 	PkgsitePseudoVersion bool
+	// Language は出力の言語（en、ja など）。空なら DefaultLanguage。
+	Language string
+	// Instructions は、すべての LLM の呼び出しのプロンプトに含める生成の指示（文体や訳語の好み）。
+	Instructions string
+	// Models は段階ごとのモデル。空の段階には既定のモデルを使う。
+	Models Models
+	// FilePageLines と FilePageDecls は、ファイルを独立したページにする閾値。0 なら既定値。
+	FilePageLines int
+	FilePageDecls int
+	// DiagramMaxNodes は一つの図に載せるノードの数の上限。0 なら既定値。
+	DiagramMaxNodes int
+}
+
+// Models は段階ごとのモデル名。Summary はファイル要約とパッケージ要約、Page はそれ以外に使う。
+type Models struct {
+	Summary string
+	Page    string
+}
+
+// 既定値。モデルの既定値は、初回の呼び出しの費用と出力の読み比べで見直す。
+const (
+	DefaultLanguage      = "en"
+	DefaultSummaryModel  = "claude-sonnet-5-5"
+	DefaultPageModel     = "claude-opus-5-5"
+	DefaultFilePageLines = 400
+	DefaultFilePageDecls = 20
+	DefaultDiagramNodes  = 30
+)
+
+// WithDefaults は空の項目を既定値で埋めた Config を返す。
+func (c Config) WithDefaults() Config {
+	if c.Language == "" {
+		c.Language = DefaultLanguage
+	}
+	if c.Models.Summary == "" {
+		c.Models.Summary = DefaultSummaryModel
+	}
+	if c.Models.Page == "" {
+		c.Models.Page = DefaultPageModel
+	}
+	if c.FilePageLines == 0 {
+		c.FilePageLines = DefaultFilePageLines
+	}
+	if c.FilePageDecls == 0 {
+		c.FilePageDecls = DefaultFilePageDecls
+	}
+	if c.DiagramMaxNodes == 0 {
+		c.DiagramMaxNodes = DefaultDiagramNodes
+	}
+	return c
+}
+
+// initialConfig は初回に書き出す設定ファイル。既定値を知らなくても一行で変えられるよう、language を明示する。
+const initialConfig = `# repowiki の設定。https://github.com/yito0000/repowiki を参照。
+# language は LLM が書く本文の言語（en、ja など）。
+language: en
+`
+
+// WriteInitial は .repowiki/config.yaml がなければ、language の行を明示した設定ファイルを書き出す。書き出したら true を返す。
+func WriteInitial(repoRoot string) (bool, error) {
+	path := filepath.Join(repoRoot, filepath.FromSlash(RelPath))
+	if _, err := os.Stat(path); err == nil {
+		return false, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return false, err
+	}
+	return true, os.WriteFile(path, []byte(initialConfig), 0o644)
 }
 
 // RelPath はリポジトリのルートからの設定ファイルの位置。
@@ -102,6 +172,44 @@ func Load(repoRoot string) (Config, []string, error) {
 		case "pkgsite_pseudo_version":
 			if err := val.Decode(&cfg.PkgsitePseudoVersion); err != nil {
 				return cfg, nil, invalid(fmt.Errorf("must be true or false"))
+			}
+		case "language":
+			if val.Kind != yaml.ScalarNode || strings.TrimSpace(val.Value) == "" {
+				return cfg, nil, invalid(fmt.Errorf("must be a language code such as en or ja"))
+			}
+			cfg.Language = strings.TrimSpace(val.Value)
+		case "instructions":
+			if val.Kind != yaml.ScalarNode {
+				return cfg, nil, invalid(fmt.Errorf("must be a string"))
+			}
+			cfg.Instructions = val.Value
+		case "models":
+			if val.Kind != yaml.MappingNode {
+				return cfg, nil, invalid(fmt.Errorf("must be a mapping with summary and page"))
+			}
+			for j := 0; j+1 < len(val.Content); j += 2 {
+				k, v := val.Content[j].Value, val.Content[j+1].Value
+				switch k {
+				case "summary":
+					cfg.Models.Summary = v
+				case "page":
+					cfg.Models.Page = v
+				default:
+					warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q in models is ignored", RelPath, val.Content[j].Line, k))
+				}
+			}
+		case "file_page_lines", "file_page_decls", "diagram_max_nodes":
+			var n int
+			if err := val.Decode(&n); err != nil || n < 1 {
+				return cfg, nil, invalid(fmt.Errorf("must be a positive integer"))
+			}
+			switch key {
+			case "file_page_lines":
+				cfg.FilePageLines = n
+			case "file_page_decls":
+				cfg.FilePageDecls = n
+			default:
+				cfg.DiagramMaxNodes = n
 			}
 		default:
 			warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q is ignored", RelPath, root.Content[i].Line, key))

@@ -73,3 +73,44 @@ func TestValidatePkgsite(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_LLMSettings(t *testing.T) {
+	root := writeConfig(t, "language: ja\ninstructions: 常体で書く\nmodels: {summary: claude-haiku-5-5}\nfile_page_lines: 300\n")
+	cfg, warns, err := Load(root)
+	if err != nil || len(warns) != 0 {
+		t.Fatalf("warns=%v err=%v", warns, err)
+	}
+	cfg = cfg.WithDefaults()
+	if cfg.Language != "ja" || cfg.Instructions != "常体で書く" || cfg.Models.Summary != "claude-haiku-5-5" || cfg.Models.Page != DefaultPageModel || cfg.FilePageLines != 300 || cfg.FilePageDecls != DefaultFilePageDecls {
+		t.Errorf("cfg = %+v", cfg)
+	}
+	if _, _, err := Load(writeConfig(t, "file_page_lines: 0\n")); err == nil {
+		t.Error("want error for a non-positive threshold")
+	}
+}
+
+func TestDefaults_Language(t *testing.T) {
+	t.Setenv("LANG", "ja_JP.UTF-8") // ロケールから決めない
+	if got := (Config{}).WithDefaults().Language; got != "en" {
+		t.Errorf("default language = %q", got)
+	}
+}
+
+func TestWriteInitial(t *testing.T) {
+	root := t.TempDir()
+	wrote, err := WriteInitial(root)
+	if err != nil || !wrote {
+		t.Fatalf("wrote=%v err=%v", wrote, err)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, ".repowiki", "config.yaml"))
+	if !strings.Contains(string(data), "\nlanguage: en\n") {
+		t.Errorf("config = %q", data)
+	}
+	cfg, _, err := Load(root)
+	if err != nil || cfg.Language != "en" {
+		t.Errorf("cfg = %+v, err = %v", cfg, err)
+	}
+	if wrote, _ := WriteInitial(root); wrote {
+		t.Error("must not overwrite an existing config")
+	}
+}

@@ -22,6 +22,14 @@ func (s *Site) modulePage(l linker, m graph.Node) *page {
 		intro += "（`go " + md.GoVersion + "`）"
 	}
 	p.para("モジュールの定義："+intro, m.ID)
+	if s.Summaries != nil {
+		if s.Summaries.Missing[m.ID] {
+			p.heading(2, "概要")
+			p.item("モジュールの要約は、LLM の呼び出しが失敗したため欠けている。", m.ID)
+		} else {
+			s.llmBlocks(l, p, 2, moduleSectionTitles, s.Summaries.Modules[m.ID])
+		}
+	}
 
 	replaceOf := func(r graph.Require) string {
 		for _, rp := range md.Replaces {
@@ -115,6 +123,9 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 	}
 
 	files := s.packageFiles(pkg)
+	if s.Summaries != nil {
+		s.packageSummary(l, p, md.Path, pd.ImportPath, pkg, files)
+	}
 	var built []graph.Node // ビルドに含まれたファイル
 	for _, f := range files {
 		if fd, _ := graph.Data[*graph.FileData](f); fd != nil && fd.Excluded == "" {
@@ -312,4 +323,40 @@ func directiveTool(cmd string) string {
 	}
 	tool = path.Base(filepath.ToSlash(tool))
 	return strings.TrimSuffix(tool, ".exe")
+}
+
+// packageSummary はパッケージ要約と、独立したページにしないファイルの要約を書く。欠けた要約はそのことを書く。
+func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg graph.Node, files []graph.Node) {
+	if s.Summaries.Missing[pkg.ID] {
+		p.heading(2, "概要")
+		p.item("パッケージの要約は、LLM の呼び出しが失敗したため欠けている。", pkg.ID)
+	} else {
+		s.llmBlocks(l, p, 2, packageSectionTitles, s.Summaries.Packages[pkg.ID])
+	}
+
+	p.heading(2, "ファイルの解説")
+	var missing []graph.Node
+	for _, f := range files {
+		if s.Summaries.Missing[f.ID] {
+			missing = append(missing, f)
+			continue
+		}
+		if s.isFilePage(f.ID) {
+			p.heading(3, f.Name)
+			p.para("解説は "+mdLink(f.Name+" のページ", l.page(p.path, FilePagePath(modPath, importPath, f.Name)))+" にある。", f.ID)
+			continue
+		}
+		blocks := s.Summaries.Files[f.ID]
+		if len(blocks) == 0 {
+			continue
+		}
+		p.heading(3, f.Name)
+		s.llmBlocks(l, p, 4, fileSectionTitles, blocks)
+	}
+	if len(missing) > 0 {
+		p.heading(3, "欠けた要約")
+		for _, f := range missing {
+			p.item(mdLink(f.Name, l.source(p.path, f.ID, 0))+" の要約は、LLM の呼び出しが失敗したため欠けている。", f.ID)
+		}
+	}
 }

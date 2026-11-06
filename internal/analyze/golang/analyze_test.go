@@ -345,3 +345,56 @@ func TestAnalyze_Self(t *testing.T) {
 		t.Error("testdata must not be analyzed")
 	}
 }
+
+func TestAnalyze_References(t *testing.T) {
+	res := analyzeFixture(t, "simple", Options{})
+	var got []string
+	for _, e := range res.Graph.Outgoing("cmd/app/main.go", graph.EdgeReferences) {
+		got = append(got, e.To)
+	}
+	want := []string{"example.com/simple/internal/core#Runner", "example.com/simple/internal/core#Runner.Run"}
+	if !slices.Equal(got, want) {
+		t.Errorf("references = %v, want %v", got, want)
+	}
+}
+
+func callEdges(g *graph.Graph, from string) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range g.Outgoing(from, graph.EdgeCalls) {
+		d, _ := graph.EdgeAttr[graph.CallsData](e)
+		out[e.To] = d.Candidate
+	}
+	return out
+}
+
+func TestAnalyze_Calls(t *testing.T) {
+	res := analyzeFixture(t, "simple", Options{})
+	if c, ok := callEdges(res.Graph, "example.com/simple/cmd/app#main")["example.com/simple/internal/core#Runner.Run"]; !ok || c {
+		t.Errorf("main → Runner.Run must be a direct call: %v", callEdges(res.Graph, "example.com/simple/cmd/app#main"))
+	}
+	if res.CallGraph != CallGraphVTA {
+		t.Errorf("mode = %s", res.CallGraph)
+	}
+}
+
+func TestAnalyze_CallsCandidates(t *testing.T) {
+	for _, mode := range []CallGraphMode{CallGraphVTA, CallGraphCHA} {
+		t.Run(string(mode), func(t *testing.T) {
+			res := analyzeFixture(t, "calls", Options{CallGraph: mode})
+			got := callEdges(res.Graph, "example.com/calls#Run")
+			want := map[string]bool{
+				"example.com/calls#memStore.Save": true,
+				"example.com/calls#sqlStore.Save": true,
+				"example.com/calls#helper":        false, // 無名関数の中の呼び出しも、囲む関数にまとめる
+			}
+			for to, cand := range want {
+				if c, ok := got[to]; !ok || c != cand {
+					t.Errorf("Run → %s: got %v (present %v), want candidate=%v; all %v", to, c, ok, cand, got)
+				}
+			}
+			if res.CallGraph != mode {
+				t.Errorf("mode = %s", res.CallGraph)
+			}
+		})
+	}
+}

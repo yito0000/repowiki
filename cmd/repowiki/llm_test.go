@@ -1,0 +1,166 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/yito0000/repowiki/internal/llm"
+)
+
+// fakeLLM は newClient を偽の Client に差し替える。fn が nil なら根拠付きのブロックを返す。
+func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response, error)) *atomic.Int32 {
+	t.Helper()
+	var calls atomic.Int32
+	old := newClient
+	newClient = func(_ bool, mon *llm.UsageMonitor) llm.Client {
+		return &llm.Fake{Func: func(_ context.Context, r llm.Request) (llm.Response, error) {
+			calls.Add(1)
+			if fn != nil {
+				if resp, err := fn(mon, r); err != nil || resp.Blocks != nil {
+					return resp, err
+				}
+			}
+			if len(r.Schema) > 0 {
+				// コンポーネントへの束ね：新しいパッケージをすべて一つのコンポーネントに入れる
+				var ids []string
+				for _, line := range strings.Split(r.Prompt, "\n") {
+					if id, ok := strings.CutPrefix(line, "Package id="); ok {
+						ids = append(ids, id)
+					}
+				}
+				raw, _ := json.Marshal(map[string]any{"components": []map[string]any{{"slug": "all", "title": "All", "members": ids}}})
+				return llm.Response{Raw: raw, Cost: 0.1}, nil
+			}
+			var blocks []llm.Block
+			for _, target := range r.Targets {
+				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Target: target, Text: "About this file.", Basis: llm.Judgment, Evidence: []string{target}})
+			}
+			if len(r.Targets) == 0 {
+				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Text: "Summary.", Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+			}
+			return llm.Response{Blocks: blocks, Cost: 0.5}, nil
+		}}
+	}
+	t.Cleanup(func() { newClient = old })
+	return &calls
+}
+
+func fixtureRepo(t *testing.T) (string, string) {
+	repo := t.TempDir()
+	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	return repo, filepath.Join(repo, "wiki")
+}
+
+func TestRun_LLMFlagRanges(t *testing.T) {
+	for _, args := range [][]string{{"--usage-limit", "150"}, {"--usage-limit", "0"}, {"--concurrency", "0"}} {
+		code, _, stderr := runCLI(append([]string{"generate", ".", "--out", "wiki"}, args...)...)
+		if code != 2 || !strings.Contains(stderr, args[0]) {
+			t.Errorf("%v: exit %d, stderr %q", args, code, stderr)
+		}
+	}
+}
+
+func TestRun_LLMGenerate(t *testing.T) {
+	calls := fakeLLM(t, nil)
+	repo, out := fixtureRepo(t)
+	code, stdout, stderr := runCLI("generate", repo, "--out", out)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if calls.Load() == 0 || !strings.Contains(stdout, "total cost $") || !strings.Contains(stdout, "not in the cache") {
+		t.Errorf("calls = %d, stdout = %s", calls.Load(), stdout)
+	}
+	cfg, _ := os.ReadFile(filepath.Join(repo, ".repowiki", "config.yaml"))
+	gi, _ := os.ReadFile(filepath.Join(repo, ".repowiki", ".gitignore"))
+	if !strings.Contains(string(cfg), "language: en") || !strings.Contains(string(gi), "cache/") {
+		t.Errorf("config = %q, gitignore = %q", cfg, gi)
+	}
+	first := snapshot(t, out)
+	if !strings.Contains(first["modules/example.com/mod/pkg/core/index.md"], "Summary. 根拠：") {
+		t.Errorf("package page lacks the summary:\n%s", first["modules/example.com/mod/pkg/core/index.md"])
+	}
+
+	// 何も変えずに二回目：LLM を呼ばず、差分も出ない
+	calls.Store(0)
+	code, _, stderr = runCLI("generate", repo, "--out", out)
+	if code != 0 || calls.Load() != 0 {
+		t.Fatalf("second run: exit %d, calls %d: %s", code, calls.Load(), stderr)
+	}
+	second := snapshot(t, out)
+	for k, v := range first {
+		if second[k] != v {
+			t.Errorf("%s changed on the second run", k)
+		}
+	}
+}
+
+func TestRun_LLMFailure(t *testing.T) {
+	fakeLLM(t, func(_ *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		if len(r.Targets) > 0 && r.Targets[0] == "core/core.go" {
+			return llm.Response{}, errors.New("boom")
+		}
+		return llm.Response{}, nil
+	})
+	repo, out := fixtureRepo(t)
+	code, _, stderr := runCLI("generate", repo, "--out", out)
+	if code != 1 || !strings.Contains(stderr, "LLM calls failed") || !strings.Contains(stderr, "files:core/core.go") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if page := snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]; !strings.Contains(page, "欠けている") {
+		t.Errorf("page must say the summary is missing:\n%s", page)
+	}
+}
+
+func TestRun_LLMUsageLimit(t *testing.T) {
+	repo, out := fixtureRepo(t)
+	if code, _, stderr := runCLI("generate", repo, "--out", out, "--no-llm"); code != 0 {
+		t.Fatal(stderr)
+	}
+	before := snapshot(t, out)
+	fakeLLM(t, func(mon *llm.UsageMonitor, _ llm.Request) (llm.Response, error) {
+		mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true, ResetsAt: mustTime(t)})
+		return llm.Response{}, nil
+	})
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
+	if code != 3 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"usage limit reached", "usage 60%", "resets at 2027-01-15", "calls are left"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %q: %s", want, stderr)
+		}
+	}
+	after := snapshot(t, out)
+	if len(after) != len(before) {
+		t.Fatalf("pages changed: %v", keys(after))
+	}
+	for k, v := range before {
+		if after[k] != v {
+			t.Errorf("%s changed although the run stopped", k)
+		}
+	}
+}
+
+func TestRun_UserSettingsWarning(t *testing.T) {
+	fakeLLM(t, nil)
+	repo, out := fixtureRepo(t)
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--user-settings")
+	if code != 0 || !strings.Contains(stderr, "CLAUDE.md does not regenerate") {
+		t.Errorf("exit %d: %s", code, stderr)
+	}
+}
+
+func mustTime(t *testing.T) (tm time.Time) {
+	tm, err := time.Parse(time.RFC3339, "2027-01-15T05:00:00Z")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tm
+}

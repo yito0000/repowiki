@@ -3,6 +3,8 @@ package render
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"os"
 	"sort"
 	"strings"
 )
@@ -87,4 +89,17 @@ func (e *Evidence) Pages() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ReadEvidence は .evidence.json を読む。ファイルがなければ os.ErrNotExist を包んだエラーを返す。
+func ReadEvidence(path string) (*Evidence, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var ev Evidence
+	if err := json.Unmarshal(data, &ev); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return &ev, nil
 }

@@ -1,0 +1,3 @@
+modules/example.com/mod/pkg/core/index.md: may be outdated: Callers call the `Run` method of `Runner.Run`. 根拠：[`Runner.R… [example.com/mod/core#Runner.Run]
+modules/example.com/mod/pkg/core/index.md: may be outdated: | [`func (r *Runner) Run() string`](../../../../../../core/c… [example.com/mod/core#Runner.Run]
+modules/example.com/mod/pkg/core/index.md: identifier in the text not found: The package also offers `Execute`. 根拠：[`example.com/mod/core… [example.com/mod/core] (Execute)

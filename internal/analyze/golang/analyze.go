@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
+	"github.com/yito0000/repowiki/internal/analyze/golang/entry"
 	"github.com/yito0000/repowiki/internal/graph"
 )
 
@@ -28,6 +29,8 @@ type Options struct {
 	GOOS, GOARCH string
 	// Warn は警告の出力先。nil なら捨てる。
 	Warn func(string)
+	// CallGraph は呼び出しグラフを作る段階。空なら VTA。
+	CallGraph CallGraphMode
 }
 
 type Result struct {
@@ -36,6 +39,8 @@ type Result struct {
 	GoVersion string
 	GOOS      string
 	GOARCH    string
+	// CallGraph は呼び出しグラフを作るのに実際に使った段階。
+	CallGraph CallGraphMode
 }
 
 const (
@@ -97,6 +102,13 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 			return nil, err
 		}
 	}
+	mode := opts.CallGraph
+	if mode == "" {
+		mode = CallGraphVTA
+	}
+	used := mode
+	// 入口の検出は、すべてのモジュールのパッケージがグラフに入ってから行う（別のモジュールのパッケージを外部と見誤らないため）
+	var extracts []entry.Input
 	for _, m := range mods {
 		pkgs, err := load(ctx, m.Dir, env, a.fset)
 		if err != nil {
@@ -105,9 +117,24 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 		if err := a.addPackages(m, pkgs); err != nil {
 			return nil, err
 		}
+		u, err := a.addCalls(pkgs, mode, warn)
+		if err != nil {
+			return nil, err
+		}
+		deps, err := listDeps(ctx, m.Dir, env)
+		if err != nil {
+			warn(fmt.Sprintf("%v; registrations by imports and the doc comments of external declarations are skipped", err))
+		}
+		extracts = append(extracts, entry.Input{Fset: a.fset, Pkgs: a.basePackages(pkgs), Graph: a.g, Deps: deps, GoVersion: goVersion, Rel: a.rel, Warn: warn})
+		if u == CallGraphCHA {
+			used = CallGraphCHA
+		}
+	}
+	for _, in := range extracts {
+		entry.Extract(in)
 	}
 	a.addImportEdges()
-	return &Result{Graph: a.g, GoVersion: goVersion, GOOS: goos, GOARCH: goarch}, nil
+	return &Result{Graph: a.g, GoVersion: goVersion, GOOS: goos, GOARCH: goarch, CallGraph: used}, nil
 }
 
 func goEnvVersion(ctx context.Context, dir string, env []string) (string, error) {
@@ -182,6 +209,8 @@ type analyzer struct {
 	seenFiles map[string]bool
 	// imports は解析したパッケージの、テストを含まない版の import の一覧。
 	imports map[string][]string
+	// refs はファイルから、別のパッケージの宣言の ID への参照。宣言のノードがそろってから辺にする。
+	refs map[string][]string
 }
 
 func (a *analyzer) rel(path string) string {
@@ -347,6 +376,9 @@ func (a *analyzer) addPackage(m moduleInfo, u *pkgUnit) error {
 		if err := a.addDecls(u.path, f, &initN); err != nil {
 			return err
 		}
+		if !f.test {
+			a.collectRefs(u.path, f)
+		}
 	}
 
 	// ビルド構成やビルドタグ、cgo で読まれなかったファイル
@@ -506,7 +538,59 @@ func objectID(obj types.Object) string {
 
 // addImportEdges は解析したパッケージ同士の imports の辺を足す。
 // リポジトリの外のパッケージはノードを作らないので、辺も張らない（import の一覧はファイルの属性に残す）。
+// collectRefs はファイルが使う、別のパッケージのパッケージレベルの宣言とメソッドの ID を集める。
+func (a *analyzer) collectRefs(pkgPath string, f srcFile) {
+	if f.info == nil {
+		return
+	}
+	seen := map[string]bool{}
+	ast.Inspect(f.ast, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		obj := f.info.Uses[id]
+		if obj == nil || obj.Pkg() == nil || obj.Pkg().Path() == pkgPath {
+			return true
+		}
+		var ref string
+		switch o := obj.(type) {
+		case *types.Func:
+			if sig, ok := o.Type().(*types.Signature); ok && sig.Recv() != nil {
+				t := sig.Recv().Type()
+				if p, ok := t.(*types.Pointer); ok {
+					t = p.Elem()
+				}
+				if named, ok := t.(*types.Named); ok {
+					ref = graph.MethodID(obj.Pkg().Path(), named.Obj().Name(), o.Name())
+				}
+			} else {
+				ref = graph.DeclID(obj.Pkg().Path(), o.Name())
+			}
+		case *types.TypeName:
+			if obj.Parent() == obj.Pkg().Scope() {
+				ref = graph.DeclID(obj.Pkg().Path(), o.Name())
+			}
+		}
+		if ref != "" && !seen[ref] {
+			seen[ref] = true
+			if a.refs == nil {
+				a.refs = map[string][]string{}
+			}
+			a.refs[f.id] = append(a.refs[f.id], ref)
+		}
+		return true
+	})
+}
+
 func (a *analyzer) addImportEdges() {
+	for from, refs := range a.refs {
+		for _, to := range refs {
+			if _, ok := a.g.Node(to); ok {
+				a.g.AddEdge(graph.Edge{From: from, To: to, Kind: graph.EdgeReferences})
+			}
+		}
+	}
 	for from, imps := range a.imports {
 		for _, to := range imps {
 			if n, ok := a.g.Node(to); ok && n.Kind == graph.KindPackage {

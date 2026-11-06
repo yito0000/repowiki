@@ -45,3 +45,9 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 	out, err := cmd.Output()
 	return string(out), err
 }
+
+// HasTags はクローンにタグが一つでもあるかを返す。git のリポジトリでなければ false を返す。
+func HasTags(ctx context.Context, dir string) bool {
+	out, err := git(ctx, dir, "tag", "--list")
+	return err == nil && strings.TrimSpace(out) != ""
+}

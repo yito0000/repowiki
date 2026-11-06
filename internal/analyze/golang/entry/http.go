@@ -1,0 +1,744 @@
+package entry
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"go/types"
+	"sort"
+	"strings"
+	"time"
+
+	"golang.org/x/tools/go/packages"
+
+	"github.com/yito0000/repowiki/internal/graph"
+)
+
+func timeDuration(n int64) time.Duration { return time.Duration(n) }
+
+// RouterDef はルータのパッケージごとの差の定義表の一行。
+type RouterDef struct {
+	Pkg string
+	// Methods はメソッド名と HTTP メソッドの対応。
+	Methods map[string]string
+	// Any は HTTP メソッドを決めない登録のメソッド名。
+	Any []string
+	// MethodArg は第一引数で HTTP メソッドを受け取る登録のメソッド名（chi の Method）。
+	MethodArg []string
+	// Route は関数リテラルの引数のルータに前置きを付けるメソッド名。
+	Route []string
+	// Mount は前置きを付けてハンドラを取り付けるメソッド名。
+	Mount []string
+	// PathPrefix と Subrouter は、gorilla/mux の r.PathPrefix(p).Subrouter() の形の前置き。
+	PathPrefix, Subrouter string
+	// MethodsChain は、登録の戻り値に HTTP メソッドを付けるメソッド名（gorilla/mux の Methods）。
+	MethodsChain string
+}
+
+var httpMethods = map[string]string{"Get": "GET", "Post": "POST", "Put": "PUT", "Patch": "PATCH", "Delete": "DELETE", "Head": "HEAD", "Options": "OPTIONS", "Connect": "CONNECT", "Trace": "TRACE"}
+
+var chiDef = RouterDef{Methods: httpMethods, Any: []string{"Handle", "HandleFunc"}, MethodArg: []string{"Method", "MethodFunc"}, Route: []string{"Route", "Group"}, Mount: []string{"Mount"}}
+
+// Routers はルータの定義表。chi と gorilla/mux から始める。
+var Routers = []RouterDef{
+	withPkg(chiDef, "github.com/go-chi/chi/v5"),
+	withPkg(chiDef, "github.com/go-chi/chi"),
+	{Pkg: "github.com/gorilla/mux", Any: []string{"Handle", "HandleFunc"}, PathPrefix: "PathPrefix", Subrouter: "Subrouter", MethodsChain: "Methods"},
+}
+
+func withPkg(d RouterDef, pkg string) RouterDef { d.Pkg = pkg; return d }
+
+func routerOf(fn *types.Func) *RouterDef {
+	if fn == nil || fn.Pkg() == nil {
+		return nil
+	}
+	for i := range Routers {
+		if Routers[i].Pkg == fn.Pkg().Path() {
+			return &Routers[i]
+		}
+	}
+	return nil
+}
+
+func contains(ss []string, s string) bool {
+	for _, x := range ss {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// prefix は変数のルータに付いたパスの前置き。
+type prefix struct {
+	path    string
+	unknown bool
+}
+
+// walker は一つの関数の本体を辿る。
+type walker struct {
+	x    *extractor
+	p    *packages.Package
+	info *types.Info
+	fn   string
+	pass int
+	env  map[types.Object]prefix
+	// methods は gorilla/mux の .Methods(...) で HTTP メソッドが付いた登録の呼び出し。
+	methods map[*ast.CallExpr][]string
+	// flagSets は flag.NewFlagSet で作った変数とその名前。
+	flagSets map[types.Object]string
+	// params は関数の引数と受け手の変数。
+	params map[*types.Var]bool
+}
+
+// enter は、Mount に戻り値を渡された関数なら、戻り値のルータの変数に前置きを付ける。
+// 戻り値のルータがこの関数の中で外部の関数（chi.NewRouter など）から作られていれば前置きは決まり、
+// リポジトリの別の関数の戻り値なら（二段め）前置きを特定できないものとする。
+func (w *walker) enter(fd *ast.FuncDecl) {
+	w.params = map[*types.Var]bool{}
+	for _, fl := range []*ast.FieldList{fd.Recv, fd.Type.Params} {
+		if fl == nil {
+			continue
+		}
+		for _, f := range fl.List {
+			for _, n := range f.Names {
+				if v, ok := w.info.Defs[n].(*types.Var); ok {
+					w.params[v] = true
+				}
+			}
+		}
+	}
+	if w.pass != 2 {
+		return
+	}
+	pre, ok := w.x.mounts[w.fn]
+	if !ok {
+		return
+	}
+	var ret types.Object
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		if r, ok := n.(*ast.ReturnStmt); ok && len(r.Results) == 1 {
+			if id, ok := r.Results[0].(*ast.Ident); ok {
+				ret = w.info.Uses[id]
+			}
+		}
+		return true
+	})
+	if ret == nil {
+		return
+	}
+	known := false
+	ast.Inspect(fd.Body, func(n ast.Node) bool {
+		as, ok := n.(*ast.AssignStmt)
+		if !ok {
+			return true
+		}
+		for i, lhs := range as.Lhs {
+			id, ok := lhs.(*ast.Ident)
+			if !ok || i >= len(as.Rhs) || (w.info.Defs[id] != ret && w.info.Uses[id] != ret) {
+				continue
+			}
+			if call, ok := as.Rhs[i].(*ast.CallExpr); ok {
+				if fn := callee(w.info, call); fn != nil && fn.Pkg() != nil && !w.x.inRepo[fn.Pkg().Path()] {
+					known = true
+				}
+			}
+		}
+		return true
+	})
+	w.env[ret] = prefix{path: pre, unknown: !known}
+}
+
+func (w *walker) walk(body ast.Node) {
+	if w.methods == nil {
+		w.methods = map[*ast.CallExpr][]string{}
+		w.flagSets = map[types.Object]string{}
+		// gorilla/mux の r.HandleFunc(...).Methods("GET") を先に集める
+		ast.Inspect(body, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			inner, ok := sel.X.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			fn := callee(w.info, call)
+			if d := routerOf(fn); d != nil && d.MethodsChain != "" && fn.Name() == d.MethodsChain {
+				for _, a := range call.Args {
+					if s, ok := constString(w.info, a); ok {
+						w.methods[inner] = append(w.methods[inner], strings.ToUpper(s))
+					}
+				}
+			}
+			return true
+		})
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			w.assign(n)
+		case *ast.ValueSpec:
+			for i, name := range n.Names {
+				if i < len(n.Values) {
+					w.bind(w.info.Defs[name], n.Values[i])
+				}
+			}
+		case *ast.CompositeLit:
+			w.composite(n)
+		case *ast.CallExpr:
+			return w.call(n)
+		}
+		return true
+	})
+}
+
+func (w *walker) assign(as *ast.AssignStmt) {
+	for i, lhs := range as.Lhs {
+		id, ok := lhs.(*ast.Ident)
+		if !ok || i >= len(as.Rhs) || len(as.Lhs) != len(as.Rhs) {
+			continue
+		}
+		obj := w.info.Defs[id]
+		if obj == nil {
+			obj = w.info.Uses[id]
+		}
+		w.bind(obj, as.Rhs[i])
+	}
+}
+
+// bind は変数に代入された値から、前置き、FlagSet の名前、cobra のコマンドを覚える。
+func (w *walker) bind(obj types.Object, rhs ast.Expr) {
+	if obj == nil {
+		return
+	}
+	call, ok := rhs.(*ast.CallExpr)
+	if ok {
+		fn := callee(w.info, call)
+		// gorilla/mux：s := r.PathPrefix("/api").Subrouter()
+		if d := routerOf(fn); d != nil && d.Subrouter != "" && fn.Name() == d.Subrouter {
+			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+				if inner, ok := sel.X.(*ast.CallExpr); ok {
+					if ifn := callee(w.info, inner); ifn != nil && ifn.Name() == d.PathPrefix && len(inner.Args) == 1 {
+						if s, ok := constString(w.info, inner.Args[0]); ok {
+							base := w.prefixOf(inner.Fun)
+							w.env[obj] = prefix{path: joinPath(base.path, s), unknown: base.unknown}
+						}
+					}
+				}
+			}
+		}
+		if isFunc(fn, "flag", "NewFlagSet") && len(call.Args) > 0 {
+			if s, ok := constString(w.info, call.Args[0]); ok {
+				w.flagSets[obj] = s
+			}
+		}
+		if isFunc(fn, cobraPkg, "Flags", "PersistentFlags", "LocalFlags") {
+			if c := w.cobraRecv(call); c != nil {
+				w.x.cobra.flagVars[obj] = c
+			}
+		}
+	}
+	if w.pass == 2 {
+		w.x.cobra.bindCommand(w, obj, rhs)
+	}
+}
+
+// prefixOf は、メソッド呼び出しの受け手のルータの前置きを返す。
+func (w *walker) prefixOf(fun ast.Expr) prefix {
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok {
+		return prefix{}
+	}
+	if id, ok := sel.X.(*ast.Ident); ok {
+		return w.env[w.info.Uses[id]]
+	}
+	return prefix{}
+}
+
+func (w *walker) call(call *ast.CallExpr) bool {
+	fn := callee(w.info, call)
+	if fn == nil {
+		return true
+	}
+	if w.pass == 1 {
+		w.collectMount(call, fn)
+		return true
+	}
+	w.flag(call, fn)
+	w.cobraCall(call, fn)
+	w.grpc(call, fn)
+	w.config(call, fn)
+	w.server(call, fn)
+
+	// chi の Route：関数リテラルの引数のルータに前置きを付けて、その本体を辿る
+	if d := routerOf(fn); d != nil && contains(d.Route, fn.Name()) && len(call.Args) >= 1 {
+		base := w.prefixOf(call.Fun)
+		pattern := ""
+		lit, _ := call.Args[len(call.Args)-1].(*ast.FuncLit)
+		if len(call.Args) == 2 {
+			s, ok := constString(w.info, call.Args[0])
+			if !ok {
+				base.unknown = true
+			}
+			pattern = s
+		}
+		if lit != nil && len(lit.Type.Params.List) > 0 && len(lit.Type.Params.List[0].Names) > 0 {
+			param := w.info.Defs[lit.Type.Params.List[0].Names[0]]
+			w.env[param] = prefix{path: joinPath(base.path, pattern), unknown: base.unknown}
+			w.walk(lit.Body)
+			return false
+		}
+		return true
+	}
+	if d := routerOf(fn); d != nil && contains(d.Mount, fn.Name()) {
+		return true // Mount は前置きであってエンドポイントではない
+	}
+	w.registration(call, fn)
+	return true
+}
+
+func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
+	d := routerOf(fn)
+	if d == nil || !contains(d.Mount, fn.Name()) || len(call.Args) != 2 {
+		return
+	}
+	pattern, ok := constString(w.info, call.Args[0])
+	if !ok {
+		return
+	}
+	inner, ok := call.Args[1].(*ast.CallExpr)
+	if !ok {
+		return
+	}
+	target := callee(w.info, inner)
+	if target == nil || target.Pkg() == nil || !w.x.inRepo[target.Pkg().Path()] {
+		return
+	}
+	id := objID(target)
+	if _, dup := w.x.mounts[id]; !dup && id != "" {
+		w.x.mounts[id] = joinPath(w.prefixOf(call.Fun).path, pattern)
+	}
+}
+
+// isHandlerType は t が http.Handler を実装するか、func(http.ResponseWriter, *http.Request) かを返す。
+func isHandlerType(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	if sig, ok := t.Underlying().(*types.Signature); ok {
+		return sig.Params().Len() == 2 && types.TypeString(sig.Params().At(0).Type(), nil) == "net/http.ResponseWriter" &&
+			types.TypeString(sig.Params().At(1).Type(), nil) == "*net/http.Request"
+	}
+	ms := types.NewMethodSet(t)
+	if _, ok := t.(*types.Pointer); !ok {
+		if _, isIface := t.Underlying().(*types.Interface); !isIface {
+			ms = types.NewMethodSet(types.NewPointer(t))
+		}
+	}
+	for i := 0; i < ms.Len(); i++ {
+		if m := ms.At(i).Obj(); m.Name() == "ServeHTTP" {
+			if sig, ok := m.Type().(*types.Signature); ok && sig.Params().Len() == 2 &&
+				types.TypeString(sig.Params().At(0).Type(), nil) == "net/http.ResponseWriter" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// registration はエンドポイントの登録を検出する。
+func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
+	var method, pattern, router string
+	var handler ast.Expr
+	sig, _ := fn.Type().(*types.Signature)
+	switch {
+	case isFunc(fn, "net/http", "Handle", "HandleFunc") && len(call.Args) == 2:
+		s, ok := constString(w.info, call.Args[0])
+		if !ok {
+			return
+		}
+		pattern, handler, router = s, call.Args[1], "net/http"
+	case sig != nil && sig.Recv() != nil && fn.Pkg() != nil && fn.Pkg().Path() != "net/http":
+		d := routerOf(fn)
+		if d != nil && contains(d.MethodArg, fn.Name()) && len(call.Args) == 3 {
+			m, ok1 := constString(w.info, call.Args[0])
+			s, ok2 := constString(w.info, call.Args[1])
+			if !ok1 || !ok2 {
+				return
+			}
+			method, pattern, handler, router = strings.ToUpper(m), s, call.Args[2], d.Pkg
+			break
+		}
+		// ハンドラ型の引数と文字列定数の引数を持つメソッド呼び出し
+		hi, si := -1, -1
+		for i, a := range call.Args {
+			if hi < 0 && isHandlerType(w.info.TypeOf(a)) {
+				hi = i
+			} else if _, ok := constString(w.info, a); ok && si < 0 {
+				si = i
+			}
+		}
+		if hi < 0 || si < 0 {
+			return
+		}
+		pattern, _ = constString(w.info, call.Args[si])
+		handler = call.Args[hi]
+		router = fn.Pkg().Path()
+		if d != nil {
+			if m, ok := d.Methods[fn.Name()]; ok {
+				method = m
+			}
+		} else if m, ok := httpMethods[fn.Name()]; ok {
+			method = m
+		}
+	default:
+		return
+	}
+	// Go 1.22 のパターン："GET /orders/{id}"、ホスト名付きの "example.com/path"
+	if m, rest, ok := strings.Cut(pattern, " "); ok && method == "" {
+		method, pattern = strings.ToUpper(m), strings.TrimSpace(rest)
+	}
+	if i := strings.Index(pattern, "/"); i > 0 {
+		pattern = pattern[i:]
+	}
+	pre := w.prefixOf(call.Fun)
+	if router == "net/http" {
+		pre = prefix{}
+	}
+	methods := w.methods[call]
+	if method == "" && len(methods) == 0 {
+		methods = w.branches(handler)
+	}
+	if method != "" {
+		methods = []string{method}
+	}
+	targets := w.handlerTargets(handler)
+	type ep struct {
+		method  string
+		targets []string
+	}
+	var eps []ep
+	var fallback int
+	if br := w.branchDetail(handler); method == "" && len(w.methods[call]) == 0 && br != nil {
+		fallback = br.fallback
+		for _, m := range br.order {
+			t := br.calls[m]
+			if len(t) == 0 {
+				t = targets
+			}
+			eps = append(eps, ep{m, t})
+		}
+	} else if len(methods) > 0 {
+		for _, m := range methods {
+			eps = append(eps, ep{m, targets})
+		}
+	} else {
+		eps = append(eps, ep{"ANY", targets})
+	}
+	path := joinPath(pre.path, pattern)
+	if pre.path == "" {
+		path = pattern
+	}
+	for _, e := range eps {
+		id := graph.EndpointID(w.fn, e.method, path)
+		d := &graph.EndpointData{Method: e.method, Path: path, Registrar: w.fn, Router: router, PrefixUnknown: pre.unknown, FallbackStatus: fallback}
+		if !w.x.add(graph.Node{ID: id, Kind: graph.KindEndpoint, Name: e.method + " " + path, Location: w.x.loc(call.Pos()), Data: d}) {
+			w.x.in.Warn(fmt.Sprintf("%s registers %s %s more than once (for example on different ServeMux values); they are merged into one endpoint", w.fn, e.method, path))
+		}
+		for _, t := range e.targets {
+			w.x.g.AddEdge(graph.Edge{From: id, To: t, Kind: graph.EdgeHandles})
+		}
+	}
+}
+
+// handlerTargets はハンドラの式から、処理する関数か型の ID を返す。
+func (w *walker) handlerTargets(e ast.Expr) []string {
+	switch h := e.(type) {
+	case *ast.ParenExpr:
+		return w.handlerTargets(h.X)
+	case *ast.UnaryExpr:
+		return w.handlerTargets(h.X)
+	case *ast.CompositeLit:
+		if id := typeID(w.info.TypeOf(h)); id != "" {
+			return []string{id}
+		}
+	case *ast.CallExpr:
+		if tv, ok := w.info.Types[h.Fun]; ok && tv.IsType() && len(h.Args) == 1 {
+			return w.handlerTargets(h.Args[0]) // http.HandlerFunc(f) のような変換
+		}
+		if fn := callee(w.info, h); fn != nil {
+			if id := objID(fn); id != "" {
+				return []string{id}
+			}
+		}
+	case *ast.Ident, *ast.SelectorExpr:
+		var obj types.Object
+		if id, ok := h.(*ast.Ident); ok {
+			obj = w.info.Uses[id]
+		} else {
+			sel := h.(*ast.SelectorExpr)
+			if s, ok := w.info.Selections[sel]; ok {
+				obj = s.Obj()
+			} else {
+				obj = w.info.Uses[sel.Sel]
+			}
+		}
+		switch o := obj.(type) {
+		case *types.Func:
+			if id := objID(o); id != "" {
+				return []string{id}
+			}
+		case *types.Var:
+			if id := typeID(o.Type()); id != "" {
+				return []string{id}
+			}
+		}
+	}
+	return nil
+}
+
+func typeID(t types.Type) string {
+	if t == nil {
+		return ""
+	}
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	if named, ok := t.(*types.Named); ok {
+		return objID(named.Origin().Obj())
+	}
+	return ""
+}
+
+// handlerBody は、ハンドラの式から、リポジトリの中のハンドラの関数の宣言（型なら ServeHTTP）を探す。
+func (w *walker) handlerBody(e ast.Expr) (funcDecl, bool) {
+	for _, id := range w.handlerTargets(e) {
+		if fd, ok := w.x.funcs[id]; ok {
+			return fd, true
+		}
+		if fd, ok := w.x.funcs[id+".ServeHTTP"]; ok {
+			return fd, true
+		}
+	}
+	return funcDecl{}, false
+}
+
+type branchInfo struct {
+	order    []string
+	calls    map[string][]string
+	fallback int
+}
+
+func (w *walker) branches(e ast.Expr) []string {
+	if b := w.branchDetail(e); b != nil {
+		return b.order
+	}
+	return nil
+}
+
+// branchDetail は、ハンドラの本体の最上位の文から、r.Method を条件にした switch と if の分岐を一段だけ取り出す。
+func (w *walker) branchDetail(e ast.Expr) *branchInfo {
+	fd, ok := w.handlerBody(e)
+	if !ok || fd.decl.Type.Params == nil {
+		return nil
+	}
+	var req types.Object
+	for _, f := range fd.decl.Type.Params.List {
+		if types.TypeString(fd.info.TypeOf(f.Type), nil) == "*net/http.Request" && len(f.Names) > 0 {
+			req = fd.info.Defs[f.Names[0]]
+		}
+	}
+	if req == nil {
+		return nil
+	}
+	isMethod := func(x ast.Expr) bool {
+		sel, ok := x.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "Method" {
+			return false
+		}
+		id, ok := sel.X.(*ast.Ident)
+		return ok && fd.info.Uses[id] == req
+	}
+	b := &branchInfo{calls: map[string][]string{}}
+	add := func(m string, body ast.Node) {
+		m = strings.ToUpper(m)
+		if _, dup := b.calls[m]; !dup {
+			b.order = append(b.order, m)
+		}
+		b.calls[m] = append(b.calls[m], calledFuncs(fd.info, body)...)
+	}
+	for _, st := range fd.decl.Body.List {
+		switch s := st.(type) {
+		case *ast.SwitchStmt:
+			if s.Tag == nil || !isMethod(s.Tag) {
+				continue
+			}
+			for _, c := range s.Body.List {
+				cc := c.(*ast.CaseClause)
+				if cc.List == nil {
+					b.fallback = statusOf(fd.info, cc)
+					continue
+				}
+				for _, v := range cc.List {
+					if m, ok := constString(fd.info, v); ok {
+						add(m, cc)
+					}
+				}
+			}
+		case *ast.IfStmt:
+			for cur := s; cur != nil; {
+				be, ok := cur.Cond.(*ast.BinaryExpr)
+				if !ok || be.Op != token.EQL {
+					break
+				}
+				var lit ast.Expr
+				switch {
+				case isMethod(be.X):
+					lit = be.Y
+				case isMethod(be.Y):
+					lit = be.X
+				}
+				m, ok := constString(fd.info, lit)
+				if lit == nil || !ok {
+					break
+				}
+				add(m, cur.Body)
+				next, ok := cur.Else.(*ast.IfStmt)
+				if !ok {
+					if blk, ok := cur.Else.(*ast.BlockStmt); ok {
+						b.fallback = statusOf(fd.info, blk)
+					}
+					break
+				}
+				cur = next
+			}
+		}
+	}
+	if len(b.order) == 0 {
+		return nil
+	}
+	sort.Strings(b.order)
+	for m := range b.calls {
+		sort.Strings(b.calls[m])
+	}
+	return b
+}
+
+// calledFuncs は本体の中で呼んでいる関数とメソッドの ID を返す。
+func calledFuncs(info *types.Info, body ast.Node) []string {
+	seen := map[string]bool{}
+	var out []string
+	ast.Inspect(body, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if fn := callee(info, call); fn != nil && fn.Pkg() != nil && fn.Pkg().Path() != "net/http" {
+				if id := objID(fn); id != "" && !seen[id] {
+					seen[id] = true
+					out = append(out, id)
+				}
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// statusOf は、分岐の本体の w.WriteHeader(定数) か http.Error(w, s, 定数) のステータスコードを返す。
+func statusOf(info *types.Info, body ast.Node) int {
+	status := 0
+	ast.Inspect(body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || status != 0 {
+			return status == 0
+		}
+		fn := callee(info, call)
+		var arg ast.Expr
+		switch {
+		case fn != nil && fn.Name() == "WriteHeader" && len(call.Args) == 1:
+			arg = call.Args[0]
+		case isFunc(fn, "net/http", "Error") && len(call.Args) == 3:
+			arg = call.Args[2]
+		}
+		if arg != nil {
+			if v, ok := constInt(info, arg); ok {
+				status = int(v)
+			}
+		}
+		return true
+	})
+	return status
+}
+
+// server は、サーバに渡したハンドラを、DefaultServeMux の公開の判定のために分類する。
+func (w *walker) server(call *ast.CallExpr, fn *types.Func) {
+	var h ast.Expr
+	switch {
+	case isFunc(fn, "net/http", "ListenAndServe", "Serve") && len(call.Args) == 2:
+		h = call.Args[1]
+	case isFunc(fn, "net/http", "ListenAndServeTLS", "ServeTLS") && len(call.Args) == 4:
+		h = call.Args[3]
+	default:
+		return
+	}
+	if sig, _ := fn.Type().(*types.Signature); sig != nil && sig.Recv() != nil {
+		return // (*http.Server).ListenAndServe などは http.Server のリテラルで判定する
+	}
+	w.x.servers = append(w.x.servers, w.classify(h))
+}
+
+// composite は http.Server のリテラルと、cobra のコマンドのリテラルを扱う。
+func (w *walker) composite(lit *ast.CompositeLit) {
+	t := w.info.TypeOf(lit)
+	if t == nil || types.TypeString(t, nil) != "net/http.Server" || w.pass != 2 {
+		return
+	}
+	for _, el := range lit.Elts {
+		kv, ok := el.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		if k, ok := kv.Key.(*ast.Ident); ok && k.Name == "Handler" {
+			w.x.servers = append(w.x.servers, w.classify(kv.Value))
+			return
+		}
+	}
+	w.x.servers = append(w.x.servers, graph.Exposed) // Handler がなければ DefaultServeMux を使う
+}
+
+func (w *walker) classify(h ast.Expr) string {
+	if id, ok := h.(*ast.Ident); ok {
+		if _, isNil := w.info.Uses[id].(*types.Nil); isNil {
+			return graph.Exposed
+		}
+		if v, ok := w.info.Uses[id].(*types.Var); ok && w.params[v] {
+			return graph.ExposureUnknown
+		}
+	}
+	if sel, ok := h.(*ast.SelectorExpr); ok {
+		if v, ok := w.info.Uses[sel.Sel].(*types.Var); ok && v.Pkg() != nil && v.Pkg().Path() == "net/http" && v.Name() == "DefaultServeMux" {
+			return graph.Exposed
+		}
+	}
+	return graph.NotExposed
+}
+
+// exposure は、サーバの分類から DefaultServeMux が公開されているかを判定する。
+func (x *extractor) exposure() string {
+	if len(x.servers) == 0 {
+		return graph.ExposureUnknown
+	}
+	res := graph.NotExposed
+	for _, s := range x.servers {
+		if s == graph.Exposed {
+			return graph.Exposed
+		}
+		if s == graph.ExposureUnknown {
+			res = graph.ExposureUnknown
+		}
+	}
+	return res
+}

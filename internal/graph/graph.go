@@ -17,6 +17,18 @@ const (
 	KindFunction  NodeKind = "function"
 	KindMethod    NodeKind = "method"
 	KindInterface NodeKind = "interface"
+	// CI のノード。CI の種類によらず、ワークフロー、ジョブ、ステップの形で持つ。
+	KindWorkflow NodeKind = "workflow"
+	KindJob      NodeKind = "job"
+	KindStep     NodeKind = "step"
+	// 入口と設定のキー
+	KindEndpoint  NodeKind = "endpoint"
+	KindCommand   NodeKind = "command"
+	KindFlag      NodeKind = "flag"
+	KindService   NodeKind = "service"
+	KindConfigKey NodeKind = "config-key"
+	// KindExternal は、リポジトリが参照する外部パッケージの宣言。
+	KindExternal NodeKind = "external"
 )
 
 type EdgeKind string
@@ -26,6 +38,16 @@ const (
 	EdgeImports    EdgeKind = "imports"
 	EdgeCalls      EdgeKind = "calls"
 	EdgeImplements EdgeKind = "implements"
+	// EdgeNeeds は、依存するジョブから依存されるジョブへの辺。
+	EdgeNeeds EdgeKind = "needs"
+	// EdgeReferences は、ファイルから、そのファイルが使う別のパッケージの宣言への辺。
+	EdgeReferences EdgeKind = "references"
+	// EdgeHandles は、エンドポイントからそれを処理する関数か型への辺。
+	EdgeHandles EdgeKind = "handles"
+	// EdgeReads は、設定のキーを読む関数から設定のキーへの辺。
+	EdgeReads EdgeKind = "reads"
+	// EdgeServes は、gRPC のサービスから実装の型への辺。
+	EdgeServes EdgeKind = "serves"
 )
 
 // Location は wiki の記述からソースへリンクするための根拠になる。

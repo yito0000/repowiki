@@ -4,6 +4,452 @@
   "goVersion": "go1.27.0",
   "blocks": [
     {
+      "page": "design/architecture.md",
+      "hash": "sha256:50e60738bbbb0a12e470fe9de4c7b0d7ffcf41484543609251635bc535aa0ab0",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod/tools",
+          "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
+          "file": "tools"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:772d32fbeeab8648fa8ccae96493644462d422196a5a1ce85e14db202c488128",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod",
+          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
+          "file": "."
+        },
+        {
+          "id": "example.com/mod/core",
+          "version": "sha256:fc741afde824312c81acf80eeb8a06f9f3f86df7944147ff78562bc75a127182",
+          "file": "core"
+        },
+        {
+          "id": "example.com/mod/tools",
+          "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
+          "file": "tools"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8b5ea536324ab2fe09dae6d696795d42496d13b34a44dc872397a48343c783fe"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8db3143bc3db3a2ff62b292551b1773540fc6696de185d85a2c74835e2b315bc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:9de2a1a43b2f8d9869fac28f0ca5548c80928a2307ae2005394f719464463df9",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod",
+          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
+          "file": "."
+        },
+        {
+          "id": "example.com/mod/core",
+          "version": "sha256:fc741afde824312c81acf80eeb8a06f9f3f86df7944147ff78562bc75a127182",
+          "file": "core"
+        },
+        {
+          "id": "example.com/mod/tools",
+          "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
+          "file": "tools"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:a679550d29ef783d4fb105fbd21d20dba1c0c9e0914de3934d65778890cb2af1",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod",
+          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
+          "file": "."
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:d038c5800ae81a09378edc9db616f13875b4551337b4cddfa6380f356b9bd0c0",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod/core",
+          "version": "sha256:fc741afde824312c81acf80eeb8a06f9f3f86df7944147ff78562bc75a127182",
+          "file": "core"
+        },
+        {
+          "id": "example.com/mod/tools",
+          "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
+          "file": "tools"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:effed5523f50561493911d4c3d760cec67b24eb75f451ff82a2ff6f5ef6111cc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:ff91314726ed6fd820bd05f23ab05b2f2384a3e2fede68bbcfc3347ff3bf8754"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:0861b7893aec4908b5908049650606701ab0075c362ce4920e9a65b8caf96741"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:0861b7893aec4908b5908049650606701ab0075c362ce4920e9a65b8caf96741"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:0e90d7c013fe40a825d133599aa7025158bd9a82359a3f4a1f51d748d9087d92"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:103a37415e5b80fc62fcad28863f04fa91e924e3d39532f9b9c820429cc4c4bf",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.test",
+          "version": "sha256:52881969cd3db10bef5f2cfc080a866e9b53ea4ab9c57be8c453aa0b939175e6",
+          "file": ".github/workflows/ci.yml",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:1156c1c6d01310be2e0919047e82f56ac2d2dda735153c310a4cb89c73675fa1"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:1e84da280363d0de4e153ccae7f63cf1e34c036cebfa2ae46ef9b27135e930ac"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:2704389650dcd29160317ab9e3e0312cef1501554cfd5feb66e32f81744fdd0b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:30b00c00cdb63d011b6243035556156e39dbd432d25a9515535122a8025a9c46"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:30b00c00cdb63d011b6243035556156e39dbd432d25a9515535122a8025a9c46"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:3a406f6acc00b4a60e595a82d5ec955a5e4bb81a82456ea2e6ca4e03b0c823e0",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:43a7209f98f2322ac8851ede6c68682d7e1141ceb2c4d01198fed3e690ef4649",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.lint",
+          "version": "sha256:b7d970cb9130bb89aff21359cf3307ac50cb95349ef04e7bfac5fd0926e8a206",
+          "file": ".github/workflows/ci.yml",
+          "line": 7
+        },
+        {
+          "id": ".github/workflows/ci.yml#jobs.release",
+          "version": "sha256:467d196af9a4b21f430c2121ca07e236054d144dd7356e127a3a743645c2a5e9",
+          "file": ".github/workflows/ci.yml",
+          "line": 19
+        },
+        {
+          "id": ".github/workflows/ci.yml#jobs.test",
+          "version": "sha256:52881969cd3db10bef5f2cfc080a866e9b53ea4ab9c57be8c453aa0b939175e6",
+          "file": ".github/workflows/ci.yml",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:447ba82843d764d9883b7f2a27e6335d7e20873eac2e50f88364f82e38b2655c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:451ce87f0756ec32918f5e410da31ad2a5b4a4ad013e19a4a636ab8fd63b2dcd",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser.steps.0",
+          "version": "sha256:19f7e2d44a507a3aeb0234b08afb0914b53b5161c039ec99f24c7e1191eafdbc",
+          "file": ".github/workflows/release.yml",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:48a9e8908bb35a7e021b59274c05b635b518754e4e3b06ec6940844dce611b0b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.lint",
+          "version": "sha256:b7d970cb9130bb89aff21359cf3307ac50cb95349ef04e7bfac5fd0926e8a206",
+          "file": ".github/workflows/ci.yml",
+          "line": 7
+        },
+        {
+          "id": ".github/workflows/ci.yml#jobs.release",
+          "version": "sha256:467d196af9a4b21f430c2121ca07e236054d144dd7356e127a3a743645c2a5e9",
+          "file": ".github/workflows/ci.yml",
+          "line": 19
+        },
+        {
+          "id": ".github/workflows/ci.yml#jobs.test",
+          "version": "sha256:52881969cd3db10bef5f2cfc080a866e9b53ea4ab9c57be8c453aa0b939175e6",
+          "file": ".github/workflows/ci.yml",
+          "line": 12
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:497ae95094429255dc12b6d0779b77cf17aae3b6459b6ef5f875e4f257e7f969",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.test.steps.1",
+          "version": "sha256:b7981b6ea2d2edd18ea59696dbed1e379c4d1055fc01590e7f6081a78657b230",
+          "file": ".github/workflows/ci.yml",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:5c158e06a5708aeecfc4fe7ea818273787931618bcf51b2accb27f8a77897b88",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.lint.steps.1",
+          "version": "sha256:416a92e8c2c8badaa1ef787f36b8f4e8161b85be391a92845ef005aa55f3c60b",
+          "file": ".github/workflows/ci.yml",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:5e0b2f011ce3a271b2d7ebb6caa6cf1b32eee51cf9635b7c0e950b28e9a691e0",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.lint.steps.0",
+          "version": "sha256:787a3646a283f96f0f446c62b36c35783a9539b7af58bf59596ea99dba6e6463",
+          "file": ".github/workflows/ci.yml",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:697d0ad4fe229b4b0582ce8e9e80bc218831bca75ce7a5339147ba2b07d1e33e"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:697d0ad4fe229b4b0582ce8e9e80bc218831bca75ce7a5339147ba2b07d1e33e"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:8295d863bc9939f96b7945778e1990a27dfc28ab5adc1c563629bcaeb53c5a8f",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:846041dfd3f8a382c39619d26d54ca957a42be5b2a62fd722a234084791ef710",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser",
+          "version": "sha256:ad2fc3f51a1fbd5ee009256674bf2edca4efbed9a06444a3907635462fab5339",
+          "file": ".github/workflows/release.yml",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:969f1c44dcb2b4664dc761b05b0ecfd7415572eefc6db81fbb42341e8aa56d8b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.release.steps.0",
+          "version": "sha256:83746774d045a33ecec219cbb10f9767474ac89740b509a36b7ae283e2777ff3",
+          "file": ".github/workflows/ci.yml",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:99cf790ec3c6a819251300798e874f5040cdf97ef198d04da164c76f377f040b"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:99cf790ec3c6a819251300798e874f5040cdf97ef198d04da164c76f377f040b"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:9fb82421426219ec66a2046ce3d2579717e5154c34c90636f5e74e099a3c14b2",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.test.steps.0",
+          "version": "sha256:55b52944830bff8045ad34acdc137c4b1e923bff81d46824aa01a59b9c98f81e",
+          "file": ".github/workflows/ci.yml",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a461865c5a137827e279836929d21333e92faf6db2a84533aa5524ca95fbcc7d"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a461865c5a137827e279836929d21333e92faf6db2a84533aa5524ca95fbcc7d"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a9c14c0732e67ed92ab123e8e98dd28c028b8eea920e65c4b8511819df409a6a"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a9c14c0732e67ed92ab123e8e98dd28c028b8eea920e65c4b8511819df409a6a"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:bd19dd523eb99985eb48be918507f9a803523612d93fd6832c826b1c55c97a1c"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:bd19dd523eb99985eb48be918507f9a803523612d93fd6832c826b1c55c97a1c"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:cb5537c32569ebdb633192334bdbe48dc6a4774f3de2176dc59c8a9b6f987332",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser",
+          "version": "sha256:ad2fc3f51a1fbd5ee009256674bf2edca4efbed9a06444a3907635462fab5339",
+          "file": ".github/workflows/release.yml",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:cfa574582a4fae9190873f31c82dbb6ec9d24d29f666ef3553082f354153f2f7",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:d1ecfc4ee7c0c24ecbc317ea2071325a968c21654b9cafee1993a6eeae9a42fc",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.test.steps.2",
+          "version": "sha256:eb900e97fa9e749eaecb481b0974ed708fd6409b18c115843e6ebdc5c0e4767e",
+          "file": ".github/workflows/ci.yml",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:f3e9c59842504b5510c465c136e7c2b1558db8ed7605e0b75f9ba069dad61e77",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:fd295c7b074087a564d3aae22d1fca208cd46b7621598b9d9c1312709ce86f8d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.lint",
+          "version": "sha256:b7d970cb9130bb89aff21359cf3307ac50cb95349ef04e7bfac5fd0926e8a206",
+          "file": ".github/workflows/ci.yml",
+          "line": 7
+        }
+      ]
+    },
+    {
       "page": "modules/example.com/mod/index.md",
       "hash": "sha256:1201da2955efa5d69c7c1d887093c161c24c433fac2e07e1397bc9663bc5753b",
       "basis": "fact",

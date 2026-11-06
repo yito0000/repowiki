@@ -1,0 +1,29 @@
+{
+  "reports": [
+    {
+      "page": "modules/example.com/mod/pkg/core/index.md",
+      "kind": "stale",
+      "excerpt": "Callers call the `Run` method of `Runner.Run`. 根拠：[`Runner.R…",
+      "ids": [
+        "example.com/mod/core#Runner.Run"
+      ]
+    },
+    {
+      "page": "modules/example.com/mod/pkg/core/index.md",
+      "kind": "stale",
+      "excerpt": "| [`func (r *Runner) Run() string`](../../../../../../core/c…",
+      "ids": [
+        "example.com/mod/core#Runner.Run"
+      ]
+    },
+    {
+      "page": "modules/example.com/mod/pkg/core/index.md",
+      "kind": "unknown-identifier",
+      "excerpt": "The package also offers `Execute`. 根拠：[`example.com/mod/core…",
+      "ids": [
+        "example.com/mod/core"
+      ],
+      "detail": "Execute"
+    }
+  ]
+}

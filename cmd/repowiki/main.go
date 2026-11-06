@@ -9,8 +9,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/registry"
+
 	"github.com/yito0000/repowiki/internal/config"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/vcs"
@@ -23,12 +27,15 @@ const (
 	exitOK    = 0
 	exitError = 1
 	exitUsage = 2
+	// exitUsageLimit は利用上限で止まったことを示す。ページは書き出さない。
+	exitUsageLimit = 3
 )
 
 const usage = `usage: repowiki <command> [arguments]
 
 commands:
   generate   analyze a repository and write the wiki
+  check      check a generated wiki against the current repository
 
 run "repowiki generate -h" for the flags of generate.
 `
@@ -45,6 +52,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "generate":
 		return runGenerate(ctx, args[1:], stdout, stderr)
+	case "check":
+		return runCheck(ctx, args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK
@@ -57,10 +66,17 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 type generateFlags struct {
 	out, goos, goarch, pkgsite string
 	noLLM                      bool
+	concurrency                int
+	userSettings               bool
+	usageLimit                 int
+	allowCredits               bool
+	callgraph                  string
+	frozen                     bool
 	set                        map[string]bool
 }
 
-const generateUsage = "usage: repowiki generate <repository path> --out <dir> [--no-llm] [--goos <os>] [--goarch <arch>] [--pkgsite auto|always|never|<URL>]\n"
+const generateUsage = "usage: repowiki generate <repository path> --out <dir> [--no-llm] [--goos <os>] [--goarch <arch>] [--pkgsite auto|always|never|<URL>]\n" +
+	"                         [--concurrency <n>] [--user-settings] [--usage-limit <percent>] [--allow-credits] [--callgraph vta|cha] [--frozen]\n"
 
 // parseGenerate はフラグと位置引数を解釈する。フラグは位置引数の前後どちらに置いてもよい。
 func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, error) {
@@ -76,6 +92,12 @@ func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, er
 	fs.StringVar(&f.goos, "goos", "", "GOOS of the build configuration to analyze (default linux)")
 	fs.StringVar(&f.goarch, "goarch", "", "GOARCH of the build configuration to analyze (default amd64)")
 	fs.StringVar(&f.pkgsite, "pkgsite", "", "link to pkg.go.dev: auto, always, never, or the URL of a pkgsite instance (default auto)")
+	fs.IntVar(&f.concurrency, "concurrency", 4, "number of LLM calls to run at the same time")
+	fs.BoolVar(&f.userSettings, "user-settings", false, "let Claude Code load your ~/.claude settings (CLAUDE.md, skills, hooks); changes to them do not invalidate the cache")
+	fs.IntVar(&f.usageLimit, "usage-limit", 50, "stop starting new LLM calls when the subscription usage reaches this percentage (1-100)")
+	fs.BoolVar(&f.allowCredits, "allow-credits", false, "do not stop on the subscription usage, and continue with usage credits")
+	fs.StringVar(&f.callgraph, "callgraph", "vta", "algorithm of the call graph: vta or cha")
+	fs.BoolVar(&f.frozen, "frozen", false, "do not rewrite .repowiki/components.yaml and .repowiki/pages.yaml; new packages are listed as unsorted")
 
 	var positional []string
 	for {
@@ -103,6 +125,18 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	}
 	if len(positional) != 1 || f.out == "" {
 		fmt.Fprint(stderr, generateUsage)
+		return exitUsage
+	}
+	if f.concurrency < 1 {
+		fmt.Fprintf(stderr, "repowiki generate: --concurrency: must be 1 or more, got %d\n", f.concurrency)
+		return exitUsage
+	}
+	if f.usageLimit < 1 || f.usageLimit > 100 {
+		fmt.Fprintf(stderr, "repowiki generate: --usage-limit: must be between 1 and 100, got %d\n", f.usageLimit)
+		return exitUsage
+	}
+	if f.callgraph != string(golang.CallGraphVTA) && f.callgraph != string(golang.CallGraphCHA) {
+		fmt.Fprintf(stderr, "repowiki generate: --callgraph: invalid value %q; accepted values: vta, cha\n", f.callgraph)
 		return exitUsage
 	}
 	for name, validate := range map[string]func(string) error{"goos": config.ValidateGOOS, "goarch": config.ValidateGOARCH, "pkgsite": config.ValidatePkgsite} {
@@ -150,14 +184,42 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	if f.set["pkgsite"] {
 		cfg.Pkgsite = f.pkgsite
 	}
+
+	// 単位の一覧は解析の前に読み、予約した slug などの誤りがあれば始めない
+	var comps *registry.Registry
 	if !f.noLLM {
-		warn("LLM summaries are not implemented yet; writing fact-only pages as with --no-llm")
+		if comps, err = registry.Load(repo, componentsRelPath, "components", graph.KindPackage); err != nil {
+			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+			return exitUsage
+		}
 	}
 
-	res, err := golang.Analyze(ctx, golang.Options{RepoRoot: repo, OutDir: out, GOOS: cfg.GOOS, GOARCH: cfg.GOARCH, Warn: warn})
+	res, err := analyzeRepo(ctx, repo, out, cfg, golang.CallGraphMode(f.callgraph), warn)
 	if err != nil {
 		fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 		return exitError
+	}
+	if f.callgraph == string(golang.CallGraphCHA) {
+		fmt.Fprintln(stdout, "repowiki: call graph built with CHA (--callgraph=cha)")
+	}
+	llmCfg := cfg.WithDefaults()
+	recorded, err := render.LoadFilePages(repo)
+	if err != nil {
+		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+		return exitError
+	}
+	filePages := render.DecideFilePages(res.Graph, recorded, llmCfg.FilePageLines, llmCfg.FilePageDecls)
+	if f.frozen {
+		// 記録にある分け方のまま書き、新たに条件を満たしたファイルは警告だけにする
+		var kept []string
+		for _, id := range filePages {
+			if slices.Contains(recorded, id) {
+				kept = append(kept, id)
+			} else {
+				warn(fmt.Sprintf("--frozen: %s exceeds the threshold for its own page but is not in %s; it stays in the package page", id, render.FilePagesRelPath))
+			}
+		}
+		filePages = kept
 	}
 	site := &render.Site{
 		Graph:     res.Graph,
@@ -169,7 +231,31 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		GOARCH:    res.GOARCH,
 		Repowiki:  version,
 		GoVersion: res.GoVersion,
+		FilePages: filePages,
+		MaxNodes:  llmCfg.DiagramMaxNodes,
 	}
+
+	failed := false
+	if !f.noLLM {
+		lo, code := summarizeRepo(ctx, f, llmCfg, repo, res, stdout, warn, comps)
+		if code != exitOK && lo == nil {
+			return code
+		}
+		if code == exitUsageLimit {
+			return code
+		}
+		failed = code != exitOK
+		site.Summaries = lo.summaries
+		site.Components = comps
+		site.ComponentDescriptions = lo.descriptions
+		if !f.frozen {
+			if err := render.SaveFilePages(repo, filePages); err != nil {
+				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+				return exitError
+			}
+		}
+	}
+
 	files, err := site.Build()
 	if err != nil {
 		fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
@@ -180,5 +266,8 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		return exitError
 	}
 	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-1, f.out)
+	if failed {
+		return exitError
+	}
 	return exitOK
 }
