@@ -60,3 +60,21 @@ pkgsite_pseudo_version: false
 go build ./...
 go test ./...
 ```
+
+### シークレットと個人情報の検査
+
+[gitleaks](https://github.com/gitleaks/gitleaks) を `go tool` でピン留めしている。clone 後に次のコマンドを 1 回実行すると、`.githooks/pre-commit` がコミットのたびにステージ済みの差分を検査する。
+
+```bash
+git config core.hooksPath .githooks
+```
+
+全履歴を検査するときは次を実行する。
+
+```bash
+go tool gitleaks git --no-banner --redact --config .gitleaks.toml
+```
+
+- 共有ルールは [.gitleaks.toml](.gitleaks.toml) に置く。中身は gitleaks の既定ルール（API キー、トークン、秘密鍵など）にメールアドレスの検出を足したもの
+- 氏名や住所など個人固有の文字列は、書くこと自体が漏洩になる。gitignore 済みの `.gitleaks.local.toml` に書く。雛形は [.gitleaks.local.toml.example](.gitleaks.local.toml.example)。このファイルがあると、pre-commit は `.gitleaks.toml` の代わりにこちらを使う。全履歴の検査では `--config .gitleaks.local.toml` を指定する
+- 誤検知は該当行に `gitleaks:allow` コメントを付けて回避する
