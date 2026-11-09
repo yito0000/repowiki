@@ -1,28 +1,133 @@
 schema: spec-driven
 
+# Project context — shown to AI when creating or updating OpenSpec artifacts.
 context: |
   Language: ja
   All artifacts must be written in ja.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  repowiki はリポジトリから wiki を生成する Go 製の CLI（DeepWiki や CodeWiki と同系統）。
+  最初の対象言語は Go で、型解決済みの静的解析で得た事実を構造グラフに入れ、ページと根拠の一覧を書き出す。
+  LLM（Claude Code を `claude -p` の子プロセスとして呼ぶ）は要約を書くだけで、根拠は構造グラフのノード ID に限る。
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+  レイヤ:
+  - 入口: `cmd/repowiki`（generate / check などのサブコマンド）
+  - 解析: `internal/analyze/<言語や対象>`（golang / ci）→ 言語に依存しない構造グラフ `internal/graph`
+  - 生成: `internal/summarize`（LLM 要約）/ `internal/llm`・`internal/llm/claudecode` / `internal/cache`
+  - 出力: `internal/render`（Markdown と `.evidence.json`）/ `internal/designdoc`（`design/` 以下のページ）
+  - 検査: `internal/verify`（`check`）/ 設定: `internal/config`（対象リポジトリの `.repowiki/config.yaml`）
+  1 proposal ≒ 1 capability。
+
+  Artifact 生成時に効くルール:
+  - LLM を使わない経路（`--no-llm`）で書ける事実と、LLM が書く要約を分けて扱う。事実を LLM に推測させない
+  - 出力の Markdown は golden テスト（`testdata/golden*`、`-update` で更新）で固定する
+  - 解析対象のリポジトリの依存はダウンロードしない。ネットワークに出る処理を足すときは design.md で理由を書く
+
+  構成・使い方は README.md、設計の判断と未決事項は docs/design/ を参照。
+
+# Per-artifact rules — applied when creating each artifact type.
+rules:
+  proposal:
+    - "1 行あたり最大 200 文字 (character 数)。超える場合は改行して書く"
+    - "Non-goals セクションを明示し、本 proposal の対象外を列挙する"
+    - "Impact セクションで『後続 proposal への引き継ぎ』を書く（本 proposal で残した差し替え点等）"
+    - |
+      Impact セクションには『触る具体ファイル / パス』を列挙する。以下のカテゴリを埋める:
+      - 新設ファイル: 具体パス (例: `internal/analyze/golang/entry/http.go`)
+      - 更新ファイル: 具体パス (例: `cmd/repowiki/main.go` のフラグ追加)
+      - golden の再生成: 更新される `testdata/golden*` のディレクトリ (例: `internal/render/testdata/golden`)
+      - 出力・設定の形の変更: `.repowiki/*.yaml` や wiki のページパスに増減があれば列挙する
+      「後で決める」は禁止 — 未確定なら design.md 側で解決してから proposal を書く。
+      apply skill はこのリストを起点に読むべきファイルを絞るので、粒度が粗いと探索コストが跳ねる。
+
+  design:
+    - "1 行あたり最大 200 文字 (character 数)。超える場合は改行して書く"
+    - |
+      複数の実現方法が考えられる場合は必ず選択肢を列挙し、各案の理由 (Pros/Cons) と最終選定理由を書く。
+      フォーマット例:
+        **選択肢:**
+        - (a) X 案 — Pros: ... / Cons: ...
+        - (b) Y 案 ← 採用 — Pros: ... / Cons: ...
+        **採用: (b)**。理由: ...
+      選択肢が 1 つしかないケースでも「他案を検討したが〜」と 1 行で触れる。
+    - "Trade-offs / Risks は `[Risk] → Mitigation` 形式で書く"
+    - "LLM を呼ぶ変更では、呼び出し回数・費用・利用上限への影響と、キャッシュキーの変化を書く"
+
+  tasks:
+    - |
+      1 行 = 1 指示。複数の作業を含めない。
+      例: 「A を実装。B を追加。C が通ることを確認」は 3 タスクに分ける。
+      どうしても 1 行にまとめる場合は改行または箇条書きで分割する。
+    - |
+      テストコード作成タスクでは、各テストケースをネストした箇条書き (`  - <case>`) で書き出す。
+      例:
+        - [ ] X.Y foo() のユニットテストを追加
+          - 空のスライスを渡すと空のスライスを返す
+          - nil を渡すと ErrInvalidInput を返す
+    - "各タスクは『完了の判定方法』を末尾に含める（コマンド / 目視 / テストパス 等）"
+    - |
+      実装タスクは『触るファイルパス』を本文に含める (新設 or 更新の別も明記)。
+      例:
+        - [ ] 1.1 `internal/analyze/golang/entry/http.go` を新設し、HTTP ハンドラの登録を検出する ...
+        - [ ] 3.4 `cmd/repowiki/main.go` を更新し、`--concurrency` フラグを追加する ...
+      調査系タスク (「どこに書くか調べる」等) は禁止。propose 段階で確定させる。
+      apply skill が grep で探す往復を無くすための最重要ルール。
+    - |
+      出力の Markdown や `.evidence.json` が変わる proposal では、golden の再生成と差分の目視確認をタスクに入れる。
+      例: `go test ./internal/render/... -update` で再生成し、`git diff internal/render/testdata/golden` で意図した差分だけか確認する
+    - |
+      タスクグループ末尾（または最終グループ）で テストの実行と成功確認 を必ず入れる。
+      - `go vet ./...`
+      - `go test ./...`
+      - 生成結果に触れる proposal は `go run ./cmd/repowiki generate . --out <一時ディレクトリ> --no-llm` で自分自身を生成して確認する
+
+  specs:
+    - "1 行あたり最大 200 文字 (character 数)。超える場合は改行して書く"
+    - "Scenario は必ず `#### Scenario:` (hashtag 4 つ) で始める。`WHEN` / `THEN` を明示"
+    - |
+      内部実装名（型名、関数名、パッケージ名、ライブラリ名）を書かない。観察可能な挙動のみを記述する。
+      観察可能な挙動には、CLI のフラグと終了コード、出力するファイルのパスと内容、`.repowiki/` の設定項目を含む。
+
+# Per-operation guidance — advisory for apply / archive workflow.
+operations:
+  apply:
+    guidance:
+      - |
+        apply 開始時、まず以下のファイルを読んで作業コンテキストを揃える (毎回同じ順で読む):
+        1. `README.md` — 構成 / 使い方 / フラグ
+        2. `openspec/changes/<change>/proposal.md` — Why / What / Impact (触るファイル一覧)
+        3. `openspec/changes/<change>/design.md` — 選定した実現方法と Trade-offs
+        4. `openspec/changes/<change>/specs/<capability>/spec.md` — 受け入れシナリオ
+        5. `openspec/changes/<change>/tasks.md` — 実装順序と完了判定
+        6. 対象 capability の既存 spec `openspec/specs/<capability>/spec.md` (存在すれば)
+        7. `docs/design/*.md` は Impact / design に参照リンクがある節だけを開く
+        proposal の Impact に無いファイルは読まない (必要になった時点で追加する)。
+      - |
+        新規ファイルを作る前に、同種の既存ファイルを 1 つ読んで規約を揃える:
+        - 解析器の追加 → 既存の `internal/analyze/*` を 1 つ (例: `internal/analyze/ci/`)
+        - ページの追加 → `internal/render/pages.go` か `internal/designdoc/*.go` を 1 つ (例: `builddeploy.go`)
+        - サブコマンドの追加 → `cmd/repowiki/check.go`
+        - golden テストの追加 → 既存の `*_test.go` の `-update` フラグの使い方に揃える (例: `internal/render/site_test.go`)
+        規約を無視した新規実装は後で書き直しになる (エラーの包み方 / 命名 / testdata の置き方 等)。
+      - |
+        触ってはいけないファイル / ディレクトリ:
+        - `testdata/golden*` — 手で編集しない。`-update` で再生成し、差分を目視で確認する
+        - `.repowiki/cache/` — 生成物。コミットしない
+        - LLM を実際に呼ぶテストを足さない。`internal/llm` のインターフェースを差し替えて固定の応答で確かめる
+      - |
+        Planning artifacts (proposal / specs / design / tasks) は propose 完了時点で人間レビューを挟む。
+        ユーザーからの明示的な指示（「apply して」「実装始めて」「/opsx:apply」等）を受けてから apply に入る。
+      - |
+        実装完了時 (最終タスク or 全タスク完了時) には必ずテストコードを実行し、全テストが通ることを確認する。
+        - `go vet ./...` と `go test ./...` を実行する
+        - golden が変わった場合は差分を確認し、意図しない変化が無いことを完了報告に書く
+        - テストが失敗したら fix してから完了報告する。「テスト落ちてるけど完了」と報告しない。
+      - |
+        実装中に spec や design と乖離が発生したら、まず openspec-update-change で planning artifacts を
+        直してから実装を続ける。
+      - "README.md の構成・使い方・フラグの表に影響する変更は、README.md も同じ変更で更新する"
+
+  archive:
+    guidance:
+      - "archive 前に `openspec validate <change>` が通ることを確認する"
+      - "実装差分と spec delta の対応関係をコミットメッセージまたは archive 時のサマリで残す"
