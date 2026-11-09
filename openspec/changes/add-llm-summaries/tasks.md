@@ -2,9 +2,9 @@
 
 ## 1. Claude Code の起動の確認
 
-- [ ] 1.1 一時ディレクトリにフックと `.mcp.json` を、`~/.claude/CLAUDE.md` に目印の指示を置き、`claude -p` の起動の構成で目印が出力に現れないかを確かめるテスト（手元でだけ動く、ビルドタグ付き）を書き、結果を design.md に記録する
-- [ ] 1.2 目印が現れた場合は `--bare` と `ANTHROPIC_API_KEY` の構成に切り替え、同じテストが通ることを確かめる
-- [ ] 1.3 サブスクリプションのログインで `claude -p --output-format stream-json --verbose` を動かし、余裕のある状態でも呼び出しごとに `rate_limit_event` が流れるか、`utilization` の単位、5 時間ごとと週ごとのどちらの上限を指すかを確かめて design.md に記録する
+- [x] 1.1 一時ディレクトリにフックと `.mcp.json` を、`~/.claude/CLAUDE.md` に目印の指示を置き、`claude -p` の起動の構成で目印が出力に現れないかを確かめるテスト（手元でだけ動く、ビルドタグ付き）を書き、結果を design.md に記録する（テストは `internal/llm/claudecode/probe_test.go`。作業ディレクトリの親の `CLAUDE.md` が入り込んだ）
+- [x] 1.2 目印が現れた場合は `--bare` と `ANTHROPIC_API_KEY` の構成に切り替え、同じテストが通ることを確かめる（`--bare` の代わりに、ログインを保てる `--safe-mode` を既定の起動に足して通した）
+- [x] 1.3 サブスクリプションのログインで `claude -p --output-format stream-json --verbose` を動かし、余裕のある状態でも呼び出しごとに `rate_limit_event` が流れるか、`utilization` の単位、5 時間ごとと週ごとのどちらの上限を指すかを確かめて design.md に記録する（行の記録は `probe_test.go` の `TestProbeRateLimitEvents` で取れる）
 
 ## 2. LLM の呼び出し
 

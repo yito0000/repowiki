@@ -5,7 +5,7 @@
 - [x] 1.1 リポジトリ内のパッケージを SSA に変換し、CHA と VTA で `calls` の辺を作る処理を `internal/analyze/golang` に実装し、直接の呼び出しの `testdata` で辺を確かめる
 - [x] 1.2 インターフェース越しの辺に候補の属性を付け、実装が二つあるインターフェースの `testdata` で確かめる
 - [x] 1.3 `--callgraph` と SSA の関数の数による CHA への切り替え、ログの出力、キャッシュキーへの追加を実装し、テストで確かめる
-- [ ] 1.4 パッケージ数が百を超える公開リポジトリで SSA と VTA の時間とメモリを測り、閾値を決めて design.md に記録する
+- [ ] 1.4 パッケージ数が百を超える公開リポジトリで SSA と VTA の時間とメモリを測り、閾値を決めて design.md に記録する（計測のテストは `internal/analyze/golang/callgraph_probe_test.go` に書いた）
 
 ## 2. 単位の一覧
 

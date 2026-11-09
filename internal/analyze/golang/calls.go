@@ -58,40 +58,7 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		}
 	}()
 
-	prog := ssa.NewProgram(a.fset, ssa.InstantiateGenerics)
-	created := map[*types.Package]bool{}
-	var createDeps func(tp *types.Package)
-	createDeps = func(tp *types.Package) {
-		if created[tp] {
-			return
-		}
-		created[tp] = true
-		for _, imp := range tp.Imports() {
-			createDeps(imp)
-		}
-		if prog.ImportedPackage(tp.Path()) == nil {
-			prog.CreatePackage(tp, nil, nil, true)
-		}
-	}
-	var ssaPkgs []*ssa.Package
-	inRepo := map[string]bool{}
-	for _, p := range roots {
-		inRepo[p.PkgPath] = true
-	}
-	// 依存を先に作り、リポジトリのパッケージはソースから作る
-	for _, p := range roots {
-		for _, imp := range p.Types.Imports() {
-			if !inRepo[imp.Path()] {
-				createDeps(imp)
-			}
-		}
-	}
-	sort.Slice(roots, func(i, j int) bool { return roots[i].PkgPath < roots[j].PkgPath })
-	for _, p := range roots {
-		created[p.Types] = true
-		ssaPkgs = append(ssaPkgs, prog.CreatePackage(p.Types, p.Syntax, p.TypesInfo, true))
-	}
-	prog.Build()
+	prog, inRepo := a.buildProgram(roots)
 
 	cg := cha.CallGraph(prog)
 	used = mode
@@ -138,6 +105,45 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		a.g.AddEdge(graph.Edge{From: k.from, To: k.to, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: !direct[k]}})
 	}
 	return used, nil
+}
+
+// buildProgram は roots を SSA に変換したプログラムと、リポジトリのパッケージのパスの集合を返す。
+// 依存のパッケージは型の情報だけから作り、roots はソースから作る。roots は PkgPath の順に並べ替える。
+func (a *analyzer) buildProgram(roots []*packages.Package) (*ssa.Program, map[string]bool) {
+	prog := ssa.NewProgram(a.fset, ssa.InstantiateGenerics)
+	created := map[*types.Package]bool{}
+	var createDeps func(tp *types.Package)
+	createDeps = func(tp *types.Package) {
+		if created[tp] {
+			return
+		}
+		created[tp] = true
+		for _, imp := range tp.Imports() {
+			createDeps(imp)
+		}
+		if prog.ImportedPackage(tp.Path()) == nil {
+			prog.CreatePackage(tp, nil, nil, true)
+		}
+	}
+	inRepo := map[string]bool{}
+	for _, p := range roots {
+		inRepo[p.PkgPath] = true
+	}
+	// 依存を先に作り、リポジトリのパッケージはソースから作る
+	for _, p := range roots {
+		for _, imp := range p.Types.Imports() {
+			if !inRepo[imp.Path()] {
+				createDeps(imp)
+			}
+		}
+	}
+	sort.Slice(roots, func(i, j int) bool { return roots[i].PkgPath < roots[j].PkgPath })
+	for _, p := range roots {
+		created[p.Types] = true
+		prog.CreatePackage(p.Types, p.Syntax, p.TypesInfo, true)
+	}
+	prog.Build()
+	return prog, inRepo
 }
 
 // funcID は SSA の関数を構造グラフの ID にする。無名関数は、それを囲む関数にまとめる。

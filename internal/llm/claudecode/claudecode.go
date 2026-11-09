@@ -1,7 +1,8 @@
 // Package claudecode は Claude Code の非対話モード（claude -p）を子プロセスとして呼ぶ llm.Client を実装する。
 //
 // 子プロセスは呼び出しごとに作る空の一時ディレクトリで動かし、組み込みのツール、MCP サーバ、
-// 作業ディレクトリの設定を使わせない。既定では利用者の ~/.claude の設定も読み込ませない。
+// 作業ディレクトリの設定を使わせない。既定では --safe-mode を付け、利用者の ~/.claude の設定も、
+// 作業ディレクトリの祖先に置かれた CLAUDE.md も読み込ませない（--setting-sources だけでは祖先の CLAUDE.md が読まれる）。
 // 認証情報は読まず、環境変数をそのまま子プロセスに引き継ぐ。
 package claudecode
 
@@ -15,6 +16,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -53,6 +55,9 @@ func (c *Client) Args(r llm.Request) []string {
 		"--strict-mcp-config",
 		"--setting-sources", sources,
 	)
+	if !c.UserSettings {
+		args = append(args, "--safe-mode")
+	}
 	if r.Budget > 0 {
 		args = append(args, "--max-budget-usd", strconv.FormatFloat(r.Budget, 'f', -1, 64))
 	}
@@ -173,12 +178,16 @@ func ReadStream(r io.Reader, onRateLimit func(llm.RateLimit)) (streamResult, err
 			if msg.Info == nil {
 				continue
 			}
-			rl := msg.Info.toRateLimit()
-			if rl.Status == "rejected" {
+			if msg.Info.Status == "rejected" {
 				res.rateLimited = true
 			}
-			if onRateLimit != nil {
-				onRateLimit(rl)
+			for _, rl := range msg.Info.toRateLimits() {
+				if rl.Status == "rejected" {
+					res.rateLimited = true
+				}
+				if onRateLimit != nil {
+					onRateLimit(rl)
+				}
 			}
 		case "result":
 			res.hasResult = true
@@ -194,25 +203,49 @@ func ReadStream(r io.Reader, onRateLimit func(llm.RateLimit)) (streamResult, err
 	return res, sc.Err()
 }
 
+// rateLimitInfo は rate_limit_event の rate_limit_info。
+// サブスクリプションのログインでは、上限の種類（five_hour、seven_day）ごとの使用率が unifiedWindows に入り、
+// 直下には utilization がない（Claude Code 2.1.317 で確かめた）。使用率の単位は 0〜1。
 type rateLimitInfo struct {
-	Status        string   `json:"status"`
-	Utilization   *float64 `json:"utilization"`
-	ResetsAt      int64    `json:"resetsAt"`
-	RateLimitType string   `json:"rateLimitType"`
+	Status         string                     `json:"status"`
+	Utilization    *float64                   `json:"utilization"`
+	ResetsAt       int64                      `json:"resetsAt"`
+	RateLimitType  string                     `json:"rateLimitType"`
+	UnifiedWindows map[string]rateLimitWindow `json:"unifiedWindows"`
 }
 
-func (i *rateLimitInfo) toRateLimit() llm.RateLimit {
-	rl := llm.RateLimit{Status: i.Status, Type: i.RateLimitType}
-	if i.Utilization != nil {
-		u := *i.Utilization
-		// 単位は確かめていないので、1 を超える値は百分率とみなす
-		if u > 1 {
-			u /= 100
-		}
-		rl.Utilization, rl.HasUtilization = u, true
+type rateLimitWindow struct {
+	Status      string   `json:"status"`
+	Utilization *float64 `json:"utilization"`
+	ResetsAt    int64    `json:"resetsAt"`
+}
+
+// toRateLimits は上限の種類ごとの状態を、種類の名前の順に返す。
+// unifiedWindows がなければ、直下の値を一つの状態として返す。
+func (i *rateLimitInfo) toRateLimits() []llm.RateLimit {
+	if len(i.UnifiedWindows) == 0 {
+		return []llm.RateLimit{toRateLimit(i.RateLimitType, i.Status, i.Utilization, i.ResetsAt)}
 	}
-	if i.ResetsAt > 0 {
-		rl.ResetsAt = time.Unix(i.ResetsAt, 0).UTC()
+	names := make([]string, 0, len(i.UnifiedWindows))
+	for name := range i.UnifiedWindows {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	out := make([]llm.RateLimit, 0, len(names))
+	for _, name := range names {
+		w := i.UnifiedWindows[name]
+		out = append(out, toRateLimit(name, w.Status, w.Utilization, w.ResetsAt))
+	}
+	return out
+}
+
+func toRateLimit(typ, status string, utilization *float64, resetsAt int64) llm.RateLimit {
+	rl := llm.RateLimit{Status: status, Type: typ}
+	if utilization != nil {
+		rl.Utilization, rl.HasUtilization = *utilization, true
+	}
+	if resetsAt > 0 {
+		rl.ResetsAt = time.Unix(resetsAt, 0).UTC()
 	}
 	return rl
 }

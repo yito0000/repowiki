@@ -44,6 +44,7 @@ type Client interface {
 ### 子プロセスの起動の構成
 
 既定の起動は `claude -p --model <m> --output-format stream-json --verbose --json-schema <s> --max-budget-usd <b> --tools "" --strict-mcp-config --setting-sources <利用者を除く>` とし、作業ディレクトリは呼び出しごとの一時ディレクトリにする。
+1.1 の確認で作業ディレクトリの祖先の `CLAUDE.md` が入り込んだため、既定の起動に `--safe-mode` を足した（「起動の構成の確認の結果」の節）。
 `stream-json` の行を一つずつ読み、`rate_limit_event` は使用率の監視に渡し、最後の `result` から `structured_output` と `total_cost_usd` を取り出す。
 未決事項（[未決事項と最初の縦切り](../../../docs/design/roadmap.md)）の推奨どおり、目印の CLAUDE.md とフックを置いた確認のテストを先に書き、目印が出力に現れたら `--bare` と `ANTHROPIC_API_KEY` の構成に切り替える。
 どちらの構成でも spec の振る舞いは変わらないので、切り替えは `internal/llm/claudecode` の中に閉じる。
@@ -118,14 +119,40 @@ go1.27.0 の `GOROOT/src` のうち、テストと生成コードと `testdata`�
 - 一回の呼び出しの費用の上限は 2 USD にした。レート制限の待ち時間は 30 秒から倍にし、合計 15 分で失敗にする
 - `models` の既定値は、案のとおり `summary` に `claude-sonnet-5-5`、`page` に `claude-opus-5-5` を仮に置いた（7.4 で見直す）
 - `--setting-sources` には、既定で `project,local` を渡す（作業ディレクトリが空の一時ディレクトリなので、どちらも空になる）。`--user-settings` では `user,project,local` にする
-- `rate_limit_event` の `utilization` は、1 を超える値を百分率とみなして 100 で割る。単位は 1.3 で確かめる
+- `rate_limit_event` の使用率は、`rate_limit_info.unifiedWindows` の上限の種類ごとの `utilization` から読み、種類ごとに監視役へ渡す。`unifiedWindows` がない形では直下の `utilization` を読む。単位は 0〜1 で、1 を超える値もそのまま扱う（1.3 で確かめた。確かめる前は 1 を超える値を百分率とみなしていたが、上限を超えた使用率を読み違えるので外した）
+- 1.1〜1.3 の確認のテストは `internal/llm/claudecode/probe_test.go` に置き、ビルドタグ `claudeprobe` を付けたときだけ動くようにした。HOME と一時ディレクトリを差し替え、利用者の設定（`~/.claude/CLAUDE.md`、`~/.claude/settings.json` のフック、`~/.claude.json` の MCP サーバ）と作業ディレクトリの親（`CLAUDE.md`、`.claude/settings.json` のフック、`.mcp.json`）に目印を置く。フックと MCP サーバはテストのバイナリ自身で、起動されるとファイルを残す。`--user-settings` の構成を対照にして、目印の置き方が効いていることも確かめる。HOME を差し替えるので、ログインの代わりに `CLAUDE_CODE_OAUTH_TOKEN`（`claude setup-token` で作る）か `ANTHROPIC_API_KEY` を使う
 - ファイル要約の組の応答は、ブロックの `target` でファイルに振り分け、ファイルごとに別のキーで保存する
 - パッケージ要約とモジュール要約のキーは、入力のハッシュに下位の要約の実際のキー（欠けた下位は欠けを表す値）を足して作る。下位が欠けたまま作った上位は、下位がそろった次の回に作り直される
 - 前回の生成の各呼び出しの入力のハッシュを `.repowiki/cache/manifest.json` に残し、入力が同じなのにキーが変わった呼び出しを「設定やモデルの変更でキャッシュが使えなくなった呼び出し」として数える
 - モジュール要約の入力にするパッケージ間の参照のため、構造グラフに `references` の辺（ファイルから、別のパッケージの宣言へ）を足した
 - 実行前のトークン数は、ファイル要約はプロンプトの文字数の 4 分の 1、パッケージ要約とモジュール要約は下位の要約一つあたり 400 として見積もる
 
+### 起動の構成の確認の結果（tasks.md の 1.1）
+
+Claude Code 2.1.317 と `claude-haiku-5-5` で、`CLAUDE_CODE_OAUTH_TOKEN` を使って確かめた（2026-11-09）。
+
+- 既定の構成（`--setting-sources project,local`）では、作業ディレクトリの親に置いた `CLAUDE.md` の指示が応答に現れた。Claude Code は作業ディレクトリから上へ遡って `CLAUDE.md` を読むので、呼び出しごとの一時ディレクトリを空にしても、その祖先（Windows では `%TEMP%` の上にある利用者のホームなど）に置かれた `CLAUDE.md` は入り込みうる（どこまで遡るかは確かめていない）
+- 利用者の設定（`~/.claude/CLAUDE.md`、`~/.claude/settings.json` のフック、`~/.claude.json` の MCP サーバ）と、親の `.claude/settings.json` のフック、親の `.mcp.json` は、どれも入り込まなかった
+- 対照の `--user-settings`（`user,project,local`）では、利用者の `CLAUDE.md` の指示が応答に現れ、利用者のフックも起動された。目印の置き方は効いている
+
+1.2 では、`--bare` の代わりに `--safe-mode` を試した。
+`--safe-mode` は CLAUDE.md、スキル、フック、MCP サーバなどの個人設定を読まず、認証は通常どおり動く（`claude --help` の説明）。
+既定の起動に `--safe-mode` を足すと、同じ確認のテストで目印も仕掛けも現れなくなった。
+ログインを保てるので、`--bare` と API キーへの切り替えは行わず、README の案内もログインのまま変えない。
+`--user-settings` を指定した場合は `--safe-mode` を付けないので、利用者の設定に加えて祖先の `CLAUDE.md` も読まれる。
+
+### rate_limit_event の内容（tasks.md の 1.3）
+
+サブスクリプションの認証と `--safe-mode` を付けた起動で、`claude-haiku-5-5` を 3 回呼んで確かめた（2026-11-09）。
+
+- 5 時間ごとの上限の使用率が 14% と余裕のある状態でも、呼び出しごとに `rate_limit_event` が 1 行流れた。`--safe-mode` でも流れるので、利用上限で止める仕組みはそのまま使える
+- 直下には `status`、`resetsAt`、`rateLimitType`（`five_hour`）があるが、`utilization` はない。使用率は `unifiedWindows` の下に、`five_hour` と `seven_day` の上限ごとに `utilization`、`resetsAt`、`status` の組で入る
+- `utilization` の単位は 0〜1 だった（`five_hour` が 0.14、`seven_day` が 0.02）。`resetsAt` は Unix 時刻の秒
+- このほか `overageStatus`、`overageDisabledReason`、`isUsingOverage` が入るが、判定には使わない
+
+二つの上限は区別できるので、監視役には種類ごとに渡し、使用率の大きいほうで判定する（監視役の作りは変えていない）。
+
 ### 残っていること
 
 - `language` は LLM が書く本文にだけ効き、`render` が書く見出しと表の列名はまだ日本語に固定している
-- 1.1〜1.3 と 7.1〜7.5 は、実際の `claude` とサブスクリプションのログインで確かめる必要があり、まだ行っていない
+- 7.1〜7.5 は、実際の `claude` とサブスクリプションのログインで確かめる必要があり、まだ行っていない

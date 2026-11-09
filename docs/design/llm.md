@@ -46,6 +46,7 @@ repowiki は既定で、これを読み込ませない。
 `--setting-sources` で利用者の設定を外せれば、Claude Code のログインを使ったまま読み込みを止められる。
 外せない場合は `--bare` を付けるが、その場合はログインではなく `ANTHROPIC_API_KEY` が必要になる。
 どちらで実現するかは、ツールの無効化と合わせて縦切りで確かめる（[「未決事項」](roadmap.md)の節）。
+確かめた結果、`--setting-sources` では作業ディレクトリの祖先の `CLAUDE.md` が読まれたので、ログインを保ったまま個人設定を読まない `--safe-mode` を足した（`openspec/changes/add-llm-summaries/design.md`、2026-11-09）。
 
 文体や用語の好み（敬体か常体か、訳語の選び方など）を出力に反映したい場合は、`.repowiki/config.yaml` に生成の指示として書く。
 この指示はリポジトリと一緒に管理され、キャッシュキーにも含められる（[「キャッシュのキー」](pipeline.md)の節）。

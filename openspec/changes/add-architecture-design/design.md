@@ -62,3 +62,4 @@ RTA は `main` を持たないライブラリに使えないので選択肢に�
 - `--no-llm` では `components.yaml` を読みも書きもしない
 - 図は、パッケージの数が上限以下ならパッケージの単位でも描き、超えたらコンポーネントの単位だけにする。`components.yaml` がなければ（`--no-llm`）ディレクトリの階層で畳む。上限は `.repowiki/config.yaml` の `diagram_max_nodes`（既定 30）
 - コンポーネントの説明は、一回の呼び出しでまとめて書かせ、キーはコンポーネントの slug、title、members と、members のパッケージ要約から作る
+- 1.4 の計測のため、SSA の構築を `buildProgram` に切り出し、ビルドタグ `callgraphprobe` のテスト（`callgraph_probe_test.go`）から、モジュールごとのパッケージ数、SSA の関数の数、読み込み、SSA、CHA、VTA の時間と辺の数、ヒープの最大を測れるようにした。このリポジトリ自身では、パッケージ 17、SSA の関数 3,110、ヒープの最大 41 MB だった（2026-11-09）

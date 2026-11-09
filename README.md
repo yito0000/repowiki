@@ -64,6 +64,7 @@ go run ./cmd/repowiki generate <リポジトリのパス> --out wiki
 
 LLM の呼び出しには Claude Code（`claude` コマンド）が要る。
 repowiki は `claude -p` を子プロセスとして呼ぶだけで、認証情報を読み書きしない。
+既定では `--safe-mode` を付けて呼び、利用者の CLAUDE.md、スキル、フック、MCP サーバを読み込ませない。確認した Claude Code の版は 2.1.317 で、`--safe-mode` を持たない古い版では動かない。
 認証は、利用者が自分でログインした `claude` か、環境変数 `ANTHROPIC_API_KEY` のどちらかをそのまま使う。
 
 二つの認証は、リポジトリの規模で使い分ける。
@@ -84,7 +85,7 @@ API キーで動かす場合は使用率が流れないので、この判定は�
 | フラグ | 意味 |
 | --- | --- |
 | `--concurrency` | 同時に動かす `claude` の数（既定 4） |
-| `--user-settings` | 利用者の `~/.claude` の設定（CLAUDE.md、スキル、フック）を読み込ませる。CLAUDE.md を変えても既存の要約は作り直されない |
+| `--user-settings` | 利用者の `~/.claude` の設定（CLAUDE.md、スキル、フック）を読み込ませる（`--safe-mode` を付けない）。CLAUDE.md を変えても既存の要約は作り直されない |
 | `--usage-limit` | 止める使用率の百分率（1〜100、既定 50） |
 | `--allow-credits` | 使用率で止めず、usage credits で続ける |
 

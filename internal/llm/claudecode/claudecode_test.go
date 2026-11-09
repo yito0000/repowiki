@@ -16,11 +16,19 @@ import (
 
 // 偽の claude：テストのバイナリを REPOWIKI_FAKE_CLAUDE を付けて起動すると、FAKE_MODE に従って stream-json を流す。
 func TestMain(m *testing.M) {
+	// 確認のテスト（probe_test.go）が置くフックと MCP サーバの代わり：起動されたことをファイルに残して終わる。
+	if len(os.Args) == 3 && os.Args[1] == probeTouchArg {
+		os.WriteFile(os.Args[2], nil, 0o644)
+		os.Exit(0)
+	}
 	if os.Getenv("REPOWIKI_FAKE_CLAUDE") == "1" {
 		os.Exit(fakeClaude())
 	}
 	os.Exit(m.Run())
 }
+
+// probeTouchArg は、テストのバイナリをフックや MCP サーバとして起動させるときの第一引数。
+const probeTouchArg = "repowiki-probe-touch"
 
 func fakeClaude() int {
 	prompt, _ := readAll(os.Stdin)
@@ -163,6 +171,55 @@ func TestArgs_UserSettings(t *testing.T) {
 	i := slices.Index(args, "--setting-sources")
 	if args[i+1] != "user,project,local" {
 		t.Errorf("args = %v", args)
+	}
+	if slices.Contains(args, "--safe-mode") {
+		t.Errorf("--user-settings must not add --safe-mode: %v", args)
+	}
+}
+
+// TestArgs_SafeMode は、既定の起動で --safe-mode を付けることを確かめる。
+// --setting-sources から user を外すだけでは、作業ディレクトリの祖先の CLAUDE.md が読まれる（probe_test.go で確かめた）。
+func TestArgs_SafeMode(t *testing.T) {
+	args := (&Client{}).Args(request())
+	if !slices.Contains(args, "--safe-mode") {
+		t.Errorf("args = %v", args)
+	}
+}
+
+// TestReadStream_UnifiedWindows は、ログインでの rate_limit_event（Claude Code 2.1.317 で記録した形）から、
+// 上限の種類ごとの使用率を取り出せることと、1 を超える使用率をそのまま扱うことを確かめる。
+func TestReadStream_UnifiedWindows(t *testing.T) {
+	lines := strings.Join([]string{
+		`{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1794245400,"rateLimitType":"five_hour","overageStatus":"rejected","overageDisabledReason":"org_level_disabled","isUsingOverage":false,"unifiedWindows":{"five_hour":{"utilization":0.14,"resetsAt":1794245400,"status":"allowed"},"seven_day":{"utilization":0.02,"resetsAt":1794780000,"status":"allowed"}}}}`,
+		`{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","rateLimitType":"five_hour","unifiedWindows":{"five_hour":{"utilization":1.02,"resetsAt":1794245400,"status":"rejected"}}}}`,
+		`{"type":"result","subtype":"success","is_error":false,"structured_output":{"blocks":[]},"total_cost_usd":0.01}`,
+	}, "\n")
+	var got []llm.RateLimit
+	res, err := ReadStream(strings.NewReader(lines), func(rl llm.RateLimit) { got = append(got, rl) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		typ    string
+		u      float64
+		status string
+		reset  int64
+	}{
+		{"five_hour", 0.14, "allowed", 1794245400},
+		{"seven_day", 0.02, "allowed", 1794780000},
+		{"five_hour", 1.02, "rejected", 1794245400},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d events: %+v", len(got), got)
+	}
+	for i, w := range want {
+		g := got[i]
+		if g.Type != w.typ || !g.HasUtilization || g.Utilization != w.u || g.Status != w.status || g.ResetsAt.Unix() != w.reset {
+			t.Errorf("event %d = %+v, want %+v", i, g, w)
+		}
+	}
+	if !res.rateLimited {
+		t.Error("a rejected window must be reported as rate limited")
 	}
 }
 
