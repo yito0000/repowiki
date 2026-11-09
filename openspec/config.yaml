@@ -113,7 +113,10 @@ operations:
         触ってはいけないファイル / ディレクトリ:
         - `testdata/golden*` — 手で編集しない。`-update` で再生成し、差分を目視で確認する
         - `.repowiki/cache/` — 生成物。コミットしない
-        - LLM を実際に呼ぶテストを足さない。`internal/llm` のインターフェースを差し替えて固定の応答で確かめる
+        - LLM を実際に呼ぶテストは、原則として `go test` に足さない。`internal/llm` のインターフェースを差し替えて固定の応答で確かめる
+          - 本物の LLM での確認が要る場合は、`go test` の外（確認用のコマンドや手順書）で行うことを優先する
+          - `go test` に足す場合は例外として扱う。ビルドタグを付けて `go test ./...` では動かないようにし、例外にした理由を design.md に、実行方法を tasks.md に書く
+            （例：`internal/llm/claudecode/probe_test.go` のビルドタグ `claudeprobe`）
       - |
         Planning artifacts (proposal / specs / design / tasks) は propose 完了時点で人間レビューを挟む。
         ユーザーからの明示的な指示（「apply して」「実装始めて」「/opsx:apply」等）を受けてから apply に入る。

@@ -121,6 +121,7 @@ go1.27.0 の `GOROOT/src` のうち、テストと生成コードと `testdata`�
 - `--setting-sources` には、既定で `project,local` を渡す（作業ディレクトリが空の一時ディレクトリなので、どちらも空になる）。`--user-settings` では `user,project,local` にする
 - `rate_limit_event` の使用率は、`rate_limit_info.unifiedWindows` の上限の種類ごとの `utilization` から読み、種類ごとに監視役へ渡す。`unifiedWindows` がない形では直下の `utilization` を読む。単位は 0〜1 で、1 を超える値もそのまま扱う（1.3 で確かめた。確かめる前は 1 を超える値を百分率とみなしていたが、上限を超えた使用率を読み違えるので外した）
 - 1.1〜1.3 の確認のテストは `internal/llm/claudecode/probe_test.go` に置き、ビルドタグ `claudeprobe` を付けたときだけ動くようにした。HOME と一時ディレクトリを差し替え、利用者の設定（`~/.claude/CLAUDE.md`、`~/.claude/settings.json` のフック、`~/.claude.json` の MCP サーバ）と作業ディレクトリの親（`CLAUDE.md`、`.claude/settings.json` のフック、`.mcp.json`）に目印を置く。フックと MCP サーバはテストのバイナリ自身で、起動されるとファイルを残す。`--user-settings` の構成を対照にして、目印の置き方が効いていることも確かめる。HOME を差し替えるので、ログインの代わりに `CLAUDE_CODE_OAUTH_TOKEN`（`claude setup-token` で作る）か `ANTHROPIC_API_KEY` を使う
+- `probe_test.go` は、`openspec/config.yaml` の「LLM を実際に呼ぶテストは `go test` に足さない」の例外にあたる。確かめたいのは Claude Code 自体の振る舞い（設定の読み込みと `stream-json` の形）で、偽の `claude` では確かめられない。フックと MCP サーバの代わりにテストのバイナリを起動させる仕掛けが `go test` の `TestMain` に依存するので、`go test` の外のコマンドにはしなかった。ビルドタグ `claudeprobe` を付けたときだけ動き、`go test ./...` と CI では動かない
 - ファイル要約の組の応答は、ブロックの `target` でファイルに振り分け、ファイルごとに別のキーで保存する
 - パッケージ要約とモジュール要約のキーは、入力のハッシュに下位の要約の実際のキー（欠けた下位は欠けを表す値）を足して作る。下位が欠けたまま作った上位は、下位がそろった次の回に作り直される
 - 前回の生成の各呼び出しの入力のハッシュを `.repowiki/cache/manifest.json` に残し、入力が同じなのにキーが変わった呼び出しを「設定やモデルの変更でキャッシュが使えなくなった呼び出し」として数える
@@ -151,6 +152,23 @@ Claude Code 2.1.317 と `claude-haiku-5-5` で、`CLAUDE_CODE_OAUTH_TOKEN` を�
 - このほか `overageStatus`、`overageDisabledReason`、`isUsingOverage` が入るが、判定には使わない
 
 二つの上限は区別できるので、監視役には種類ごとに渡し、使用率の大きいほうで判定する（監視役の作りは変えていない）。
+
+### このリポジトリ自身での最初の生成（tasks.md の 7.1）
+
+2026-11-09 に、ログインでこのリポジトリ自身を生成した。
+58 回の呼び出しのうち 22 回を終えたところで、使用率 32%（閾値 50%）なのに `credits_required` の拒否として止まり、終了コード 3 で終わった。
+原因は検出の仕方にあった。
+stream-json のどの行でも `credits_required` という文字列を含めば拒否とみなしていたので、この文字列を含むソース（`internal/llm` の二つのファイル）を要約した応答の本文に反応した。
+キャッシュに入った 22 件の要約には、この文字列が一つも含まれていなかった。
+
+検出を、エラーで終わった `result`（`errorCode` か本文）と `rate_limit_event` の行に限った。
+assistant の行と成功した `result` の本文は見ない。
+実際の `credits_required` の拒否がどの行のどの項目に入るかは、まだ見ていない（検出の形は偽の `claude` の想定のまま）。
+
+直したあとの二回目は、キャッシュにない 37 回のうち 33 回を呼んだところで、使用率 53%（閾値 50%）で `usage limit reached` として止まり、終了コード 3 で終わった。
+閾値を超えた分は、閾値に達した時点で実行中だった呼び出しを待ったためである（`--concurrency 4`）。
+ログには使用率、リセットの時刻、残りの呼び出しの数（4）が出て、閾値に達するまでの呼び出しの数の見積もりは 0 に近づいていった。
+7.5 のうち、閾値で止まることはこれで確かめた。リセット後に続きから再開できることは、残りの 4 回で確かめる。
 
 ### 残っていること
 

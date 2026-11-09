@@ -20,4 +20,10 @@
 
 ## 4. 結合の確認
 
-- [ ] 4.1 このリポジトリ自身に GitHub Actions のワークフローを用意した `testdata` を作り、`generate --no-llm` の出力を GitHub の表示で確かめる（testdata とゴールデンファイルは用意済み。GitHub の表示での目視確認が残る）
+- [ ] 4.1 `internal/render/testdata/repo` を `generate --no-llm` で生成した出力を GitHub に push し、`design/build-deploy.md` を GitHub の表示で見る（testdata とゴールデンファイルは用意済み）。完了の判定：目視（トリガーの表とジョブの依存の図が崩れずに表示される）
+
+## 5. テストの確認
+
+- [ ] 5.1 `go vet ./...` を実行する。完了の判定：何も報告されない
+- [ ] 5.2 `go test ./...` を実行する。完了の判定：すべてのパッケージが `ok` になる
+- [ ] 5.3 `go run ./cmd/repowiki generate . --out <一時ディレクトリ> --no-llm` で自分自身を生成する。完了の判定：終了コード 0 で、ページが書き出される

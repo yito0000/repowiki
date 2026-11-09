@@ -3,6 +3,8 @@
 実装途中の五つの change に残っているタスクは、合わせて 11 件ある（当初の 14 件のうち、add-llm-summaries の 1.1〜1.3 は 2026-11-09 に済んだ）。
 どれも、コードを書き足せば終わるものではない。
 実際の `claude` で確かめるもの、公開リポジトリで測るもの、GitHub の表示を目で見るものに分かれる。
+タスクの番号は、2026-11-10 に tasks.md を `openspec/config.yaml` の規則に合わせて分けたあとのものである。
+各 change の最後に足した「テストの確認」のグループ（`go vet`、`go test`、`--no-llm` での自己生成）は、この手順書では扱わない。
 計測や一覧の書き出しに要るテストは、ビルドタグを付けたときだけ動く形で用意した（2026-11-09）。
 
 | change | タスク | やること | 種類 | 費用 |
@@ -10,7 +12,7 @@
 | add-llm-summaries | 7.1、7.2 | このリポジトリで生成し、根拠のリンクと二回目の差分を確かめる | コマンドと目視 | サブスクリプションの枠 |
 | add-llm-summaries | 7.3 | 千ファイル規模のリポジトリで回数、時間、費用を測る | コマンド | 大きい（API キーを推奨） |
 | add-llm-summaries | 7.4 | モデルの組み合わせを変えて出力を読み比べる | コマンドと目視 | 中くらい |
-| add-llm-summaries | 7.5 | 利用上限で止まり、翌日に再開できるかを確かめる | コマンド（二日） | サブスクリプションの枠 |
+| add-llm-summaries | 7.6 | 利用上限で止まった生成を、リセット後に続きから再開できるかを確かめる（止まることは 7.5 で確かめた） | コマンド | サブスクリプションの枠 |
 | add-architecture-design | 1.4 | 百パッケージを超えるリポジトリで SSA と VTA を測る | コマンド | なし |
 | add-architecture-design | 4.1 | アーキテクチャの図が GitHub で読める大きさかを見る | 目視 | なし |
 | add-check-command | 4.2 | README の Actions の例を GitHub Actions で動かす | GitHub での操作 | なし |
@@ -121,7 +123,7 @@ go run ./cmd/repowiki generate . --out "$WORK/models-haiku-sonnet"
 既定の組み合わせ（`summary` に `claude-sonnet-5-5`、`page` に `claude-opus-5-5`）の出力と、同じパッケージのページを並べて読み比べる。
 要約の正確さ、根拠の付き方、文章の質に差があるかを見て、既定値を決める。
 
-### 7.5　利用上限で止まり、翌日に再開できるか
+### 7.5、7.6　利用上限で止まり、リセット後に再開できるか（7.5 は完了）
 
 ログインで、中規模のリポジトリを生成する。
 `--usage-limit` は、今の使用率より少しだけ高い値にする（今の使用率は 1.3 の記録か、Claude の設定画面で分かる）。
@@ -137,7 +139,7 @@ echo "exit=$?"
 
 ## add-architecture-design
 
-### 1.4　SSA と VTA の時間とメモリ
+### 1.4、1.5　SSA と VTA の時間とメモリ
 
 `internal/analyze/golang/callgraph_probe_test.go` のテストが、モジュールごとに次の値を測る。
 
@@ -159,7 +161,7 @@ REPOWIKI_PROBE_REPO="$(cd "$WORK/large" && pwd -W)" REPOWIKI_PROBE_OUT="$WORK/ca
 大きなリポジトリで、VTA の時間が許容できる範囲（たとえば数分）に収まる SSA の関数の数を読み取り、`VTAFunctionLimit`（今は仮に 200,000）を決める。
 値が決まれば定数の書き換えはこちらでやる。
 
-### 4.1　アーキテクチャの図の大きさ
+### 4.1、4.3　アーキテクチャの図の大きさ
 
 このリポジトリと、1.4 で使ったリポジトリで `design/architecture.md` を作り、GitHub で表示する。
 `--no-llm` ではディレクトリの階層で畳んだ図になる。
@@ -210,7 +212,7 @@ gh run watch
 ジョブが成功し、ログに `repowiki: no problems found` が出れば通過である。
 README の例が `@latest` のままでよいかは、main に入れたあとで決める。
 
-### 5.2　標準ライブラリの小さなパッケージ
+### 5.2、5.3　標準ライブラリの小さなパッケージ
 
 標準ライブラリのパッケージは `std` モジュールに属し、単独では `go.mod` を持たない。
 そこで、パッケージのファイルを一時的なモジュールにコピーして解析する。
@@ -246,7 +248,7 @@ gh repo create repowiki-preview-ci --private --source . --push
 
 ## add-entrypoint-config-extraction
 
-### 6.2　chi を使うリポジトリのエンドポイント
+### 6.2〜6.4　chi を使うリポジトリのエンドポイント
 
 エンドポイントは、まだどのページにも載らない。
 `internal/analyze/golang/endpoints_probe_test.go` のテストで、検出した一覧をタブ区切りで書き出す。
