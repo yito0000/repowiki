@@ -158,11 +158,9 @@ func ReadStream(r io.Reader, onRateLimit func(llm.RateLimit)) (streamResult, err
 		if len(line) == 0 {
 			continue
 		}
-		if bytes.Contains(line, []byte("credits_required")) {
-			res.creditsRequired = true
-		}
 		var msg struct {
 			Type       string          `json:"type"`
+			ErrorCode  string          `json:"errorCode"`
 			Subtype    string          `json:"subtype"`
 			IsError    bool            `json:"is_error"`
 			Result     string          `json:"result"`
@@ -172,6 +170,12 @@ func ReadStream(r io.Reader, onRateLimit func(llm.RateLimit)) (streamResult, err
 		}
 		if err := json.Unmarshal(line, &msg); err != nil {
 			continue // JSON でない行は読み飛ばす
+		}
+		// credits_required の拒否は、エラーの result と rate_limit_event からだけ読む。
+		// assistant の行や成功した result の本文には、要約したソースの文字列がそのまま入りうる。
+		if (msg.Type == "rate_limit_event" && bytes.Contains(line, []byte("credits_required"))) ||
+			(msg.Type == "result" && msg.IsError && (msg.ErrorCode == "credits_required" || strings.Contains(msg.Result, "credits_required"))) {
+			res.creditsRequired = true
 		}
 		switch msg.Type {
 		case "rate_limit_event":

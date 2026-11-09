@@ -186,6 +186,26 @@ func TestArgs_SafeMode(t *testing.T) {
 	}
 }
 
+// TestReadStream_CreditsRequiredInText は、要約の本文に credits_required という文字列が出ても拒否とみなさないことを確かめる。
+// repowiki 自身を要約したとき、internal/llm の要約の本文にこの文字列が出て、使用率 32% で止まった（7.1）。
+func TestReadStream_CreditsRequiredInText(t *testing.T) {
+	blocks := `{"blocks":[{"kind":"paragraph","section":"overview","text":"credits_required の拒否を受けると止める。","basis":"judgment","evidence":["p#Run"]}]}`
+	lines := strings.Join([]string{
+		`{"type":"assistant","message":{"content":[{"type":"tool_use","name":"StructuredOutput","input":` + blocks + `}]}}`,
+		`{"type":"result","subtype":"success","is_error":false,"result":"credits_required","structured_output":` + blocks + `,"total_cost_usd":0.01}`,
+	}, "\n")
+	res, err := ReadStream(strings.NewReader(lines), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.creditsRequired {
+		t.Error("credits_required in the summary text must not be treated as a rejection")
+	}
+	if !res.hasResult || res.isError {
+		t.Errorf("result = %+v", res)
+	}
+}
+
 // TestReadStream_UnifiedWindows は、ログインでの rate_limit_event（Claude Code 2.1.317 で記録した形）から、
 // 上限の種類ごとの使用率を取り出せることと、1 を超える使用率をそのまま扱うことを確かめる。
 func TestReadStream_UnifiedWindows(t *testing.T) {
