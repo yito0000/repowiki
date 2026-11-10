@@ -62,6 +62,41 @@ func TestFoldByDirectory_Limit(t *testing.T) {
 	}
 }
 
+// TestShortenPathLabels は、ノードの名前がほかと区別できる最短の末尾になることを確かめる。
+func TestShortenPathLabels(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{"末尾の要素が重ならない名前は最後の要素だけになる",
+			[]string{"cmd/repowiki", "internal/verify", "internal/llm/claudecode"},
+			[]string{"repowiki", "verify", "claudecode"}},
+		{"末尾の要素が重なる名前は重ならなくなるまで要素を足す",
+			[]string{"internal/analyze/golang", "tools/golang", "internal/analyze/golang/entry", "internal/render/block", "internal/verify/block"},
+			[]string{"analyze/golang", "tools/golang", "entry", "render/block", "verify/block"}},
+		{"畳んだ印の付いた名前は印を除いて縮め、付け直す",
+			[]string{"internal/codespaces/…", "pkg/cmd/…", "internal/cmd"},
+			[]string{"codespaces/…", "pkg/cmd/…", "internal/cmd"}},
+		{"ルートの . は変えない",
+			[]string{".", "core", "tools"},
+			[]string{".", "core", "tools"}},
+	}
+	for _, c := range cases {
+		var units []unit
+		for _, l := range c.in {
+			units = append(units, unit{id: l, label: l})
+		}
+		var got []string
+		for _, u := range shortenPathLabels(units) {
+			got = append(got, u.label)
+		}
+		if strings.Join(got, ",") != strings.Join(c.want, ",") {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestArchitecture_ComponentDiagram(t *testing.T) {
 	var dirs []string
 	for i := range 80 {

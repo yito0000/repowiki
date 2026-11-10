@@ -6,9 +6,9 @@
 
 ```mermaid
 flowchart LR
-  n0["example.com/mod"]
-  n1["example.com/mod/core"]
-  n2["example.com/mod/tools"]
+  n0["."]
+  n1["core"]
+  n2["tools"]
   n1 --> n2
 ```
 

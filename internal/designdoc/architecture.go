@@ -50,6 +50,15 @@ func archPackages(g *graph.Graph) []graph.Node {
 	return out
 }
 
+// packageDirLabel はパッケージのリポジトリのルートからの相対ディレクトリを返す。ルートは "."。
+func packageDirLabel(n graph.Node) string {
+	pd, _ := graph.Data[*graph.PackageData](n)
+	if d := strings.Trim(pd.Dir, "/"); d != "" {
+		return d
+	}
+	return "."
+}
+
 // FoldByDirectory はパッケージをディレクトリの階層で畳む。
 // 深い要素から一段ずつ落とし、ノードの数が limit 以下になった最初の段の単位を返す。
 func FoldByDirectory(pkgs []graph.Node, limit int) []unit {
@@ -77,7 +86,7 @@ func FoldByDirectory(pkgs []graph.Node, limit int) []unit {
 				keys = append(keys, k)
 			}
 			if len(parts) > depth {
-				u.label = k + "/…"
+				u.label = k + foldMark
 			}
 			u.members = append(u.members, p.ID)
 		}
@@ -94,6 +103,48 @@ func FoldByDirectory(pkgs []graph.Node, limit int) []unit {
 		}
 	}
 	return group(1)
+}
+
+// foldMark は、ディレクトリの階層で畳んだ単位の名前の末尾に付ける印。
+const foldMark = "/…"
+
+// shortenPathLabels は、パスの形の名前を、ほかの単位と区別できる最短の末尾（"/" で区切った要素の単位）にする。
+// GitHub の描画は Mermaid のノードの名前を 17 文字前後で切るので、先頭がそろう長いパスは見分けられなくなる。
+// 畳んだ印は除いて縮め、付け直す。ルートの "." は変えない。
+func shortenPathLabels(units []unit) []unit {
+	parts := make([][]string, len(units))
+	for i, u := range units {
+		parts[i] = strings.Split(strings.TrimSuffix(u.label, foldMark), "/")
+	}
+	suffix := func(i, k int) string {
+		p := parts[i]
+		return strings.Join(p[max(0, len(p)-k):], "/")
+	}
+	out := make([]unit, len(units))
+	for i, u := range units {
+		out[i] = u
+		if u.label == "." {
+			continue
+		}
+		k := 1
+		for ; k < len(parts[i]); k++ {
+			unique := true
+			for j := range units {
+				if j != i && suffix(j, k) == suffix(i, k) {
+					unique = false
+					break
+				}
+			}
+			if unique {
+				break
+			}
+		}
+		out[i].label = suffix(i, k)
+		if strings.HasSuffix(u.label, foldMark) {
+			out[i].label += foldMark
+		}
+	}
+	return out
 }
 
 // dependencyDiagram は単位の間の依存の図を描く。A から B への矢印は、A のパッケージのどれかが B のパッケージを import しているときだけ描く。
@@ -186,15 +237,15 @@ func Architecture(in ArchitectureInput) *Page {
 	case len(pkgs) <= limit:
 		var units []unit
 		for _, n := range pkgs {
-			pd, _ := graph.Data[*graph.PackageData](n)
-			units = append(units, unit{id: n.ID, label: pd.ImportPath, members: []string{n.ID}})
+			// 完全な import パスは先頭がそろい、GitHub の描画で末尾が切れて見分けられないので、畳んだ図と同じ相対ディレクトリにする
+			units = append(units, unit{id: n.ID, label: packageDirLabel(n), members: []string{n.ID}})
 		}
-		src, ev := dependencyDiagram(g, units)
+		src, ev := dependencyDiagram(g, shortenPathLabels(units))
 		p.diagram(src, ev...)
 	case len(comps) > 0:
 		p.para("パッケージの数が図の上限を超えるので、コンポーネントの単位の図だけを載せる。", all...)
 	default:
-		units := FoldByDirectory(pkgs, limit)
+		units := shortenPathLabels(FoldByDirectory(pkgs, limit))
 		p.para("パッケージの数が図の上限を超えるので、ディレクトリの階層で畳んで描く。", all...)
 		src, ev := dependencyDiagram(g, units)
 		p.diagram(src, ev...)

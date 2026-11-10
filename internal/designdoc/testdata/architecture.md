@@ -18,10 +18,10 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  n0["m/cmd/app"]
-  n1["m/internal/core"]
-  n2["m/internal/new"]
-  n3["m/internal/store"]
+  n0["app"]
+  n1["core"]
+  n2["new"]
+  n3["store"]
   n0 --> n1
   n1 --> n3
 ```

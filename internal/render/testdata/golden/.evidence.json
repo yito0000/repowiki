@@ -47,7 +47,19 @@
     },
     {
       "page": "design/architecture.md",
-      "hash": "sha256:9de2a1a43b2f8d9869fac28f0ca5548c80928a2307ae2005394f719464463df9",
+      "hash": "sha256:a679550d29ef783d4fb105fbd21d20dba1c0c9e0914de3934d65778890cb2af1",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod",
+          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
+          "file": "."
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:adf536c810f6e5426dec56d885ce00b21d1c02436efa5fe063e102ccf5d43946",
       "basis": "fact",
       "evidence": [
         {
@@ -64,18 +76,6 @@
           "id": "example.com/mod/tools",
           "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
           "file": "tools"
-        }
-      ]
-    },
-    {
-      "page": "design/architecture.md",
-      "hash": "sha256:a679550d29ef783d4fb105fbd21d20dba1c0c9e0914de3934d65778890cb2af1",
-      "basis": "fact",
-      "evidence": [
-        {
-          "id": "example.com/mod",
-          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
-          "file": "."
         }
       ]
     },
