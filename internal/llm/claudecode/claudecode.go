@@ -108,6 +108,10 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 	}
 	if werr != nil {
 		msg := strings.TrimSpace(stderr.String())
+		// 認証の失敗（Not logged in）などでは stderr が空で、理由はエラーの result の本文にだけ出る
+		if msg == "" && res.isError {
+			msg = res.errorText
+		}
 		if isRateLimit(msg) {
 			return llm.Response{}, llm.ErrRateLimited
 		}

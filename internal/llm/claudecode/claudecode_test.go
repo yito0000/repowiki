@@ -54,6 +54,11 @@ func fakeClaude() int {
 		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rate limit reached"}`)
 	case "credits":
 		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rejected","errorCode":"credits_required"}`)
+	case "notloggedin":
+		// ログインしていない claude（2.1.317）は、stderr に何も出さず、エラーの result を流して終了コード 1 で終わる
+		fmt.Println(`{"type":"assistant","message":{"content":[{"type":"text","text":"Not logged in · Please run /login"}]},"error":"authentication_failed","is_api_error_message":true}`)
+		fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","total_cost_usd":0}`)
+		return 1
 	case "crash":
 		fmt.Fprintln(os.Stderr, "boom")
 		return 1
@@ -174,6 +179,18 @@ func TestArgs_UserSettings(t *testing.T) {
 	}
 	if slices.Contains(args, "--safe-mode") {
 		t.Errorf("--user-settings must not add --safe-mode: %v", args)
+	}
+}
+
+// TestComplete_NotLoggedIn は、stderr が空で終了した場合に、エラーの result の本文が失敗の理由に入ることを確かめる。
+func TestComplete_NotLoggedIn(t *testing.T) {
+	c, _ := fake(t, "notloggedin")
+	_, err := c.Complete(context.Background(), request())
+	if err == nil || !strings.Contains(err.Error(), "Not logged in") {
+		t.Errorf("err = %v, want the reason from the result", err)
+	}
+	if errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired) {
+		t.Errorf("err = %v, must not be a rate limit or credits error", err)
 	}
 }
 
