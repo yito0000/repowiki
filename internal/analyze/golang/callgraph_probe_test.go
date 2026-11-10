@@ -126,7 +126,7 @@ func TestProbeCallGraph(t *testing.T) {
 	t.Logf("VTAFunctionLimit = %d", VTAFunctionLimit)
 	for _, m := range mods {
 		r := probeModule(t, root, ex, env, m)
-		t.Logf("%s: パッケージ %d、SSA の関数 %d、読み込み %.1f 秒、SSA %.1f 秒、CHA %.1f 秒（辺 %d）、VTA %.1f 秒（辺 %d）、ヒープの最大 %.0f MB、Sys %.0f MB %s",
+		t.Logf("%s: パッケージ %d、SSA の関数 %d、読み込み %.2f 秒、SSA %.3f 秒、CHA %.3f 秒（辺 %d）、VTA %.3f 秒（辺 %d）、ヒープの最大 %.0f MB、Sys %.0f MB %s",
 			r.Module, r.Packages, r.SSAFunctions, r.LoadSec, r.SSASec, r.CHASec, r.CHAEdges, r.VTASec, r.VTAEdges, r.PeakHeapMB, r.SysMB, r.Error)
 		if out != nil {
 			b, _ := json.Marshal(r)
