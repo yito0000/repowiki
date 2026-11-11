@@ -19,16 +19,21 @@
 ## 4. 報告と終了コード
 
 - [x] 4.1 報告の並べ方、テキストと `--format json` の出力、終了コード（行のずれだけなら 0）を実装し、ゴールデンファイルのテストを書く
-- [ ] 4.2 `internal/render/testdata/repo` を写した確認用のリポジトリに README の例のワークフローを置いて GitHub に push し、Actions で `check` を実行する（README の例は書いた）。完了の判定：ジョブが成功し、ログに `no problems found` が出る
+- [x] 4.2 `internal/render/testdata/repo` を写した確認用のリポジトリに `generate --no-llm` の出力をコミットし、新しくクローンした状態で、README の例のワークフローと同じ手順（`go mod download` のあとに `check . --out wiki`）を手元で実行する。`check` は `go run …@latest` の代わりに手元の repowiki から実行する（README の例は書いた。Actions での実行は、repowiki が非公開で Actions から取得できないため、公開後に行う）。完了の判定：`no problems found` が出て、終了コードが 0 である
 
 ## 5. 結合の確認
 
 - [x] 5.1 このリポジトリ自身で `generate` の直後に `check` を実行し、報告が一件も出ないことを確かめる
-- [ ] 5.2 標準ライブラリの小さなパッケージ（`container/list` を一時的なモジュールに写したもの）で、`generate` の直後に `check` を実行する。完了の判定：報告が一件も出ない（`--no-llm` では 2026-11-09 に確かめた）
-- [ ] 5.3 5.1 と 5.2 の出力を読み比べ、違いを design.md に記録する。完了の判定：design.md に記録がある
+- [x] 5.2 標準ライブラリの小さなパッケージ（`container/list` を一時的なモジュールに写したもの）で、`generate` の直後に `check` を実行する。完了の判定：報告が一件も出ない（`--no-llm` では 2026-11-09 に確かめた）
+- [x] 5.3 5.1 と 5.2 の出力を読み比べ、違いを design.md に記録する。完了の判定：design.md に記録がある
+- [x] 5.4 `internal/verify/verify.go` を更新し、本文中の識別子の取り出しで、`...` を含むものと英字を含まないものを照合の対象から外す（add-llm-summaries の 7.1 で、`./...` が識別子として報告されたため）。テストのケースを `internal/verify/verify_test.go` に足す
+  - `./...` と `go test ./...` の中の `./...` は取り出されない
+  - `200` と `./` は取り出されない
+  - `internal/verify`、`.repowiki/config.yaml`、`Result.Failed()` は取り出される（`()` は外す）
+  完了の判定：`go test ./internal/verify/...` が通る
 
 ## 6. テストの確認
 
-- [ ] 6.1 `go vet ./...` を実行する。完了の判定：何も報告されない
-- [ ] 6.2 `go test ./...` を実行する。完了の判定：すべてのパッケージが `ok` になる
-- [ ] 6.3 `go run ./cmd/repowiki generate . --out <一時ディレクトリ> --no-llm` で自分自身を生成する。完了の判定：終了コード 0 で、ページが書き出される
+- [x] 6.1 `go vet ./...` を実行する。完了の判定：何も報告されない
+- [x] 6.2 `go test ./...` を実行する。完了の判定：すべてのパッケージが `ok` になる
+- [x] 6.3 `go run ./cmd/repowiki generate . --out <一時ディレクトリ> --no-llm` で自分自身を生成する。完了の判定：終了コード 0 で、ページが書き出される
