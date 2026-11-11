@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/render"
@@ -217,6 +218,7 @@ func excerpt(b block.Block) string {
 var linkRe = regexp.MustCompile(`\]\([^)]*\)`)
 
 // Identifiers は本文のバッククォートで囲んだ範囲から識別子を取り出す。空白を含む範囲（コマンドや式）は識別子とみなさない。
+// Go のパッケージのパターン（"..." を含むもの）と、英字を含まないもの（数値など）は、名前、設定のキー、パスのいずれでもないので外す。
 func Identifiers(text string) []string {
 	text = linkRe.ReplaceAllString(text, "]")
 	var out []string
@@ -224,13 +226,22 @@ func Identifiers(text string) []string {
 	for _, span := range codeSpans(text) {
 		s := strings.TrimSpace(span)
 		s = strings.TrimSuffix(s, "()")
-		if s == "" || strings.ContainsAny(s, " 	") || seen[s] {
+		if s == "" || strings.ContainsAny(s, " 	") || strings.Contains(s, "...") || !hasLetter(s) || seen[s] {
 			continue
 		}
 		seen[s] = true
 		out = append(out, s)
 	}
 	return out
+}
+
+func hasLetter(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			return true
+		}
+	}
+	return false
 }
 
 // codeSpans は Markdown のコードスパンの中身を返す。開きと同じ数のバッククォートの並びで閉じる。

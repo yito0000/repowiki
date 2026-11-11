@@ -225,6 +225,12 @@ func TestIdentifiers(t *testing.T) {
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("identifiers = %q", got)
 	}
+	// パッケージのパターンと英字を含まないものは外し、名前、キー、パスは取り出す
+	got = Identifiers("Run `./...`, `200` and `./`; see `internal/verify`, `.repowiki/config.yaml` and `Result.Failed()`.")
+	want = []string{"internal/verify", ".repowiki/config.yaml", "Result.Failed"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("identifiers = %q, want %q", got, want)
+	}
 }
 
 func TestReport_Golden(t *testing.T) {
