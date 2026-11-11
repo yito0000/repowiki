@@ -15,6 +15,21 @@ func ChiRouter() http.Handler {
 	})
 	r.Mount("/admin", adminRouter())
 	r.Mount("/legacy", legacyRouter())
+	r.Mount("/v2", v2Router())
+	return r
+}
+
+// v2Router の中でさらに Mount する（Mount が二段になる）。
+func v2Router() http.Handler {
+	r := chi.NewRouter()
+	r.Get("/ping", health)
+	r.Mount("/users", usersRouter())
+	return r
+}
+
+func usersRouter() http.Handler {
+	r := chi.NewRouter()
+	r.Get("/list", health)
 	return r
 }
 

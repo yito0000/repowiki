@@ -69,6 +69,27 @@ func contains(ss []string, s string) bool {
 	return false
 }
 
+// mountPrefix は、Mount に戻り値を渡された関数に付く前置きと、Mount を書いた関数の ID。
+type mountPrefix struct {
+	path    string
+	from    string
+	unknown bool
+}
+
+// resolveNestedMounts は、Mount を書いた関数自体が別の場所で Mount されている（二段の）前置きをつなぎ、
+// 一段より深いので前置きを特定できないものとする。つなぐのは一段だけで、元の値から計算する。
+func (x *extractor) resolveNestedMounts() {
+	orig := make(map[string]mountPrefix, len(x.mounts))
+	for id, m := range x.mounts {
+		orig[id] = m
+	}
+	for id, m := range orig {
+		if outer, ok := orig[m.from]; ok {
+			x.mounts[id] = mountPrefix{path: joinPath(outer.path, m.path), from: m.from, unknown: true}
+		}
+	}
+}
+
 // prefix は変数のルータに付いたパスの前置き。
 type prefix struct {
 	path    string
@@ -146,7 +167,7 @@ func (w *walker) enter(fd *ast.FuncDecl) {
 		}
 		return true
 	})
-	w.env[ret] = prefix{path: pre, unknown: !known}
+	w.env[ret] = prefix{path: pre.path, unknown: !known || pre.unknown}
 }
 
 func (w *walker) walk(body ast.Node) {
@@ -321,7 +342,8 @@ func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
 	}
 	id := objID(target)
 	if _, dup := w.x.mounts[id]; !dup && id != "" {
-		w.x.mounts[id] = joinPath(w.prefixOf(call.Fun).path, pattern)
+		outer := w.prefixOf(call.Fun)
+		w.x.mounts[id] = mountPrefix{path: joinPath(outer.path, pattern), from: w.fn, unknown: outer.unknown}
 	}
 }
 

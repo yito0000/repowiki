@@ -60,6 +60,13 @@ func TestEntry_HTTP(t *testing.T) {
 	if d := endpoint(t, g, "http:"+api+"#legacyRouter GET /legacy/old"); !d.PrefixUnknown {
 		t.Error("two-level Mount must be marked as an unknown prefix")
 	}
+	// Mount した関数の中でさらに Mount する：一段めは決まり、二段めは前置きをつないで特定できないものとする
+	if d := endpoint(t, g, "http:"+api+"#v2Router GET /v2/ping"); d.PrefixUnknown {
+		t.Error("the router mounted once must resolve the prefix")
+	}
+	if d := endpoint(t, g, "http:"+api+"#usersRouter GET /v2/users/list"); !d.PrefixUnknown {
+		t.Error("a Mount inside a mounted router must join the prefixes and be marked as unknown")
+	}
 	// gorilla/mux：Methods と PathPrefix
 	endpoint(t, g, "http:"+api+"#Gorilla GET /users")
 	endpoint(t, g, "http:"+api+"#Gorilla POST /users")

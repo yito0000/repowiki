@@ -54,7 +54,7 @@ type extractor struct {
 	inRepo map[string]bool
 	funcs  map[string]funcDecl // 関数の ID からその宣言
 	// mounts は、Mount に戻り値を渡された関数の ID と、その前置き。
-	mounts map[string]string
+	mounts map[string]mountPrefix
 	// servers は DefaultServeMux の公開の判定に使う、サーバに渡したハンドラの分類。
 	servers []string
 	// dynamic はパッケージごとの、静的に特定できない設定のキーの数。
@@ -74,7 +74,7 @@ func Extract(in Input) {
 	if in.Warn == nil {
 		in.Warn = func(string) {}
 	}
-	x := &extractor{in: in, g: in.Graph, inRepo: map[string]bool{}, funcs: map[string]funcDecl{}, mounts: map[string]string{}, dynamic: map[string]int{}, cobra: newCobraState(), cfgStructs: map[*types.TypeName]bool{}}
+	x := &extractor{in: in, g: in.Graph, inRepo: map[string]bool{}, funcs: map[string]funcDecl{}, mounts: map[string]mountPrefix{}, dynamic: map[string]int{}, cobra: newCobraState(), cfgStructs: map[*types.TypeName]bool{}}
 	pkgs := append([]*packages.Package(nil), in.Pkgs...)
 	sort.Slice(pkgs, func(i, j int) bool { return pkgs[i].PkgPath < pkgs[j].PkgPath })
 	for _, p := range pkgs {
@@ -97,6 +97,9 @@ func Extract(in Input) {
 			if pass == 2 {
 				x.packageLevel(p)
 			}
+		}
+		if pass == 1 {
+			x.resolveNestedMounts()
 		}
 	}
 	x.cobra.flush(x)
