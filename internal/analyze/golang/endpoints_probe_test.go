@@ -8,7 +8,7 @@ package golang
 //	REPOWIKI_PROBE_REPO=<リポジトリの絶対パス> go test -tags entryprobe -run TestProbeEndpoints -v ./internal/analyze/golang/
 //
 // REPOWIKI_PROBE_OUT を指定すると、一覧をタブ区切りで書き出す。
-// 列はメソッド、パス、ルータ、前置きを特定できない（prefix?）、ハンドラ、登録の位置。
+// 列はメソッド、パス、ルータ、前置きを特定できない（prefix?）、import による登録の公開の判定、ハンドラ、登録の位置。
 // 対象のリポジトリでは、先に go mod download を実行しておく。
 
 import (
@@ -51,7 +51,7 @@ func TestProbeEndpoints(t *testing.T) {
 		} else if d.ViaImport {
 			loc = "import " + d.Source
 		}
-		lines = append(lines, strings.Join([]string{d.Method, d.Path, d.Router, prefix, strings.Join(handlers, ","), loc}, "\t"))
+		lines = append(lines, strings.Join([]string{d.Method, d.Path, d.Router, prefix, d.Exposure, strings.Join(handlers, ","), loc}, "\t"))
 	}
 	sort.Strings(lines)
 	t.Logf("エンドポイント %d 件", len(lines))
@@ -59,7 +59,7 @@ func TestProbeEndpoints(t *testing.T) {
 		t.Log(l)
 	}
 	if path := os.Getenv("REPOWIKI_PROBE_OUT"); path != "" {
-		body := "method\tpath\trouter\tprefix\thandlers\tlocation\n" + strings.Join(lines, "\n") + "\n"
+		body := "method\tpath\trouter\tprefix\texposure\thandlers\tlocation\n" + strings.Join(lines, "\n") + "\n"
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}

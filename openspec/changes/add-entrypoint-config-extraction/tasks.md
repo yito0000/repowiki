@@ -33,9 +33,13 @@
 ## 6. 結合の確認
 
 - [x] 6.1 このリポジトリ自身を解析し、`generate` と `check` のフラグがすべてノードとして入ることを確かめる
-- [ ] 6.2 chi を使う公開リポジトリを一つ選び、ビルドタグ `entryprobe` のテスト（`internal/analyze/golang/endpoints_probe_test.go`）でエンドポイントの一覧を書き出す。完了の判定：一覧の TSV ができる
-- [ ] 6.3 6.2 のリポジトリのルータの登録を読み、エンドポイントの一覧を手で作る。完了の判定：手で作った一覧ができる
-- [ ] 6.4 6.2 と 6.3 の一覧を比べ、取りこぼしと誤検出の原因を design.md に記録する。完了の判定：design.md に記録がある
+- [x] 6.2 chi を使う公開リポジトリを一つ選び、ビルドタグ `entryprobe` のテスト（`internal/analyze/golang/endpoints_probe_test.go`）でエンドポイントの一覧を書き出す。完了の判定：一覧の TSV ができる
+- [x] 6.3 6.2 のリポジトリのルータの登録を読み、エンドポイントの一覧を手で作る。完了の判定：手で作った一覧ができる
+- [x] 6.4 6.2 と 6.3 の一覧を比べ、取りこぼしと誤検出の原因を design.md に記録する。完了の判定：design.md に記録がある
+- [x] 6.5 `internal/analyze/golang/entry/entry.go` と `internal/analyze/golang/entry/http.go` を更新し、`Mount` した関数自体が別の関数で `Mount` されている（二段の）場合に、前置きをつないだうえで「前置きを特定できない」属性を付ける（6.4 で、go-base の `/admin` → `/accounts` が属性のない `/accounts/…` になったため）。テストのケースを `internal/analyze/golang/entry_test.go` と `internal/analyze/golang/testdata/entry/api/chi.go` に足す
+  - 一段の関数の中で `Mount` したルータのエンドポイントは、前置きが決まる
+  - その関数の中でさらに `Mount` したルータのエンドポイントは、前置きをつないだパスで、前置きを特定できない属性を持つ
+  完了の判定：`go test ./internal/analyze/golang/...` が通る
 
 ## 7. テストの確認
 
