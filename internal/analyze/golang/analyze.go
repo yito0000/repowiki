@@ -114,6 +114,9 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
+		if err := checkLoaded(m.Dir, pkgs, ex); err != nil {
+			return nil, err
+		}
 		if err := a.addPackages(m, pkgs); err != nil {
 			return nil, err
 		}
@@ -598,4 +601,48 @@ func (a *analyzer) addImportEdges() {
 			}
 		}
 	}
+}
+
+// checkLoaded は、Go のファイルがあるモジュールでパッケージが一つも読み込めなかった場合をエラーにする。
+// Go のツールチェーンがコンパイラを起動できないとき（Windows のスマート アプリ コントロールなど）、
+// go/packages はエラーを返さずにパッケージを返さないことがあり、そのまま進むと空に近いページを書いてしまう。
+func checkLoaded(dir string, pkgs []*packages.Package, ex excluder) error {
+	for _, p := range pkgs {
+		if len(p.GoFiles) > 0 || len(p.CompiledGoFiles) > 0 {
+			return nil
+		}
+	}
+	if !hasGoFiles(dir, ex) {
+		return nil
+	}
+	return fmt.Errorf("no packages were loaded from %s although it has Go files; check that the Go toolchain can build here (for example, that `go build ./...` succeeds)", dir)
+}
+
+// hasGoFiles は、モジュールのディレクトリに、パッケージになりうる Go のファイルがあるかを返す。
+// 入れ子のモジュール、testdata、vendor、"." と "_" で始まるディレクトリ、解析から外すディレクトリは見ない。
+func hasGoFiles(dir string, ex excluder) bool {
+	found := false
+	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || found {
+			return filepath.SkipDir
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if path != dir {
+				if name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || ex.underExcluded(path) {
+					return filepath.SkipDir
+				}
+				if _, err := os.Stat(filepath.Join(path, "go.mod")); err == nil {
+					return filepath.SkipDir
+				}
+			}
+			return nil
+		}
+		if strings.HasSuffix(d.Name(), ".go") {
+			found = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
 }
