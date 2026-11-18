@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
 )
 
 var languageNames = map[string]string{"en": "English", "ja": "Japanese"}
@@ -134,7 +135,7 @@ func (r *Runner) packagePrompt(t *task) (string, []string) {
 	return sb.String(), allowed
 }
 
-type moduleRef struct{ from, fromPkg, decl string }
+type moduleRef struct{ from, fromPkg, decl, toPkg string }
 
 // moduleRefs はモジュールの中で、パッケージをまたいで実際に参照されている宣言を返す。
 func moduleRefs(g *graph.Graph, mod graph.Node) []moduleRef {
@@ -155,7 +156,7 @@ func moduleRefs(g *graph.Graph, mod graph.Node) []moduleRef {
 				if !ok || dd == nil || !inMod[dd.Package] {
 					continue
 				}
-				out = append(out, moduleRef{from: fe.To, fromPkg: p.ID, decl: re.To})
+				out = append(out, moduleRef{from: fe.To, fromPkg: p.ID, decl: re.To, toPkg: dd.Package})
 			}
 		}
 	}
@@ -168,7 +169,7 @@ func moduleRefs(g *graph.Graph, mod graph.Node) []moduleRef {
 	return out
 }
 
-type moduleCall struct{ from, to string }
+type moduleCall struct{ from, to, fromPkg, toPkg string }
 
 // moduleCalls はモジュールの中で、パッケージをまたぐ直接の呼び出し（候補の属性を持たない calls の辺）を返す。
 func moduleCalls(g *graph.Graph, mod graph.Node) []moduleCall {
@@ -194,17 +195,127 @@ func moduleCalls(g *graph.Graph, mod graph.Node) []moduleCall {
 		if from == "" || to == "" || from == to {
 			continue
 		}
-		out = append(out, moduleCall{e.From, e.To})
+		out = append(out, moduleCall{from: e.From, to: e.To, fromPkg: from, toPkg: to})
 	}
 	return out
 }
 
+// ModuleInputBudget はモジュール要約の入力の上限（トークン）。超える場合は段階的に縮める。
+const ModuleInputBudget = 200000
+
+// moduleBudget は判定に使う上限。テストで小さくする。
+var moduleBudget = ModuleInputBudget
+
+// estimateTokens は入力のトークン数を見積もる。ID の文字列が多いので、バイト数の 3 分の 1 で多めに見積もる。
+func estimateTokens(s string) int { return (len(s) + 2) / 3 }
+
+// モジュール要約の入力を縮める段階。
+const (
+	moduleFull     = iota // 参照と呼び出しを一件ずつ並べる
+	modulePairs           // パッケージの組ごとの件数と例にまとめる
+	moduleOverview        // さらにパッケージ要約を概要の節だけにする
+	moduleTopPairs        // さらに例を外し、件数の多い組から収まるだけ残す
+)
+
+const (
+	// pairExamples は組ごとに挙げる例の数。
+	pairExamples = 3
+	// moduleOverviewSection は、縮めたときに残すパッケージ要約の節。
+	moduleOverviewSection = "overview"
+	// omittedNoteBytes は、省いた組の数の注記に空けておく長さ。
+	omittedNoteBytes = 96
+)
+
+// pkgPair はパッケージの組ごとの参照と呼び出しの件数と例。
+type pkgPair struct {
+	from, to    string
+	refs, calls int
+	examples    []string
+}
+
+// pairsOf は参照と呼び出しをパッケージの組ごとにまとめ、組の ID の順に返す。例は参照先と呼び出し先の ID の順で先頭から選ぶ。
+func pairsOf(refs []moduleRef, calls []moduleCall) []*pkgPair {
+	byKey := map[[2]string]*pkgPair{}
+	ex := map[[2]string]map[string]bool{}
+	add := func(from, to, example string, isCall bool) {
+		k := [2]string{from, to}
+		p := byKey[k]
+		if p == nil {
+			p = &pkgPair{from: from, to: to}
+			byKey[k], ex[k] = p, map[string]bool{}
+		}
+		if isCall {
+			p.calls++
+		} else {
+			p.refs++
+		}
+		ex[k][example] = true
+	}
+	for _, r := range refs {
+		add(r.fromPkg, r.toPkg, r.decl, false)
+	}
+	for _, c := range calls {
+		add(c.fromPkg, c.toPkg, c.to, true)
+	}
+	out := make([]*pkgPair, 0, len(byKey))
+	for k, p := range byKey {
+		ids := make([]string, 0, len(ex[k]))
+		for id := range ex[k] {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		if len(ids) > pairExamples {
+			ids = ids[:pairExamples]
+		}
+		p.examples = ids
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].from != out[j].from {
+			return out[i].from < out[j].from
+		}
+		return out[i].to < out[j].to
+	})
+	return out
+}
+
+// modulePrompt はモジュール要約の入力を作る。上限を超える場合は、収まるまで段階的に縮める（spec の「モジュール要約の入力の上限」）。
 func (r *Runner) modulePrompt(t *task) (string, []string) {
 	g := r.opts.Graph
+	refs, calls := moduleRefs(g, t.mod), moduleCalls(g, t.mod)
+	var prompt string
+	var allowed []string
+	level := moduleFull
+	for ; level <= moduleTopPairs; level++ {
+		prompt, allowed = r.modulePromptAt(t, refs, calls, level)
+		if estimateTokens(prompt) <= moduleBudget {
+			break
+		}
+	}
+	if level > moduleFull && r.opts.Log != nil {
+		names := map[int]string{
+			modulePairs:    "uses and calls aggregated per package pair",
+			moduleOverview: "uses and calls aggregated per package pair, package summaries cut to the overview",
+			moduleTopPairs: "package summaries cut to the overview, only the largest package pairs listed",
+		}
+		r.opts.Log(fmt.Sprintf("module %s: the input was reduced to fit %d tokens (%s); about %d tokens", t.mod.ID, moduleBudget, names[min(level, moduleTopPairs)], estimateTokens(prompt)))
+	}
+	return prompt, allowed
+}
+
+func (r *Runner) modulePromptAt(t *task, refs []moduleRef, calls []moduleCall, level int) (string, []string) {
 	allowed := []string{t.mod.ID}
 	var sb strings.Builder
 	sb.WriteString(r.header("Summarize the Go module below: what it is for and how its packages fit together.", ModuleSections))
 	fmt.Fprintf(&sb, "\nModule: %s (id=%s)\n", t.mod.Name, t.mod.ID)
+	switch level {
+	case modulePairs:
+		sb.WriteString("\nThe full input is too large, so the uses of declarations and the calls across packages are aggregated per package pair. The list below is complete only at that level.\n")
+	case moduleOverview:
+		sb.WriteString("\nThe full input is too large, so the uses of declarations and the calls across packages are aggregated per package pair, and only the overview of each package summary is given.\n")
+	case moduleTopPairs:
+		sb.WriteString("\nThe full input is too large, so only the overview of each package summary is given, and only the package pairs with the most uses and calls are listed, without examples.\n")
+	}
 	var missing []string
 	sb.WriteString("\nSummaries of the packages (each line lists its evidence IDs):\n")
 	for _, d := range t.deps {
@@ -214,27 +325,66 @@ func (r *Runner) modulePrompt(t *task) (string, []string) {
 			continue
 		}
 		blocks := r.blocksOf(d.pkg.ID, packageTask)
+		if level >= moduleOverview {
+			var kept []llm.Block
+			for _, b := range blocks {
+				if b.Section == moduleOverviewSection {
+					kept = append(kept, b)
+				}
+			}
+			blocks = kept
+		}
 		fmt.Fprintf(&sb, "Package id=%s\n", d.pkg.ID)
 		sb.WriteString(repoInputIfAny("summary=\""+d.pkg.ID+"\"", summaryText(blocks)))
 		allowed = append(allowed, evidenceOf(blocks)...)
 	}
-	if refs := moduleRefs(g, t.mod); len(refs) > 0 {
-		sb.WriteString("\nDeclarations that are actually used across packages (file -> declaration):\n")
-		for _, ref := range refs {
-			fmt.Fprintf(&sb, "- %s (package %s) uses %s\n", ref.from, ref.fromPkg, ref.decl)
-			allowed = append(allowed, ref.decl, ref.from)
-		}
-	}
-	if calls := moduleCalls(g, t.mod); len(calls) > 0 {
-		sb.WriteString("\nDirect calls across packages (caller -> callee):\n")
-		for _, c := range calls {
-			fmt.Fprintf(&sb, "- %s calls %s\n", c.from, c.to)
-			allowed = append(allowed, c.from, c.to)
-		}
-	}
+	tail := ""
 	if len(missing) > 0 {
-		sb.WriteString("\nThe summaries of these packages were not available; do not guess what they contain: " + strings.Join(missing, ", ") + "\n")
+		tail = "\nThe summaries of these packages were not available; do not guess what they contain: " + strings.Join(missing, ", ") + "\n"
 	}
+	switch pairs := pairsOf(refs, calls); {
+	case level == moduleFull:
+		if len(refs) > 0 {
+			sb.WriteString("\nDeclarations that are actually used across packages (file -> declaration):\n")
+			for _, ref := range refs {
+				fmt.Fprintf(&sb, "- %s (package %s) uses %s\n", ref.from, ref.fromPkg, ref.decl)
+				allowed = append(allowed, ref.decl, ref.from)
+			}
+		}
+		if len(calls) > 0 {
+			sb.WriteString("\nDirect calls across packages (caller -> callee):\n")
+			for _, c := range calls {
+				fmt.Fprintf(&sb, "- %s calls %s\n", c.from, c.to)
+				allowed = append(allowed, c.from, c.to)
+			}
+		}
+	case len(pairs) == 0:
+	case level == moduleTopPairs:
+		sb.WriteString("\nUses of declarations and direct calls across packages, per package pair (from -> to), most first:\n")
+		sort.SliceStable(pairs, func(i, j int) bool { return pairs[i].refs+pairs[i].calls > pairs[j].refs+pairs[j].calls })
+		// 欠けた要約の一覧と、省いた組の数の注記の分を残して、収まるだけ並べる
+		room := moduleBudget*3 - sb.Len() - len(tail) - omittedNoteBytes
+		kept := 0
+		for _, p := range pairs {
+			line := fmt.Sprintf("- %s -> %s: %d uses, %d calls\n", p.from, p.to, p.refs, p.calls)
+			if len(line) > room {
+				break
+			}
+			sb.WriteString(line)
+			room -= len(line)
+			kept++
+		}
+		if kept < len(pairs) {
+			fmt.Fprintf(&sb, "(%d other package pairs with fewer uses and calls are omitted.)\n", len(pairs)-kept)
+		}
+	default:
+		sb.WriteString("\nUses of declarations and direct calls across packages, per package pair (from -> to):\n")
+		for _, p := range pairs {
+			fmt.Fprintf(&sb, "- %s -> %s: %d uses, %d calls; e.g. %s\n", p.from, p.to, p.refs, p.calls, strings.Join(p.examples, ", "))
+			allowed = append(allowed, p.examples...)
+		}
+	}
+	sb.WriteString(tail)
 	return sb.String(), allowed
 }
 

@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -279,19 +280,24 @@ func (r *Runner) build() error {
 			t.input = cache.Key(parts...)
 			t.tokens = 400*len(t.deps) + len(declListText(g, t.pkg))/4
 		case moduleTask:
-			parts := []string{"module", t.mod.ID, graph.ContentHash(t.mod)}
+			// 入力の上限の値で縮め方が変わるので、キーに入れる
+			parts := []string{"module", t.mod.ID, graph.ContentHash(t.mod), "budget=" + strconv.Itoa(moduleBudget)}
 			for _, d := range t.deps {
 				parts = append(parts, d.id, d.input)
 			}
+			// 見積もりは、パッケージ要約を一つあたり 600 トークンとし、参照と呼び出しの一覧の長さを足して、上限で抑える
+			listBytes := 0
 			for _, ref := range moduleRefs(g, t.mod) {
 				n, _ := g.Node(ref.decl)
 				parts = append(parts, ref.from, ref.decl, graph.ContentHash(n))
+				listBytes += len(ref.from) + len(ref.fromPkg) + len(ref.decl) + 24
 			}
 			for _, c := range moduleCalls(g, t.mod) {
 				parts = append(parts, "call", c.from, c.to)
+				listBytes += len(c.from) + len(c.to) + 12
 			}
 			t.input = cache.Key(parts...)
-			t.tokens = 400 * len(t.deps)
+			t.tokens = min(600*len(t.deps)+(listBytes+2)/3, moduleBudget)
 		}
 		var deps []string
 		for _, d := range t.deps {
