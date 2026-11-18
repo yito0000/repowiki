@@ -10,7 +10,7 @@
 | change | タスク | やること | 種類 | 費用 |
 | --- | --- | --- | --- | --- |
 | add-llm-summaries | 7.1、7.2 | このリポジトリで生成し、根拠のリンクと二回目の差分を確かめる | コマンドと目視 | サブスクリプションの枠 |
-| add-llm-summaries | 7.3 | 千ファイル規模のリポジトリで回数、時間、費用を測る | コマンド | 大きい（API キーを推奨） |
+| add-llm-summaries | 7.3 | 千ファイル規模のリポジトリで回数、時間、費用を測る | コマンド（数日に分ける） | サブスクリプションの枠 |
 | add-llm-summaries | 7.4 | モデルの組み合わせを変えて出力を読み比べる | コマンドと目視 | 中くらい |
 | add-llm-summaries | 7.6 | 利用上限で止まった生成を、リセット後に続きから再開できるかを確かめる（止まることは 7.5 で確かめた） | コマンド | サブスクリプションの枠 |
 | add-architecture-design | 1.4 | 百パッケージを超えるリポジトリで SSA と VTA を測る | コマンド | なし |
@@ -87,22 +87,64 @@ grep -E "LLM calls" "$WORK/self-2.log"
 
 ### 7.3　千ファイル規模のリポジトリでの計測
 
-API キーで動かすことを勧める。
-ログインで動かすと、サブスクリプションの上限に当たって途中で止まる可能性が高い。
-対象は、Go のファイルが千前後の公開リポジトリから選ぶ。
-ファイル数は、クローンしてから `git ls-files '*.go' | wc -l` で数える。
+対象は GitHub CLI（`$WORK/large`）にする。
+Go のファイルが 1,100（テストと testdata を除くと 653、約 14 万行）、パッケージが 321 で、依存のダウンロードも済んでいる。
+
+追加の費用をかけないため、API キーではなくサブスクリプションのログインで、利用上限ごとに分けて流す（2026-11-12 に決めた）。
+このリポジトリ自身の実績（58 回の呼び出しで API 換算 約 4.5 ドル）から、GitHub CLI は呼び出しが数百回になる見込みで、一回では終わらない。
+使用率が `--usage-limit`（既定 50%）に達すると、新しい呼び出しを始めずに終了コード 3 で止まり、終わった要約はキャッシュに残る。
+上限がリセットされてから同じコマンドを流すと、続きから再開する（7.5、7.6 で確かめた）。
+使用率は 5 時間ごとと週ごとの大きいほうで判定するので、週ごとの上限も 50% を超えては使わない。
+
+一回目の前に、出力の言語を決めておく。
+初回に `$WORK/large/.repowiki/config.yaml` が `language: en` で作られ、あとで変えると要約がすべて作り直しになる。
+計測が目的なので `en` のままでよい。
+
+毎回、同じコマンドを流し、ログは回ごとに別のファイルに残す。
 
 ```bash
-git clone --depth 1 <リポジトリの URL> "$WORK/big"
-(cd "$WORK/big" && go mod download && git ls-files '*.go' | wc -l)
-time go run ./cmd/repowiki generate "$WORK/big" --out "$WORK/big-wiki" 2>&1 | tee "$WORK/big.log"
-grep -E "LLM calls|total cost" "$WORK/big.log"
+unset ANTHROPIC_API_KEY
+time go run ./cmd/repowiki generate "$WORK/large" --out "$WORK/big-wiki" 2>&1 | tee "$WORK/big-$(date +%m%d-%H%M).log"
 ```
 
-ログの冒頭に呼び出しの数と入力のトークン数の見積もりが、最後に実際の呼び出し回数と費用の合計が出る。
-費用の内訳（呼び出しごとの固定分と、入力の量に比例する分）はログに出ないので、Anthropic Console の利用状況で確かめる。
-`--concurrency` を 4（既定）と 8 で一度ずつ動かし、所要時間を比べると既定値を見直せる。
-二回目はキャッシュが効いてしまうので、`$WORK/big/.repowiki/cache` を消してから動かす。
+止まったときは、ログの最後の行にリセットの時刻（UTC）と残りの呼び出しの数が出る。
+その時刻を過ぎてから、同じコマンドをもう一度流す。
+ふだんの Claude の利用に枠を残したいときは、`--usage-limit 40` のように閾値を下げる。
+
+5 時間ごとの上限は一日に何度もリセットされるので、止まったらリセットの時刻まで待って流し直すループにすると、一日に数回進められる（2026-11-14 からこの方法で流している）。
+`go run` はプログラムの終了コードを 1 に変えてしまうので、先にバイナリを作って終了コード 3（利用上限で止まった）を見分ける。
+各回のログの最後に、所要時間（`elapsed`）と終了コードを書き足す。
+
+```bash
+go build -o "$WORK/repowiki.exe" ./cmd/repowiki
+while :; do
+  log="$WORK/big-$(date +%m%d-%H%M).log"
+  start=$SECONDS
+  "$WORK/repowiki.exe" generate "$WORK/large" --out "$WORK/big-wiki" --usage-limit 50 2>&1 | tee "$log"
+  code=${PIPESTATUS[0]}
+  echo "elapsed $((SECONDS - start))s exit=$code" | tee -a "$log"
+  [ "$code" -eq 3 ] || break
+  reset=$(grep -oE 'resets at [0-9T:Z-]+' "$log" | tail -1 | cut -d' ' -f3)
+  [ -n "$reset" ] || break
+  wait=$(( $(date -d "$reset" +%s) - $(date +%s) + 300 ))
+  echo "waiting until $reset (+5 min)"
+  sleep $(( wait > 0 ? wait : 300 ))
+done
+```
+
+PC のシャットダウンやターミナルを閉じるとループも止まるが、終わった要約はキャッシュに残るので、次に起動したときに同じループを流せば続きから進む。
+止まった瞬間に動いていた呼び出し（最大 4 本）だけは、枠を使ったまま次の回に呼び直される。
+
+最後の回が `wrote N pages` で終われば完了である。
+各回のログから、次の値を集めて design.md に書く。
+
+- 一回目の冒頭の「キャッシュにない呼び出しの数」と「入力のトークン数」（初回の全体の量）
+- 各回の `made N LLM calls; total cost $X` の合計（呼び出しの回数と、API 換算の費用）
+- 各回の `time` の `real` の合計（所要時間。待っていた時間は含めない）
+- 止まった回の数と、それぞれの使用率
+
+費用の内訳（呼び出しごとの固定分と、入力の量に比例する分）は、ログの値と呼び出しの数から見積もる。
+`--concurrency` は既定の 4 で一度流すだけにし、所要時間とログから既定値を判断する（8 で流し直すと、全体をもう一度呼ぶことになる）。
 
 ### 7.4　モデルの組み合わせ
 
