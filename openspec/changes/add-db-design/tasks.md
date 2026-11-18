@@ -2,26 +2,67 @@
 
 ## 1. DDL の解析
 
-- [ ] 1.1 `internal/graph` にテーブル、列、インデックスのノードと、外部キーの辺、テーブルと型の対応の辺を足し、列の定義の順が保たれる直列化のテストを書く
-- [ ] 1.2 `DDLParser` のインターフェースと、自前のパーサ（`CREATE TABLE`、`ALTER TABLE`、`CREATE INDEX`、`COMMENT ON`）を実装し、文ごとのテーブル駆動テストを書く
-- [ ] 1.3 解釈できない文を飛ばして数と位置を記録する処理を実装し、`DO` ブロックのテストを書く
+- [ ] 1.1 `internal/graph/graph.go` と `internal/graph/data.go` を更新し、ノードの種類 `table`、`column`、`index` と属性、辺の種類 `foreign-key`、`maps-to` を足す。完了の判定：`go build ./...` が通る
+- [ ] 1.2 `internal/graph/id.go` を更新し、スキーマの出どころを含むテーブルと列の ID を作る関数を足す。完了の判定：`go build ./...` が通る
+- [ ] 1.3 `internal/graph/graph_test.go` に直列化のテストを足す。完了の判定：`go test ./internal/graph/...` が通る
+  - 列の定義の順が直列化の後も保たれる
+  - 出どころの違う同名のテーブルの ID が衝突しない
+- [ ] 1.4 `internal/analyze/sql/parser.go` を新設し、`DDLParser` のインターフェースと文の型を定義する。完了の判定：`go build ./...` が通る
+- [ ] 1.5 `internal/analyze/sql/pgparse.go` を新設し、`CREATE TABLE`、`ALTER TABLE`、`CREATE INDEX`、`COMMENT ON` を読む。解釈できない文は数と位置を記録して飛ばす。完了の判定：1.6 のテストが通る
+- [ ] 1.6 `internal/analyze/sql/pgparse_test.go` を新設し、文ごとのテーブル駆動テストを書く。完了の判定：`go test ./internal/analyze/sql/...` が通る
+  - 列、型、NULL の可否、既定値、主キー、一意制約、外部キーが読める
+  - `ALTER TABLE ... ADD COLUMN` と `DROP COLUMN` が読める
+  - `COMMENT ON COLUMN` が列のコメントになる
+  - `DO` ブロックは飛ばされ、数と位置が記録される
 
 ## 2. テーブルの組み立て
 
-- [ ] 2.1 golang-migrate と goose のマイグレーションの見つけ方と適用の順序を実装し、後で列を足す Scenario と goose の区切りの Scenario をテストにする
-- [ ] 2.2 スキーマ定義と ORM のモデル（`gorm`、`db` のタグ）からの組み立てを実装し、テストで確かめる
-- [ ] 2.3 スキーマの出どころを含むテーブルと列の ID を実装し、サービスごとのマイグレーションのテストを書く
-- [ ] 2.4 列名からの外部キーの推定と、ORM のモデル、sqlc の生成型との対応を実装し、テストで確かめる
+- [ ] 2.1 `internal/analyze/sql/migrate.go` を新設し、golang-migrate と goose のマイグレーションの見つけ方と適用の順序を実装する。完了の判定：2.2 のテストが通る
+- [ ] 2.2 `internal/analyze/sql/migrate_test.go` を新設し、`internal/analyze/sql/testdata/migrate/` と `testdata/goose/` でテストする。完了の判定：`go test ./internal/analyze/sql/...` が通る
+  - 後のマイグレーションで足した列が、テーブルの最後の列として入る
+  - goose の `-- +goose Up` と `-- +goose Down` の区切りで、up 側だけが適用される
+- [ ] 2.3 `internal/analyze/sql/schema.go` を新設し、テーブル、列、インデックスのノードと外部キーの辺を構造グラフに入れる。完了の判定：2.4 のテストが通る
+- [ ] 2.4 `internal/analyze/sql/schema_test.go` を新設する。完了の判定：`go test ./internal/analyze/sql/...` が通る
+  - `schema.sql` だけがあるリポジトリで、テーブルが組み立てられる
+  - サービスごとのマイグレーションで、出どころの違うテーブルが別のノードになる
+- [ ] 2.5 `internal/analyze/sql/orm.go` を新設し、ORM のモデル（`gorm` と `db` のタグ、`TableName` メソッド）と sqlc の生成型から `maps-to` の辺を張り、列名から外部キーを推定する。完了の判定：2.6 のテストが通る
+- [ ] 2.6 `internal/analyze/sql/orm_test.go` を新設する。完了の判定：`go test ./internal/analyze/sql/...` が通る
+  - SQL がなく ORM のモデルだけがあるとき、struct タグからテーブルが組み立てられる
+  - sqlc の生成型とテーブルが結ばれる
+  - 制約のない `orders.customer_id` から、推定の外部キーが属性付きで入る
+- [ ] 2.7 `cmd/repowiki/check.go` の `analyzeRepo` を更新し、sql の解析を呼ぶ。完了の判定：`go test ./cmd/repowiki/...` が通る
 
 ## 3. DB 設計のページ
 
-- [ ] 3.1 テーブル定義書と ER 図を事実から書き出し、`--no-llm` のゴールデンファイルのテストを書く
-- [ ] 3.2 用途の説明（DDL のコメントを優先し、なければ LLM）を表の説明の列に入れ、テストで確かめる
-- [ ] 3.3 ER 図の上限、推定の外部キーの点線、データベースごとの分割を実装し、40 のテーブルの Scenario をテストにする
-- [ ] 3.4 テーブルが 15 を超えたときのページの分割、出どころごとのディレクトリ、`pages.yaml` への記録を実装し、テーブルが減っても戻らないテストを書く
+- [ ] 3.1 `internal/config/config.go` を更新し、`infer_foreign_keys`（既定 `false`）を読む。完了の判定：`internal/config/config_test.go` に足したテストが通る
+- [ ] 3.2 `internal/designdoc/database.go` を新設し、テーブル定義書と ER 図を事実から書き出す。完了の判定：3.5 のテストが通る
+- [ ] 3.3 `internal/summarize/database.go` を新設し、DDL のコメントがないテーブルの用途の説明を書かせる。キャッシュキーは design.md のとおりにする。完了の判定：3.6 のテストが通る
+- [ ] 3.4 `internal/render/summaries.go` を更新し、`pages.yaml` の `split_databases` を読み書きする。完了の判定：`go test ./internal/render/...` が通る
+- [ ] 3.5 `internal/designdoc/database_test.go` を新設し、golden を `internal/designdoc/testdata/database.md` に置く。完了の判定：`go test ./internal/designdoc/...` が通る
+  - `--no-llm` では、用途の列が DDL のコメントだけで埋まる
+  - 推定の外部キーは既定では描かれず、`infer_foreign_keys: true` で点線になる
+  - 40 のテーブルで上限が 30 のとき、参照の多い 30 が図に載り、残りの 10 が図の下に一覧で載る
+  - 20 のテーブルで、`database.md` が ER 図と目次になり、テーブルごとのページが出る
+  - 前回分けたデータベースのテーブルが 12 に減っても、分けたまま出る
+  - データベースが二つあると、`design/database/<出どころ>/` に分かれる
+  - 飛ばした文があると、その数がページに出る
+- [ ] 3.6 `internal/summarize/summarize_test.go` に、偽の LLM の実装で用途の説明を確かめるテストを足す。完了の判定：`go test ./internal/summarize/...` が通る
+  - コメントのある列は LLM に渡されない
+  - 列を一つ足すと、そのデータベースの説明だけが作り直される
+- [ ] 3.7 `cmd/repowiki/llm.go` と `cmd/repowiki/main.go` を更新し、用途の説明の呼び出しと、`--frozen` で `split_databases` を書き換えない扱いを足す。完了の判定：`go test ./cmd/repowiki/...` が通る
+- [ ] 3.8 `internal/render/site.go` を更新し、DB 設計のページを足す。完了の判定：`go build ./...` が通る
+- [ ] 3.9 `go test ./internal/designdoc/... ./internal/render/... -update` で golden を再生成する。完了の判定：`git diff internal/designdoc/testdata internal/render/testdata` の差分が `database*.md` の追加だけである
+- [ ] 3.10 `README.md` の構成の一覧に `internal/analyze/sql` を、設定の例に `infer_foreign_keys` を、使い方に `design/database.md` を足す。完了の判定：目視
 
 ## 4. 評価と結合の確認
 
-- [ ] 4.1 公開リポジトリ 5〜10 個で、PostgreSQL に適用した正解と自前のパーサの結果を比べる評価のスクリプトを `scripts/eval/ddl` に作り、形を誤ったテーブルの割合を記録する
-- [ ] 4.2 割合が 5% を超えた場合は、誤りの原因の構文を調べ、飛ばす規則を足すか WebAssembly 版に差し替えるかを決めて design.md に記録する
-- [ ] 4.3 公開リポジトリの出力を読み、ページを分けるテーブル数 15 が妥当かを確かめて記録する
+- [ ] 4.1 `scripts/eval/ddl/` に、PostgreSQL に適用した正解と自前のパーサの結果を比べる評価のスクリプトを作る。完了の判定：手元の PostgreSQL で一つのリポジトリについて形を誤ったテーブルの数が出る
+- [ ] 4.2 4.1 のスクリプトを公開リポジトリ 5〜10 個で動かす。完了の判定：形を誤ったテーブルの割合と誤りの原因の構文が design.md にある
+- [ ] 4.3 4.2 の割合が 5% を超えた場合、飛ばす規則を足すか WebAssembly 版に差し替えるかを決める。完了の判定：決めた理由が design.md にある（5% 以下なら、その旨を書く）
+- [ ] 4.4 公開リポジトリの出力を読み、ページを分けるテーブル数 15 が妥当かを確かめる。完了の判定：目視の結果と、変える場合の新しい値が design.md にある
+
+## 5. テストの確認
+
+- [ ] 5.1 `go vet ./...` を実行する。完了の判定：何も報告されない
+- [ ] 5.2 `go test ./...` を実行する。完了の判定：すべてのパッケージが `ok` になる
+- [ ] 5.3 `go run ./cmd/repowiki generate . --out <一時ディレクトリ> --no-llm` で自分自身を生成する。完了の判定：終了コード 0 で、テーブルのない自分自身では `design/database.md` が作られない

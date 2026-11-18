@@ -29,7 +29,7 @@ ER 図とテーブル定義書を事実から書き、LLM にはテーブルと�
 ### Requirement: ER 図
 
 ER 図は Mermaid の `erDiagram` で、外部キー制約の辺から関係を描かなければならない（SHALL）。
-推定の外部キーは、既定では描いてはならず（MUST NOT）、`.repowiki/config.yaml` で有効にしたときだけ点線で描かなければならない（SHALL）。
+推定の外部キーは、既定では描いてはならず（MUST NOT）、`.repowiki/config.yaml` の `infer_foreign_keys: true` で有効にしたときだけ点線で描かなければならない（SHALL）。
 
 #### Scenario: 推定の外部キーを有効にする
 
@@ -50,7 +50,7 @@ ER 図のテーブルの数が上限を超えたら、参照の多い順に上�
 
 テーブルが 15 を超えるデータベースは、`database.md` を ER 図と目次のページにし、テーブル定義書を `design/database/<スキーマ>.<テーブル名>.md` に分けなければならない（SHALL）。
 データベースが複数あれば、スキーマの出どころごとに `design/database/<出どころの slug>/` を切り、その下に同じ形で置かなければならない（SHALL）。
-分けたことは `.repowiki/pages.yaml` に記録し、テーブルが 15 以下に減っても分けたまま出さなければならない（SHALL）。
+分けたことは `.repowiki/pages.yaml` の `split_databases` に記録し、テーブルが 15 以下に減っても分けたまま出さなければならない（SHALL）。
 
 #### Scenario: テーブルが 20 ある
 

@@ -37,7 +37,7 @@
 ### Requirement: 呼び出しの深さの上限
 
 入口からの呼び出しの深さが上限を超える部分は描かず、上限の位置の関数に「以下省略」と添えて止めなければならない（SHALL）。
-上限の初期値は 5 とし、`.repowiki/config.yaml` で変えられなければならない（SHALL）。
+上限の初期値は 5 とし、`.repowiki/config.yaml` の `sequence_max_depth` で変えられなければならない（SHALL）。
 
 #### Scenario: 深い呼び出し
 

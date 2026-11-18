@@ -110,7 +110,7 @@ repowiki は `Example` 関数を実行してはならない（MUST NOT）。
 
 ### Requirement: リファレンスの分け方の記録
 
-リファレンスをモジュールごとに分けたことは `.repowiki/pages.yaml` に記録し、条件を満たさなくなっても分けたまま出さなければならない（SHALL）。
+リファレンスをモジュールごとに分けたことは `.repowiki/pages.yaml` の `split_reference` に記録し、条件を満たさなくなっても分けたまま出さなければならない（SHALL）。
 リファレンスを一つからモジュールごとに分けた実行では、URL が変わったページの一覧をログに出さなければならない（SHALL）。
 
 #### Scenario: 初めて分ける
