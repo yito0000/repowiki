@@ -77,7 +77,7 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		return nil, exitError
 	}
 	plan := runner.Plan()
-	logf("%d of %d LLM calls are not in the cache (about %d input tokens)", plan.Misses, plan.Total, plan.Tokens)
+	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls", plan.Misses, plan.Total, plan.Tokens)
 	if plan.Invalidated > 0 {
 		logf("%d of them were cached before but cannot be reused because the repowiki version, prompt template, models, build configuration, Go version, language, or instructions changed", plan.Invalidated)
 	}
@@ -85,16 +85,7 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	logf("made %d LLM calls; total cost $%.4f", result.Calls, result.Cost)
 
 	if result.Stopped {
-		reason, rl, ok := mon.Status()
-		msg := "stopped: " + reason
-		if ok {
-			msg += fmt.Sprintf("; usage %.0f%% (limit %d%%)", rl.Utilization*100, f.usageLimit)
-			if !rl.ResetsAt.IsZero() {
-				msg += "; resets at " + rl.ResetsAt.Format(time.RFC3339)
-			}
-		}
-		msg += fmt.Sprintf("; %d calls are left. Finished summaries are cached; run generate again later to continue. The pages were not written.", result.Remaining)
-		warn(msg)
+		warn(usageStopMessage(mon, f.usageLimit, "", result.Remaining))
 		return nil, exitUsageLimit
 	}
 	code := exitOK
@@ -129,7 +120,15 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		code = exitError
 	}
 	if mon.Stopped() {
-		warn("stopped: usage limit reached while describing the components; the pages were not written")
+		// 残りは、束ねられていないパッケージがあれば束ねの一回と、説明が書けていなければ説明の一回
+		left := 0
+		if !f.frozen && len(comps.Unassigned(pkgIDs)) > 0 {
+			left++
+		}
+		if descriptions == nil {
+			left++
+		}
+		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components", left))
 		return nil, exitUsageLimit
 	}
 
@@ -144,4 +143,21 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		summaries:    &render.Summaries{Files: result.Files, Packages: result.Packages, Modules: result.Modules, Missing: result.Missing},
 		descriptions: descriptions,
 	}, code
+}
+
+// usageStopMessage は、利用上限で止まったときのログを組み立てる。止まった理由、使用率、リセットの時刻、残りの呼び出しの数を出す。
+// stage が空でなければ、どの段階で止まったかを添える。
+func usageStopMessage(mon *llm.UsageMonitor, limit int, stage string, left int) string {
+	reason, rl, ok := mon.Status()
+	msg := "stopped: " + reason
+	if stage != "" {
+		msg += " while " + stage
+	}
+	if ok {
+		msg += fmt.Sprintf("; usage %.0f%% (limit %d%%)", rl.Utilization*100, limit)
+		if !rl.ResetsAt.IsZero() {
+			msg += "; resets at " + rl.ResetsAt.Format(time.RFC3339)
+		}
+	}
+	return msg + fmt.Sprintf("; %d calls are left. Finished summaries are cached; run generate again later to continue. The pages were not written.", left)
 }

@@ -148,6 +148,30 @@ func TestRun_LLMUsageLimit(t *testing.T) {
 	}
 }
 
+// TestRun_LLMUsageLimitAtComponents は、コンポーネントの説明の段階で利用上限に当たったときも、
+// 使用率、リセットの時刻、残りの呼び出しの数がログに出て、終了コード 3 で終わることを確かめる。
+func TestRun_LLMUsageLimitAtComponents(t *testing.T) {
+	repo, out := fixtureRepo(t)
+	fakeLLM(t, func(mon *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		if strings.Contains(r.Prompt, "Describe the role of each component") {
+			mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true, ResetsAt: mustTime(t)})
+		}
+		return llm.Response{}, nil
+	})
+	code, stdout, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
+	if code != 3 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{"while grouping and describing the components", "usage 60%", "resets at 2027-01-15", "calls are left", "The pages were not written"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %q: %s", want, stderr)
+		}
+	}
+	if !strings.Contains(stdout+stderr, "grouping and describing the components take up to 2 more calls") {
+		t.Errorf("the first log must mention the component calls:\n%s%s", stdout, stderr)
+	}
+}
+
 func TestRun_UserSettingsWarning(t *testing.T) {
 	fakeLLM(t, nil)
 	repo, out := fixtureRepo(t)
