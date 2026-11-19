@@ -40,3 +40,15 @@ func TestNestedFlowchart(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+func TestSequenceDiagram(t *testing.T) {
+	got := SequenceDiagram(
+		[]Participant{{ID: "a", Label: "POST /orders"}, {ID: "b", Label: "Service.Create"}, {ID: "c", Label: "memStore.Save"}},
+		[]Message{{From: "a", To: "b", Label: "Create"}, {From: "b", To: "c", Label: "Save", Dotted: true}, {From: "c", Note: "以下省略"}, {From: "x", To: "a"}},
+	)
+	want := "sequenceDiagram\n  participant p0 as POST /orders\n  participant p1 as Service.Create\n  participant p2 as memStore.Save\n" +
+		"  p0->>p1: Create\n  p1-->>p2: Save\n  Note over p2: 以下省略\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

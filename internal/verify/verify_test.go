@@ -7,6 +7,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -133,7 +134,14 @@ func TestCheck_DeletedFunction(t *testing.T) {
 	os.Remove(filepath.Join(f.repo, "core", "core_test.go"))
 	os.Remove(filepath.Join(f.repo, "core", "core_ext_test.go"))
 	k := kinds(f.check(t))
-	if len(k[MissingEvidence]) == 0 || !strings.Contains(k[MissingEvidence][0].Excerpt+strings.Join(k[MissingEvidence][0].IDs, " "), "Runner.Run") {
+	// テストを消したので、テスト設計の記述も根拠が消えたものとして報告される。そのうちの一つが Runner.Run を根拠にする記述であればよい
+	found := false
+	for _, r := range k[MissingEvidence] {
+		if strings.Contains(r.Excerpt+strings.Join(r.IDs, " "), "Runner.Run") {
+			found = true
+		}
+	}
+	if !found {
 		t.Errorf("missing = %+v", k[MissingEvidence])
 	}
 }
@@ -253,4 +261,46 @@ func TestReport_Golden(t *testing.T) {
 			t.Errorf("%s differs from golden (run go test -update):\n%s", name, got)
 		}
 	}
+}
+
+func TestCheck_NotOnAnyPage(t *testing.T) {
+	g := graph.New()
+	g.AddNode(graph.Node{ID: "cli:repowiki generate", Kind: graph.KindCommand})
+	g.AddNode(graph.Node{ID: "cli:repowiki generate --out", Kind: graph.KindFlag})
+	g.AddNode(graph.Node{ID: "cli:repowiki generate --verbose", Kind: graph.KindFlag})
+	g.AddNode(graph.Node{ID: "example.com/mod/export", Kind: graph.KindPackage, Data: &graph.PackageData{ImportPath: "example.com/mod/export", Name: "export"}})
+	g.AddNode(graph.Node{ID: "export/a.go", Kind: graph.KindFile, Data: &graph.FileData{Path: "export/a.go"}})
+	g.AddNode(graph.Node{ID: "example.com/mod/export#DebugDump", Kind: graph.KindFunction, Location: graph.Location{File: "export/a.go"},
+		Data: &graph.DeclData{Package: "example.com/mod/export", Exported: true}})
+	ev := &render.Evidence{Blocks: []render.EvidenceBlock{{Page: "reference/generate.md", Hash: "h",
+		Evidence: []render.Ref{{ID: "cli:repowiki generate"}, {ID: "cli:repowiki generate --out"}}}}}
+	res, err := Check(Input{Evidence: ev, Graph: g, HasTags: true, Excluded: []string{"example.com/mod/export#DebugDump"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range res.Reports {
+		if r.Kind == NotOnAnyPage {
+			got = append(got, r.Excerpt)
+		}
+	}
+	t.Run("フラグを足して generate し直さずに check するとそのフラグが報告される", func(t *testing.T) {
+		if !slices.Contains(got, "cli:repowiki generate --verbose") || !res.Failed() {
+			t.Errorf("reports = %v", got)
+		}
+	})
+	t.Run("excluded にある DebugDump は報告されない", func(t *testing.T) {
+		if slices.Contains(got, "example.com/mod/export#DebugDump") || len(got) != 1 {
+			t.Errorf("reports = %v", got)
+		}
+	})
+	t.Run("reference のページがない出力では検査しない", func(t *testing.T) {
+		ev2 := &render.Evidence{Blocks: []render.EvidenceBlock{{Page: "modules/x/index.md", Hash: "h"}}}
+		res, _ := Check(Input{Evidence: ev2, Graph: g, HasTags: true})
+		for _, r := range res.Reports {
+			if r.Kind == NotOnAnyPage {
+				t.Errorf("reports = %+v", res.Reports)
+			}
+		}
+	})
 }

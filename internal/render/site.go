@@ -14,8 +14,10 @@ import (
 	"github.com/yito0000/repowiki/internal/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/registry"
 	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/testdesign"
 	"github.com/yito0000/repowiki/internal/vcs"
 )
 
@@ -52,6 +54,29 @@ type Site struct {
 	InfraDescriptions map[string][]llm.Block
 	// MaxNodes は図のノードの数の上限。0 なら既定値。
 	MaxNodes int
+	// Features はパッケージの ID を展開した機能の一覧。nil なら（--no-llm）機能別リファレンスを作らない。
+	Features *registry.Registry
+	// FeatureDescriptions は機能の slug ごとの LLM のブロック。
+	FeatureDescriptions map[string][]llm.Block
+	// UnsortedFeatures は --frozen で機能の一覧に足さなかった対象のノード ID。
+	UnsortedFeatures []string
+	// ReferenceSplit は機能別リファレンスの分け方。
+	ReferenceSplit reference.Split
+	// Domain はドメインの型の一覧。nil なら（--no-llm）ドメインモデルのページを作らない。DomainDescriptions は型のノード ID ごとの説明。
+	Domain             *registry.Registry
+	DomainDescriptions map[string][]llm.Block
+	// SequenceDepth はユースケースのシーケンス図の深さの上限。CHA は呼び出しグラフを CHA で作ったこと。
+	SequenceDepth int
+	CHA           bool
+	// UseCaseDescriptions はユースケースの ID ごとの流れの説明。Rules は規則に選ばれた関数の ID ごとの説明。nil なら（--no-llm）説明を載せない。
+	UseCaseDescriptions map[string][]llm.Block
+	Rules               map[string][]llm.Block
+	// TestJudgments はテスト関数のノード ID ごとのケースと分岐の判断。nil なら（--no-llm）載せない。
+	TestJudgments map[string][]llm.Block
+	// Coverage は --with-coverage で測ったパッケージの ID ごとのカバレッジ。nil なら載せない。
+	Coverage map[string]testdesign.Coverage
+	// APIDescriptions は、API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。nil なら入出力の列を空にする。
+	APIDescriptions map[string][]llm.Block
 }
 
 // page は組み立て中のページ。
@@ -131,7 +156,25 @@ func (s *Site) Build() (map[string][]byte, error) {
 		InferForeignKeys: s.InferForeignKeys, Descriptions: s.TableDescriptions,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	})
+	tablePages := map[string]string{}
 	for _, dp := range dbPages {
+		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
+		for _, b := range dp.Blocks {
+			for _, id := range b.Evidence {
+				if n, ok := s.Graph.Node(id); ok && n.Kind == graph.KindTable {
+					// テーブルごとのページがあればそちらを、なければ最初に載ったページを使う
+					if td, _ := graph.Data[*graph.TableData](n); tablePages[id] == "" || (td != nil && strings.HasSuffix(dp.Path, "/"+td.QualifiedName()+".md")) {
+						tablePages[id] = dp.Path
+					}
+				}
+			}
+		}
+	}
+	if dp := designdoc.Domain(designdoc.DomainInput{
+		Graph: s.Graph, Links: l, Domain: s.Domain, Descriptions: s.DomainDescriptions, MaxNodes: s.MaxNodes,
+		LLMBlock:  func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+		TablePage: func(id string) string { return tablePages[id] },
+	}); dp != nil {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}
 	if ip := designdoc.Infrastructure(designdoc.InfrastructureInput{
@@ -139,6 +182,35 @@ func (s *Site) Build() (map[string][]byte, error) {
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); ip != nil {
 		pages = append(pages, &page{path: ip.Path, blocks: ip.Blocks})
+	}
+	for _, rp := range reference.Pages(reference.Input{
+		Graph: s.Graph, RepoRoot: s.RepoRoot, Links: l, Features: s.Features, Descriptions: s.FeatureDescriptions,
+		Unsorted: s.UnsortedFeatures, Split: s.ReferenceSplit,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+		PackagePage: func(n graph.Node) string {
+			pd, _ := graph.Data[*graph.PackageData](n)
+			return PackagePagePath(pd.Module, pd.ImportPath)
+		},
+	}) {
+		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})
+	}
+	if up := designdoc.UseCasesPage(designdoc.UseCasesInput{
+		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: s.UseCaseDescriptions,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); up != nil {
+		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})
+	}
+	if bp := designdoc.BusinessLogic(designdoc.BusinessLogicInput{
+		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, DomainTypes: designdoc.DomainTypes(s.Graph, s.Domain), Rules: s.Rules,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); bp != nil {
+		pages = append(pages, &page{path: bp.Path, blocks: bp.Blocks})
+	}
+	if ap := designdoc.API(designdoc.APIInput{Graph: s.Graph, Links: l, Descriptions: s.APIDescriptions}); ap != nil {
+		pages = append(pages, &page{path: ap.Path, blocks: ap.Blocks})
+	}
+	if tb := testdesign.Page(testdesign.PageInput{Graph: s.Graph, Links: l, Coverage: s.Coverage}); tb != nil {
+		pages = append(pages, &page{path: testdesign.PagePath, blocks: tb})
 	}
 	if rp := designdoc.Release(s.Graph, l); rp != nil {
 		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})

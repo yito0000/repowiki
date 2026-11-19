@@ -340,3 +340,21 @@ func TestBuild_LLMGolden(t *testing.T) {
 		t.Error("sections must follow the defined order")
 	}
 }
+
+func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
+	repo, _ := filepath.Abs(filepath.Join("..", "analyze", "golang", "testdata", "expose_custom"))
+	out := filepath.Join(t.TempDir(), "wiki")
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Site{Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH}
+	files, err := s.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(files[PackagePagePath("example.com/exposecustom", "example.com/exposecustom")])
+	if !strings.Contains(page, "## 注意点") || !strings.Contains(page, "`net/http/pprof` を import しているため、`/debug/pprof/`") {
+		t.Errorf("page:\n%s", page)
+	}
+}

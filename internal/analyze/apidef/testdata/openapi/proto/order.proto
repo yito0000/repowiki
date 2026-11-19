@@ -1,0 +1,11 @@
+syntax = "proto3";
+package order.v1;
+
+service OrderService {
+  // Get は注文を返す。
+  rpc Get(GetRequest) returns (Order);
+  rpc Watch(GetRequest) returns (stream Order);
+}
+
+message GetRequest { string id = 1; }
+message Order { string id = 1; }

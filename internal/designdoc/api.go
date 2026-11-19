@@ -1,0 +1,217 @@
+package designdoc
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/render/block"
+)
+
+// APIPath は設計書「API 仕様」のページのパス。
+const APIPath = "design/api.md"
+
+// APIInput は API 仕様のページの入力。
+type APIInput struct {
+	Graph *graph.Graph
+	Links Links
+	// Descriptions は、API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。nil なら（--no-llm）入出力の列を空にする。
+	Descriptions map[string][]llm.Block
+}
+
+var rfcRe = regexp.MustCompile(`\bRFC ?(\d{3,5})\b`)
+
+// API は HTTP のエンドポイントと gRPC のサービスの一覧を組み立てる。どちらもなければ nil を返す。
+// 公開されないと判定した import による登録は載せず、パッケージのページの注意点に任せる。
+func API(in APIInput) *Page {
+	g := in.Graph
+	var endpoints []graph.Node
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		d, ok := graph.Data[*graph.EndpointData](n)
+		if !ok || (d.ViaImport && d.Exposure == graph.NotExposed) {
+			continue
+		}
+		endpoints = append(endpoints, n)
+	}
+	services := g.NodesOfKind(graph.KindService)
+	if len(endpoints) == 0 && len(services) == 0 {
+		return nil
+	}
+	p := &Page{Path: APIPath}
+	p.heading(1, "API 仕様")
+	var all []string
+	for _, ns := range [][]graph.Node{endpoints, services} {
+		for _, n := range ns {
+			all = append(all, n.ID)
+		}
+	}
+	p.para("コードから検出したエンドポイントと gRPC のサービスの一覧。入出力は、リポジトリ内の API 定義（OpenAPI 定義と .proto）と結ばれたものは定義から、結ばれていないものはハンドラのコードを読んだ LLM の判断として書く。", all...)
+
+	if len(endpoints) > 0 {
+		sort.SliceStable(endpoints, func(i, j int) bool {
+			a, _ := graph.Data[*graph.EndpointData](endpoints[i])
+			b, _ := graph.Data[*graph.EndpointData](endpoints[j])
+			if a.Path != b.Path {
+				return a.Path < b.Path
+			}
+			return a.Method < b.Method
+		})
+		p.heading(2, "HTTP")
+		header := []string{"メソッド", "パス", "登録", "ハンドラ", "入出力", "備考"}
+		p.header(header...)
+		for _, n := range endpoints {
+			p.endpointRow(in, n)
+		}
+	}
+
+	if len(services) > 0 {
+		p.heading(2, "gRPC")
+		p.header("サービス", "メソッド", "リクエスト", "レスポンス", "定義")
+		for _, s := range services {
+			sd, _ := graph.Data[*graph.ServiceData](s)
+			methods := g.Incoming(s.ID, graph.EdgeSpecifies)
+			if len(methods) == 0 {
+				reg := ""
+				if rn, ok := g.Node(sd.Register); ok {
+					reg = "登録 " + mdLink(code(rn.Name), in.Links.Source(p.Path, rn.Location.File, rn.Location.StartLine)) + "。"
+				}
+				p.row([]string{code(sd.Name), "", "", "", reg + "リポジトリに .proto の定義が見つからない"}, s.ID, sd.Register)
+				continue
+			}
+			for _, e := range methods {
+				m, _ := g.Node(e.From)
+				md, _ := graph.Data[*graph.RPCMethodData](m)
+				if md == nil {
+					continue
+				}
+				p.row([]string{code(sd.Name), code(md.Method), streamed(md.Request, md.StreamsRequest), streamed(md.Response, md.StreamsResponse),
+					mdLink(md.File, in.Links.Source(p.Path, md.File, m.Location.StartLine))}, s.ID, m.ID)
+			}
+		}
+	}
+
+	// 定義にだけあるもの：コードの入口と結ばれていない OpenAPI のオペレーションと .proto のメソッド
+	var orphans []graph.Node
+	for _, k := range []graph.NodeKind{graph.KindAPIOperation, graph.KindRPCMethod} {
+		for _, n := range g.NodesOfKind(k) {
+			if len(g.Outgoing(n.ID, graph.EdgeSpecifies)) == 0 {
+				orphans = append(orphans, n)
+			}
+		}
+	}
+	if len(orphans) > 0 {
+		p.heading(2, "API 定義にだけあるもの")
+		for _, n := range orphans {
+			p.item(code(n.Name)+"（"+mdLink(n.Location.File, in.Links.Source(p.Path, n.Location.File, n.Location.StartLine))+"）はコードの入口と結び付かなかった。", n.ID)
+		}
+	}
+	return p
+}
+
+func streamed(name string, stream bool) string {
+	if stream {
+		return "stream " + code(name)
+	}
+	return code(name)
+}
+
+func (p *Page) endpointRow(in APIInput, n graph.Node) {
+	g := in.Graph
+	d, _ := graph.Data[*graph.EndpointData](n)
+	ev := []string{n.ID}
+	reg := ""
+	if d.ViaImport {
+		reg = "import による登録（" + code(d.Source) + "）"
+	} else if rn, ok := g.Node(d.Registrar); ok {
+		reg = mdLink(code(rn.Name), in.Links.Source(p.Path, rn.Location.File, rn.Location.StartLine))
+		ev = append(ev, rn.ID)
+	}
+
+	var handlers []string
+	external := false
+	for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
+		h, ok := g.Node(e.To)
+		if !ok {
+			// 構造グラフにない外部の宣言は名前だけを書く
+			external = true
+			handlers = append(handlers, "外部の "+code(shortDecl(e.To)))
+			continue
+		}
+		if xd, ok := graph.Data[*graph.ExternalData](h); ok {
+			external = true
+			text := "外部の " + mdLink(code(shortDecl(h.ID)), xd.PkgGoDevURL())
+			if m := rfcRe.FindStringSubmatch(xd.Doc); m != nil {
+				text += "（" + mdLink("RFC "+m[1], "https://www.rfc-editor.org/rfc/rfc"+m[1]) + "）"
+			}
+			handlers = append(handlers, text)
+			ev = append(ev, h.ID)
+			continue
+		}
+		handlers = append(handlers, mdLink(code(h.Name), in.Links.Source(p.Path, h.Location.File, h.Location.StartLine)))
+		ev = append(ev, h.ID)
+	}
+
+	var io []string
+	for _, e := range g.Incoming(n.ID, graph.EdgeSpecifies) {
+		op, _ := g.Node(e.From)
+		od, _ := graph.Data[*graph.APIOperationData](op)
+		if od == nil {
+			continue
+		}
+		ev = append(ev, op.ID)
+		var parts []string
+		if len(od.Request) > 0 {
+			parts = append(parts, "リクエスト "+codes(od.Request))
+		}
+		for _, r := range od.Responses {
+			if r.Schema != "" {
+				parts = append(parts, r.Status+" "+code(r.Schema))
+			} else {
+				parts = append(parts, r.Status)
+			}
+		}
+		text := strings.Join(parts, "、")
+		if text == "" {
+			text = "入出力の定義なし"
+		}
+		io = append(io, text+"（"+mdLink(od.File, in.Links.Source(p.Path, od.File, op.Location.StartLine))+"）")
+	}
+
+	var notes []string
+	if d.PrefixUnknown {
+		notes = append(notes, "パスの前置きを静的に特定できないため、登録の行のパスのまま載せている")
+	}
+	if d.ViaImport && d.Exposure == graph.ExposureUnknown {
+		notes = append(notes, "公開されるかを静的に判定できなかった")
+	}
+	if external {
+		notes = append(notes, "外部のハンドラの振る舞いは書かない")
+	}
+	cells := []string{d.Method, code(d.Path), reg, strings.Join(handlers, "、"), strings.Join(io, " "), strings.Join(notes, "。")}
+
+	// 定義と結ばれず、外部のハンドラでもないものは、LLM の説明を判断の行にする
+	if len(io) == 0 && !external && in.Descriptions != nil {
+		if bs := in.Descriptions[n.ID]; len(bs) > 0 {
+			var texts []string
+			for _, b := range bs {
+				texts = append(texts, strings.Join(strings.Fields(b.Text), " "))
+				ev = append(ev, b.Evidence...)
+			}
+			cells[4] = strings.Join(texts, " ")
+			p.Blocks = append(p.Blocks, block.Block{Kind: block.Row, Cells: cells, Basis: block.Judgment, Evidence: ev})
+			return
+		}
+	}
+	p.row(cells, ev...)
+}
+
+// shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。
+func shortDecl(id string) string {
+	pkg, name, ok := strings.Cut(id, "#")
+	if !ok {
+		return id
+	}
+	return pkg[strings.LastIndex(pkg, "/")+1:] + "." + name
+}

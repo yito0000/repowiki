@@ -142,6 +142,8 @@ type filePagesDoc struct {
 	Files []string `yaml:"files"`
 	// SplitDatabases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。
 	SplitDatabases []string `yaml:"split_databases,omitempty"`
+	// SplitReference は機能別リファレンスをモジュールごとに分けたこと。
+	SplitReference bool `yaml:"split_reference,omitempty"`
 }
 
 func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
@@ -160,8 +162,8 @@ func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
 func savePagesDoc(repoRoot string, doc filePagesDoc) error {
 	p := filepath.Join(repoRoot, filepath.FromSlash(FilePagesRelPath))
 	old, _ := loadPagesDoc(repoRoot)
-	if slices.Equal(old.Files, doc.Files) && slices.Equal(old.SplitDatabases, doc.SplitDatabases) {
-		if _, err := os.Stat(p); err == nil || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0) {
+	if slices.Equal(old.Files, doc.Files) && slices.Equal(old.SplitDatabases, doc.SplitDatabases) && old.SplitReference == doc.SplitReference {
+		if _, err := os.Stat(p); err == nil || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0 && !doc.SplitReference) {
 			return nil
 		}
 	}
@@ -200,6 +202,19 @@ func LoadSplitDatabases(repoRoot string) ([]string, error) {
 func SaveSplitDatabases(repoRoot string, sources []string) error {
 	doc, _ := loadPagesDoc(repoRoot)
 	doc.SplitDatabases = sources
+	return savePagesDoc(repoRoot, doc)
+}
+
+// LoadSplitReference は前回、機能別リファレンスをモジュールごとに分けたかを読む。
+func LoadSplitReference(repoRoot string) (bool, error) {
+	doc, err := loadPagesDoc(repoRoot)
+	return doc.SplitReference, err
+}
+
+// SaveSplitReference は機能別リファレンスをモジュールごとに分けたかを書く。ほかの記録は保つ。
+func SaveSplitReference(repoRoot string, split bool) error {
+	doc, _ := loadPagesDoc(repoRoot)
+	doc.SplitReference = split
 	return savePagesDoc(repoRoot, doc)
 }
 

@@ -264,3 +264,122 @@ func NestedFlowchart(dir string, groups []Group, nodes []GroupedNode, edges []Ed
 	}
 	return sb.String()
 }
+
+// Class はクラス図のクラス。
+type Class struct {
+	ID    string
+	Label string
+}
+
+// ClassRelation はクラス図の関係。Kind は field（関連）、embed（合成）、signature（依存）のいずれか。
+type ClassRelation struct {
+	From, To string
+	Kind     string
+	Label    string
+}
+
+// ClassDiagram はクラス図を書き出す。クラスは ID の順に c0、c1、… と振り、ラベルを表示名として付ける。
+// 両端のどちらかがクラスにない関係は描かない。同じ二つのクラスの関係は、関連、合成、依存のうち先に来たもの一つにする。
+func ClassDiagram(classes []Class, relations []ClassRelation) string {
+	cs := append([]Class(nil), classes...)
+	sort.Slice(cs, func(i, j int) bool { return cs[i].ID < cs[j].ID })
+	alias := map[string]string{}
+	var sb strings.Builder
+	sb.WriteString("classDiagram\n")
+	for _, c := range cs {
+		if _, dup := alias[c.ID]; dup {
+			continue
+		}
+		a := "c" + strconv.Itoa(len(alias))
+		alias[c.ID] = a
+		sb.WriteString("  class " + a + "[\"" + escape(c.Label) + "\"]\n")
+	}
+	rank := map[string]int{"embed": 0, "field": 1, "signature": 2}
+	rs := append([]ClassRelation(nil), relations...)
+	sort.SliceStable(rs, func(i, j int) bool {
+		if rs[i].From != rs[j].From {
+			return rs[i].From < rs[j].From
+		}
+		if rs[i].To != rs[j].To {
+			return rs[i].To < rs[j].To
+		}
+		return rank[rs[i].Kind] < rank[rs[j].Kind]
+	})
+	seen := map[[2]string]bool{}
+	for _, r := range rs {
+		from, ok1 := alias[r.From]
+		to, ok2 := alias[r.To]
+		if !ok1 || !ok2 || seen[[2]string{r.From, r.To}] {
+			continue
+		}
+		seen[[2]string{r.From, r.To}] = true
+		arrow := " --> "
+		switch r.Kind {
+		case "embed":
+			arrow = " *-- "
+		case "signature":
+			arrow = " ..> "
+		}
+		line := "  " + from + arrow + to
+		if r.Label != "" {
+			line += " : " + strings.NewReplacer(":", " ", "\n", " ").Replace(r.Label)
+		}
+		sb.WriteString(line + "\n")
+	}
+	return sb.String()
+}
+
+// Participant はシーケンス図の参加者。
+type Participant struct {
+	ID    string
+	Label string
+}
+
+// Message はシーケンス図の一つの呼び出し。Dotted は点線で描くことを示す。Note を持つものは呼び出しではなく、From の上の注記として描く。
+type Message struct {
+	From, To string
+	Label    string
+	Dotted   bool
+	Note     string
+}
+
+// SequenceDiagram はシーケンス図を書き出す。参加者は与えた順に p0、p1、… と振る（呼び出しの順に意味があるため並べ替えない）。
+// 両端のどちらかが参加者にない呼び出しは描かない。
+func SequenceDiagram(participants []Participant, messages []Message) string {
+	alias := map[string]string{}
+	var sb strings.Builder
+	sb.WriteString("sequenceDiagram\n")
+	for _, p := range participants {
+		if _, dup := alias[p.ID]; dup {
+			continue
+		}
+		a := "p" + strconv.Itoa(len(alias))
+		alias[p.ID] = a
+		sb.WriteString("  participant " + a + " as " + seqText(p.Label) + "\n")
+	}
+	for _, m := range messages {
+		from, ok := alias[m.From]
+		if !ok {
+			continue
+		}
+		if m.Note != "" {
+			sb.WriteString("  Note over " + from + ": " + seqText(m.Note) + "\n")
+			continue
+		}
+		to, ok := alias[m.To]
+		if !ok {
+			continue
+		}
+		arrow := "->>"
+		if m.Dotted {
+			arrow = "-->>"
+		}
+		sb.WriteString("  " + from + arrow + to + ": " + seqText(m.Label) + "\n")
+	}
+	return sb.String()
+}
+
+// seqText はシーケンス図の文の中で構文になる文字を置き換える。
+func seqText(s string) string {
+	return strings.NewReplacer("\n", " ", ";", ",", "#", "", ":", " ").Replace(s)
+}

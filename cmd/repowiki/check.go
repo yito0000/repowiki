@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/yito0000/repowiki/internal/analyze/apidef"
 	"github.com/yito0000/repowiki/internal/analyze/ci"
 	"github.com/yito0000/repowiki/internal/analyze/docs"
 	"github.com/yito0000/repowiki/internal/analyze/golang"
@@ -16,6 +17,7 @@ import (
 	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
 	vcsanalyze "github.com/yito0000/repowiki/internal/analyze/vcs"
 	"github.com/yito0000/repowiki/internal/config"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/vcs"
 	"github.com/yito0000/repowiki/internal/verify"
@@ -45,6 +47,10 @@ func analyzeRepo(ctx context.Context, repo, out string, cfg config.Config, cg go
 		return nil, err
 	}
 	if err := infra.Analyze(repo, out, res.Graph, warn); err != nil {
+		return nil, err
+	}
+	// API 定義はエンドポイントと gRPC のサービスに結ぶので、Go の解析の後に読む
+	if err := apidef.Analyze(repo, out, res.Graph, warn); err != nil {
 		return nil, err
 	}
 	// テーブルは Go の型を読んだ後に組み立てる。ORM のモデルと sqlc の生成型を結ぶため
@@ -150,7 +156,13 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			pages[p] = string(data)
 		}
 	}
-	result, err := verify.Check(verify.Input{Evidence: ev, Pages: pages, Graph: res.Graph, GoVersion: res.GoVersion, HasTags: vcs.HasTags(ctx, repo)})
+	feats, err := reference.Load(repo)
+	if err != nil {
+		fmt.Fprintf(stderr, "repowiki check: %v\n", err)
+		return exitUsage
+	}
+	excluded := reference.Expand(res.Graph, feats).Excluded
+	result, err := verify.Check(verify.Input{Evidence: ev, Pages: pages, Graph: res.Graph, GoVersion: res.GoVersion, HasTags: vcs.HasTags(ctx, repo), Excluded: excluded})
 	if err != nil {
 		fmt.Fprintf(stderr, "repowiki check: %v\n", err)
 		return exitError

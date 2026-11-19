@@ -17,6 +17,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/yito0000/repowiki/internal/analyze/golang/entry"
+	"github.com/yito0000/repowiki/internal/analyze/golang/tests"
 	"github.com/yito0000/repowiki/internal/graph"
 )
 
@@ -109,6 +110,7 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 	used := mode
 	// 入口の検出は、すべてのモジュールのパッケージがグラフに入ってから行う（別のモジュールのパッケージを外部と見誤らないため）
 	var extracts []entry.Input
+	var testPkgs []*packages.Package
 	for _, m := range mods {
 		pkgs, err := load(ctx, m.Dir, env, a.fset)
 		if err != nil {
@@ -128,6 +130,11 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 		if err != nil {
 			warn(fmt.Sprintf("%v; registrations by imports and the doc comments of external declarations are skipped", err))
 		}
+		for _, p := range pkgs {
+			if !strings.HasSuffix(p.ID, ".test") && (p.Dir == "" || !a.ex.underExcluded(p.Dir)) {
+				testPkgs = append(testPkgs, p)
+			}
+		}
 		extracts = append(extracts, entry.Input{Fset: a.fset, Pkgs: a.basePackages(pkgs), Graph: a.g, Deps: deps, GoVersion: goVersion, Rel: a.rel, Warn: warn})
 		if u == CallGraphCHA {
 			used = CallGraphCHA
@@ -136,7 +143,10 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 	for _, in := range extracts {
 		entry.Extract(in)
 	}
+	// テストの構造は、本体の宣言とファイルのノードがそろってから取り出す
+	tests.Extract(tests.Input{Fset: a.fset, Pkgs: testPkgs, Graph: a.g, Rel: a.rel})
 	a.addImportEdges()
+	a.addTypeRefEdges()
 	return &Result{Graph: a.g, GoVersion: goVersion, GOOS: goos, GOARCH: goarch, CallGraph: used}, nil
 }
 
@@ -214,6 +224,8 @@ type analyzer struct {
 	imports map[string][]string
 	// refs はファイルから、別のパッケージの宣言の ID への参照。宣言のノードがそろってから辺にする。
 	refs map[string][]string
+	// typeRefs は型から型への参照の辺の候補。宣言のノードがそろってから、リポジトリ内の型への辺だけを張る。
+	typeRefs []graph.Edge
 }
 
 func (a *analyzer) rel(path string) string {
@@ -381,6 +393,7 @@ func (a *analyzer) addPackage(m moduleInfo, u *pkgUnit) error {
 		}
 		if !f.test {
 			a.collectRefs(u.path, f)
+			a.collectTypeRefs(f)
 		}
 	}
 

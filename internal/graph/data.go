@@ -169,6 +169,8 @@ type DeclData struct {
 	Synopsis  string `json:"synopsis,omitempty"`
 	// Source は doc コメントを含む宣言のソースを go/format で整形したもの。内容ハッシュの対象になる。
 	Source string `json:"source"`
+	// TestDouble は、テストファイルで定義されて本体のインターフェースを実装する型か、生成されたモックの型であることを示す。内容ハッシュには入れない。
+	TestDouble bool `json:"testDouble,omitempty"`
 }
 
 func (d *DeclData) HashInput() []byte { return []byte(d.Source) }
@@ -470,6 +472,98 @@ func (d *DocSectionData) Heading() string {
 
 // HashInput は節の本文から計算する。子の節の本文は Body に含めないので、子を変えても親の版は変わらない。
 func (d *DocSectionData) HashInput() []byte { return []byte(d.Body) }
+
+// テスト関数の種類。
+const (
+	TestKindTest      = "Test"
+	TestKindBenchmark = "Benchmark"
+	TestKindFuzz      = "Fuzz"
+	TestKindExample   = "Example"
+)
+
+// TestFuncData はテスト関数の属性。
+type TestFuncData struct {
+	// Package はテスト関数のパッケージ（外部テストパッケージなら _test で終わる）。Decl は同じ関数の宣言のノード ID。
+	Package string `json:"package"`
+	Decl    string `json:"decl"`
+	Kind    string `json:"kind"`
+	// Parallel は t.Parallel を呼ぶことを示す。
+	Parallel bool `json:"parallel,omitempty"`
+	// Testdata は参照している testdata 配下のファイル（パッケージのディレクトリからの相対パス）。
+	Testdata []string `json:"testdata,omitempty"`
+	// Table は、リテラルを range で回して t.Run を呼ぶテーブル駆動テストであることを示す。Cases はケースの数、CaseLiterals は各ケースのソース。
+	Table        bool     `json:"table,omitempty"`
+	Cases        int      `json:"cases,omitempty"`
+	CaseLiterals []string `json:"caseLiterals,omitempty"`
+	// Source はテスト関数のソース。内容ハッシュの対象になる。
+	Source string `json:"source"`
+}
+
+func (d *TestFuncData) HashInput() []byte { return []byte(d.Source) }
+
+func (d *TestFuncData) sortSlices() { sort.Strings(d.Testdata) }
+
+// type-ref の辺の参照のしかた。
+const (
+	TypeRefField     = "field"
+	TypeRefEmbed     = "embed"
+	TypeRefSignature = "signature"
+)
+
+// TypeRefData は type-ref の辺の属性。
+type TypeRefData struct {
+	// Via はフィールド（field）、埋め込み（embed）、メソッドのシグネチャ（signature）のいずれか。
+	Via string `json:"via"`
+	// Name はフィールドかメソッドの名前。
+	Name string `json:"name,omitempty"`
+}
+
+func (TypeRefData) edgeData() {}
+
+// APIOperationData は OpenAPI 定義（OpenAPI 3 と Swagger 2）の一つのオペレーションの属性。
+type APIOperationData struct {
+	File   string `json:"file"`
+	Method string `json:"method"`
+	Path   string `json:"path"`
+	// OperationID、Summary、Description は定義に書かれたもの。
+	OperationID string `json:"operationId,omitempty"`
+	Summary     string `json:"summary,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Request はリクエストの本文のスキーマの名前、Responses はステータスコードごとのレスポンスのスキーマの名前。
+	// インラインのスキーマは型（object など）を、リポジトリの外を指す $ref は参照の文字列のまま入れる。
+	Request   []string      `json:"request,omitempty"`
+	Responses []APIResponse `json:"responses,omitempty"`
+}
+
+// APIResponse は一つのステータスコードのレスポンス。
+type APIResponse struct {
+	Status string `json:"status"`
+	Schema string `json:"schema,omitempty"`
+}
+
+func (d *APIOperationData) HashInput() []byte { return jsonHash(d) }
+
+func (d *APIOperationData) sortSlices() {
+	sort.Strings(d.Request)
+	sort.Slice(d.Responses, func(i, j int) bool { return d.Responses[i].Status < d.Responses[j].Status })
+}
+
+// RPCMethodData は .proto のサービスの一つのメソッドの属性。
+type RPCMethodData struct {
+	File string `json:"file"`
+	// Package は .proto の package 文の値。
+	Package  string `json:"package,omitempty"`
+	Service  string `json:"service"`
+	Method   string `json:"method"`
+	Request  string `json:"request"`
+	Response string `json:"response"`
+	// StreamsRequest、StreamsResponse はストリームであることを示す。
+	StreamsRequest  bool   `json:"streamsRequest,omitempty"`
+	StreamsResponse bool   `json:"streamsResponse,omitempty"`
+	Comment         string `json:"comment,omitempty"`
+}
+
+func (d *RPCMethodData) HashInput() []byte { return jsonHash(d) }
 
 // スキーマの出どころの種類。
 const (

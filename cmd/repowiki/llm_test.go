@@ -27,6 +27,48 @@ func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response
 					return resp, err
 				}
 			}
+			if len(r.Schema) > 0 && strings.Contains(string(r.Schema), `"domain"`) {
+				// ドメインの型の選択：候補をすべて一つの単位に入れる
+				var s struct {
+					Properties struct {
+						Domain struct {
+							Items struct {
+								Properties struct {
+									Members struct {
+										Items struct {
+											Enum []string `json:"enum"`
+										} `json:"items"`
+									} `json:"members"`
+								} `json:"properties"`
+							} `json:"items"`
+						} `json:"domain"`
+					} `json:"properties"`
+				}
+				json.Unmarshal(r.Schema, &s)
+				raw, _ := json.Marshal(map[string]any{"domain": []map[string]any{{"slug": "core", "title": "Core", "members": s.Properties.Domain.Items.Properties.Members.Items.Enum}}})
+				return llm.Response{Raw: raw, Cost: 0.1}, nil
+			}
+			if len(r.Schema) > 0 && strings.Contains(string(r.Schema), `"features"`) {
+				// 機能への束ね：新しい対象をすべて一つの機能に入れる
+				var s struct {
+					Properties struct {
+						Features struct {
+							Items struct {
+								Properties struct {
+									Members struct {
+										Items struct {
+											Enum []string `json:"enum"`
+										} `json:"items"`
+									} `json:"members"`
+								} `json:"properties"`
+							} `json:"items"`
+						} `json:"features"`
+					} `json:"properties"`
+				}
+				json.Unmarshal(r.Schema, &s)
+				raw, _ := json.Marshal(map[string]any{"features": []map[string]any{{"slug": "everything", "title": "Everything", "members": s.Properties.Features.Items.Properties.Members.Items.Enum}}})
+				return llm.Response{Raw: raw, Cost: 0.1}, nil
+			}
 			if len(r.Schema) > 0 {
 				// コンポーネントへの束ね：新しいパッケージをすべて一つのコンポーネントに入れる
 				var ids []string

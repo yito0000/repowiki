@@ -205,6 +205,39 @@ func (r *Registry) Save(repoRoot, rel, header string) error {
 	return os.WriteFile(p, buf.Bytes(), 0o644)
 }
 
+// ExpandPackages は、ids のうちパッケージの ID を、そのパッケージのファイルにある宣言のうち include が真のものに置き換える。
+// パッケージでない ID はそのまま残す。同じ ID は一度だけ入れ、元の順（展開した宣言は ID の順）を保つ。
+func ExpandPackages(g *graph.Graph, ids []string, include func(graph.Node) bool) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(id string) {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	for _, id := range ids {
+		n, ok := g.Node(id)
+		if !ok || n.Kind != graph.KindPackage {
+			add(id)
+			continue
+		}
+		var decls []string
+		for _, fe := range g.Outgoing(id, graph.EdgeContains) {
+			for _, de := range g.Outgoing(fe.To, graph.EdgeContains) {
+				if d, ok := g.Node(de.To); ok && include(d) {
+					decls = append(decls, d.ID)
+				}
+			}
+		}
+		sort.Strings(decls)
+		for _, d := range decls {
+			add(d)
+		}
+	}
+	return out
+}
+
 // WrongKind は、members にあってグラフに実在するが、入れてよい種類でないノード ID を返す。
 func (r *Registry) WrongKind(g *graph.Graph) []string {
 	if len(r.Kinds) == 0 {

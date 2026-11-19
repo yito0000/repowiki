@@ -17,6 +17,11 @@ var fixedEnvKeys = []string{"GOTOOLCHAIN", "GOPROXY", "CGO_ENABLED", "GOFLAGS", 
 
 // toolchainEnv は go list に渡す環境変数を返す。
 // 出力を変えうる変数は固定し、モジュールキャッシュの場所のように出力に影響しないものはそのまま使う。
+// TestEnv は、解析と同じビルド構成で解析対象のコマンド（go test など）を動かす環境変数を返す。
+func TestEnv(root, goos, goarch string) []string {
+	return toolchainEnv(os.Environ(), goos, goarch, goworkValue(root))
+}
+
 func toolchainEnv(base []string, goos, goarch, gowork string) []string {
 	var env []string
 	for _, kv := range base {

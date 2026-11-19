@@ -12,9 +12,11 @@ import (
 
 	"github.com/yito0000/repowiki/internal/cache"
 	"github.com/yito0000/repowiki/internal/config"
+	"github.com/yito0000/repowiki/internal/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/llm"
 	"github.com/yito0000/repowiki/internal/llm/claudecode"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/registry"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/summarize"
@@ -44,11 +46,24 @@ type llmOutput struct {
 	tables map[string][]llm.Block
 	// infra は IaC のリソースのノード ID ごとの説明。
 	infra map[string][]llm.Block
+	// features はパッケージの ID を展開した機能の一覧、featureDesc は機能の slug ごとのブロック、unsorted は --frozen で一覧に足さなかった対象。
+	features    *registry.Registry
+	featureDesc map[string][]llm.Block
+	unsorted    []string
+	// domain はドメインの型の一覧、domainDesc は型のノード ID ごとの説明。
+	domain     *registry.Registry
+	domainDesc map[string][]llm.Block
+	// tests はテスト関数のノード ID ごとのケースと分岐の判断。
+	tests map[string][]llm.Block
+	// usecases はユースケースの ID ごとの流れの説明、rules は規則に選ばれた関数の ID ごとの説明。
+	usecases, rules map[string][]llm.Block
+	// api は API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。
+	api map[string][]llm.Block
 }
 
 // summarizeRepo は要約とコンポーネントの束ねと説明を作る。利用上限で止まったら exitUsageLimit を、失敗した呼び出しがあれば exitError を返す。
 // 要約を使ってページを書けない場合は nil を返す。
-func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps *registry.Registry) (*llmOutput, int) {
+func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps, feats, domain *registry.Registry) (*llmOutput, int) {
 	res := an.Result
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "repowiki: "+format+"\n", a...) }
 	if wrote, err := config.WriteInitial(repo); err != nil {
@@ -91,8 +106,8 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 			dbSources = append(dbSources, s.ID)
 		}
 	}
-	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, and describing the infrastructure up to 1 more",
-		plan.Misses, plan.Total, plan.Tokens, workflows, len(dbSources))
+	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, describing the infrastructure up to 1 more, grouping and describing the features up to %d more, and describing the endpoints up to %d more",
+		plan.Misses, plan.Total, plan.Tokens, workflows, len(dbSources), len(feats.Units)+1, summarize.APICalls(res.Graph))
 	if plan.Invalidated > 0 {
 		logf("%d of them were cached before but cannot be reused because the repowiki version, prompt template, models, build configuration, Go version, language, or instructions changed", plan.Invalidated)
 	}
@@ -128,7 +143,53 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 			code = exitError
 		}
 	}
-	descriptions, cost, err := summarize.DescribeComponents(ctx, opts, comps.Units, result.Packages)
+	// 機能：一覧にない入口、設定のキー、公開 API だけを束ねさせ、--frozen では未分類のままにする
+	for _, id := range feats.Missing(res.Graph) {
+		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", reference.RelPath, id))
+	}
+	for _, id := range feats.WrongKind(res.Graph) {
+		warn(fmt.Sprintf("%s: %s cannot be a member of a feature and is ignored", reference.RelPath, id))
+	}
+	targets := reference.Targets(res.Graph)
+	var unsorted []string
+	featuresGrouped := true
+	if unassigned := reference.Expand(res.Graph, feats).Unassigned(targets); len(unassigned) > 0 {
+		if f.frozen {
+			warn(fmt.Sprintf("--frozen: %d entry points, configuration keys, or public declarations are not in %s and are listed as unsorted", len(unassigned), reference.RelPath))
+			unsorted = unassigned
+		} else if err := summarize.GroupFeatures(ctx, opts, feats, unassigned, result.Packages, result.Modules); err != nil {
+			warn(fmt.Sprintf("grouping into features failed: %v", err))
+			featuresGrouped = false
+			code = exitError
+		} else if err := feats.Save(repo, reference.RelPath, reference.Header); err != nil {
+			warn(fmt.Sprintf("cannot write %s: %v", reference.RelPath, err))
+			code = exitError
+		}
+	}
+	expanded := reference.Expand(res.Graph, feats)
+
+	// ドメインの型：domain.yaml にない候補だけを選ばせ、--frozen では選ばない
+	for _, id := range domain.Missing(res.Graph) {
+		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", designdoc.DomainRelPath, id))
+	}
+	for _, id := range domain.WrongKind(res.Graph) {
+		warn(fmt.Sprintf("%s: %s is not a type and is ignored", designdoc.DomainRelPath, id))
+	}
+	domainSelected := true
+	if cands := domain.Unassigned(designdoc.DomainCandidates(res.Graph)); len(cands) > 0 {
+		if f.frozen {
+			warn(fmt.Sprintf("--frozen: %d candidate domain types are not in %s and are not considered", len(cands), designdoc.DomainRelPath))
+		} else if err := summarize.SelectDomain(ctx, opts, domain, cands, designdoc.DomainCandidateLimit); err != nil {
+			warn(fmt.Sprintf("choosing the domain types failed: %v", err))
+			domainSelected = false
+			code = exitError
+		} else if err := domain.Save(repo, designdoc.DomainRelPath, designdoc.DomainHeader); err != nil {
+			warn(fmt.Sprintf("cannot write %s: %v", designdoc.DomainRelPath, err))
+			code = exitError
+		}
+	}
+	glossary := summarize.NewGlossary(feats.Units, comps.Units).Add("domain", domain.Units)
+	descriptions, cost, err := summarize.DescribeComponents(ctx, opts, comps.Units, result.Packages, glossary)
 	result.Cost += cost
 	if err != nil {
 		warn(fmt.Sprintf("describing the components failed: %v", err))
@@ -155,16 +216,71 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		warn("describing the infrastructure failed: " + fl)
 		code = exitError
 	}
+	// 機能のページ：機能ごとに一回
+	var featureInputs []summarize.FeatureInput
+	for _, u := range expanded.Units {
+		in := summarize.FeatureInput{Unit: u, Members: u.Members}
+		for _, ex := range reference.Examples(res.Graph, repo, u.Members) {
+			in.Examples = append(in.Examples, summarize.FeatureExample{Label: ex.Label, Code: ex.Code, Evidence: ex.Evidence})
+		}
+		featureInputs = append(featureInputs, in)
+	}
+	featureDesc := summarize.DescribeFeatures(ctx, opts, glossary, featureInputs, result.Packages)
+	result.Cost += featureDesc.Cost
+	for _, fl := range featureDesc.Failed {
+		warn("describing the features failed: " + fl)
+		code = exitError
+	}
+	// ドメインの型の説明：ページごとに一回
+	domainDesc := summarize.DescribeDomain(ctx, opts, glossary, designdoc.DomainTypes(res.Graph, domain))
+	result.Cost += domainDesc.Cost
+	for _, fl := range domainDesc.Failed {
+		warn("describing the domain types failed: " + fl)
+		code = exitError
+	}
+	// ユースケースの流れ：ユースケースごとに一回（多ければ起点のパッケージごと）。規則：候補をページごとに一回（多ければパッケージごと）
+	ucs := designdoc.UseCases(res.Graph, cfg.SequenceMaxDepth)
+	ruleCands := designdoc.RuleCandidates(res.Graph, designdoc.DomainTypes(res.Graph, domain))
+	logf("describing the use cases takes up to %d LLM calls and choosing the business rules up to %d", summarize.UseCaseCalls(res.Graph, ucs), summarize.RuleCalls(res.Graph, ruleCands))
+	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, cfg.SequenceMaxDepth)
+	ruleDesc := summarize.SelectRules(ctx, opts, glossary, ruleCands)
+	for _, r := range []summarize.DescribeResult{ucDesc, ruleDesc} {
+		result.Cost += r.Cost
+		for _, fl := range r.Failed {
+			warn("describing the use cases and business rules failed: " + fl)
+			code = exitError
+		}
+	}
+	// テスト設計のケースと分岐の判断：テーブル駆動テストを持つパッケージごとに一回
+	testJudge := summarize.JudgeTests(ctx, opts)
+	result.Cost += testJudge.Cost
+	for _, fl := range testJudge.Failed {
+		warn("judging the test cases failed: " + fl)
+		code = exitError
+	}
+	// API 定義と結ばれていないエンドポイントの入出力：パッケージごとに一回（20 ごとに分ける）
+	apiDesc := summarize.DescribeEndpoints(ctx, opts, res.Graph)
+	result.Cost += apiDesc.Cost
+	for _, fl := range apiDesc.Failed {
+		warn("describing the endpoints failed: " + fl)
+		code = exitError
+	}
 	if mon.Stopped() {
 		// 残りは、束ねられていないパッケージがあれば束ねの一回、説明が書けていなければ説明の一回、書けていないワークフロー、テーブルの組、インフラ構成の数
-		left := jobs.Left + tables.Left + infraDesc.Left
+		left := jobs.Left + tables.Left + infraDesc.Left + featureDesc.Left + apiDesc.Left + domainDesc.Left + ucDesc.Left + ruleDesc.Left + testJudge.Left
+		if !domainSelected {
+			left++
+		}
+		if !featuresGrouped {
+			left++
+		}
 		if !f.frozen && len(comps.Unassigned(pkgIDs)) > 0 {
 			left++
 		}
 		if descriptions == nil {
 			left++
 		}
-		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components, the CI jobs, the tables, and the infrastructure", left))
+		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components, the CI jobs, the tables, the infrastructure, the features, the domain types, the use cases, the business rules, the test cases, and the endpoints", left))
 		return nil, exitUsageLimit
 	}
 
@@ -181,6 +297,15 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		jobs:         jobs.Jobs,
 		tables:       tables.Tables,
 		infra:        infraDesc.Resources,
+		features:     expanded,
+		featureDesc:  featureDesc.Features,
+		unsorted:     unsorted,
+		api:          apiDesc.Endpoints,
+		domain:       domain,
+		domainDesc:   domainDesc.Types,
+		usecases:     ucDesc.Blocks,
+		rules:        ruleDesc.Blocks,
+		tests:        testJudge.Blocks,
 	}, code
 }
 

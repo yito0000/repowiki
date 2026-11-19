@@ -31,6 +31,8 @@ type Config struct {
 	FilePageDecls int
 	// DiagramMaxNodes は一つの図に載せるノードの数の上限。0 なら既定値。
 	DiagramMaxNodes int
+	// SequenceMaxDepth はユースケースのシーケンス図で入口から辿る呼び出しの深さの上限。0 なら既定値。
+	SequenceMaxDepth int
 	// InferForeignKeys は、列名から推定した外部キーを ER 図に点線で描くことを示す。
 	InferForeignKeys bool
 }
@@ -49,6 +51,7 @@ const (
 	DefaultFilePageLines = 400
 	DefaultFilePageDecls = 20
 	DefaultDiagramNodes  = 30
+	DefaultSequenceDepth = 5
 )
 
 // WithDefaults は空の項目を既定値で埋めた Config を返す。
@@ -70,6 +73,9 @@ func (c Config) WithDefaults() Config {
 	}
 	if c.DiagramMaxNodes == 0 {
 		c.DiagramMaxNodes = DefaultDiagramNodes
+	}
+	if c.SequenceMaxDepth == 0 {
+		c.SequenceMaxDepth = DefaultSequenceDepth
 	}
 	return c
 }
@@ -204,7 +210,7 @@ func Load(repoRoot string) (Config, []string, error) {
 			if err := val.Decode(&cfg.InferForeignKeys); err != nil {
 				return cfg, nil, invalid(fmt.Errorf("must be true or false"))
 			}
-		case "file_page_lines", "file_page_decls", "diagram_max_nodes":
+		case "file_page_lines", "file_page_decls", "diagram_max_nodes", "sequence_max_depth":
 			var n int
 			if err := val.Decode(&n); err != nil || n < 1 {
 				return cfg, nil, invalid(fmt.Errorf("must be a positive integer"))
@@ -214,6 +220,8 @@ func Load(repoRoot string) (Config, []string, error) {
 				cfg.FilePageLines = n
 			case "file_page_decls":
 				cfg.FilePageDecls = n
+			case "sequence_max_depth":
+				cfg.SequenceMaxDepth = n
 			default:
 				cfg.DiagramMaxNodes = n
 			}

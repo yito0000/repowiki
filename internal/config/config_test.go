@@ -89,6 +89,19 @@ func TestLoad_LLMSettings(t *testing.T) {
 	}
 }
 
+func TestLoad_SequenceMaxDepth(t *testing.T) {
+	cfg, _, err := Load(writeConfig(t, "sequence_max_depth: 8\n"))
+	if err != nil || cfg.WithDefaults().SequenceMaxDepth != 8 {
+		t.Errorf("cfg = %+v, err = %v", cfg, err)
+	}
+	if got := (Config{}).WithDefaults().SequenceMaxDepth; got != 5 {
+		t.Errorf("default = %d", got)
+	}
+	if _, _, err := Load(writeConfig(t, "sequence_max_depth: 0\n")); err == nil {
+		t.Error("want error for a non-positive depth")
+	}
+}
+
 func TestDefaults_Language(t *testing.T) {
 	t.Setenv("LANG", "ja_JP.UTF-8") // ロケールから決めない
 	if got := (Config{}).WithDefaults().Language; got != "en" {

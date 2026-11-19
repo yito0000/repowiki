@@ -47,7 +47,7 @@ OpenAPI のオペレーションか `.proto` のメソッドと結ばれたエ�
 #### Scenario: ReverseProxy を登録する
 
 - **WHEN** `/api/` に `httputil.NewSingleHostReverseProxy` の戻り値を登録している
-- **THEN** 行には転送先の URL がリポジトリ側の使い方として載り、転送の処理の中身は書かれない
+- **THEN** 行のハンドラの列には外部のハンドラ `httputil.NewSingleHostReverseProxy` へのリンクが載り、入出力の列は空で、転送の処理の中身は書かれない
 
 ### Requirement: 前置きを特定できないエンドポイント
 

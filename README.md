@@ -9,6 +9,7 @@
 - `internal/graph`：言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する
 - `internal/analyze/golang`：Go のリポジトリを型情報付きで読み、構造グラフに変換する
 - `internal/render`：構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json` を書き出す
+- `internal/analyze/golang/tests`：テスト関数（`Test`、`Benchmark`、`Fuzz`、`Example`）、テスト関数が呼ぶ本体の関数、`t.Parallel`、`testdata` の参照、テーブル駆動テストのケース、テスト用の代替実装を構造グラフに入れる。`--with-coverage` のときだけ `go test -coverprofile` を実行する
 - `internal/analyze/golang/entry`：HTTP、CLI、gRPC の入口と設定のキー、参照している外部パッケージの宣言を検出する
 - `internal/registry`：LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き
 - `internal/verify`：生成済みの文書を現在のリポジトリに照らして検査する（`check`）
@@ -16,8 +17,11 @@
 - `internal/analyze/vcs`：解析時のクローンにある git のタグを構造グラフに入れる
 - `internal/analyze/docs`：リポジトリ内の Markdown を見出しごとの節として構造グラフに入れる
 - `internal/analyze/infra`：Terraform、Kubernetes のマニフェスト（Kustomize の overlay を含む）、Compose、Helm のチャートのリソースと参照を構造グラフに入れる。外部のモジュールは展開せず、Helm のテンプレートは描画しない
+- `internal/analyze/apidef`：リポジトリ内の OpenAPI 定義（OpenAPI 3 と Swagger 2）と `.proto` のオペレーションとメソッドを構造グラフに入れ、コードから検出したエンドポイントと gRPC のサービスに結ぶ。外部の `$ref` は辿らない
 - `internal/analyze/sql`：PostgreSQL のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる
 - `internal/designdoc`：設計書（`design/` の下）のページを組み立てる
+- `internal/testdesign`：パッケージのページのテスト設計の節と、設計書「テスト設計」（`design/testing.md`）を組み立てる
+- `internal/reference`：入口、設定のキー、公開 API を束ねた機能ごとの機能別リファレンス（`reference/` の下）のページを組み立てる
 - `internal/llm`、`internal/llm/claudecode`：LLM の呼び出しと、Claude Code を子プロセスとして呼ぶ実装
 - `internal/summarize`：ファイル、パッケージ、モジュールの要約を依存の下流から順に作る
 - `internal/cache`：要約のキャッシュ（`.repowiki/cache/`）
@@ -43,6 +47,13 @@ CI のトリガー、git のタグ、リリースの設定、CHANGELOG のいず
 マイグレーション（golang-migrate、goose）、スキーマ定義の `.sql`、ORM のモデルのいずれかからテーブルを組み立てられれば、`wiki/design/database.md` に ER 図とテーブル定義書を載せる。
 Terraform、Kubernetes のマニフェスト、Compose、Helm のチャートがあれば、`wiki/design/infrastructure.md` に IaC が意図する構成のネットワーク構成図、環境ごとの違い、図に含まれないもの、リソースの一覧を載せる。
 実環境には接続しないので、ページの内容は実環境の状態ではない。
+テスト関数があれば、テストを持つパッケージのページにテスト設計の節（テスト関数の種類ごとの数、呼ぶ本体の関数、テーブル駆動テストのケースの数、`t.Parallel`、`testdata`、代替実装）を置き、`wiki/design/testing.md` にリポジトリ全体のテストの種類の分布、ビルドタグで分けたテスト、代替実装を載せる。
+テストの方針は、README、CONTRIBUTING、`docs/` のテストに触れる見出しの節に書かれている場合だけ、その節を出典にして載せる。LLM を使う生成では、テーブル駆動テストのケースと本体の分岐を照合した判断（境界値、異常系、通らないように見える分岐）が付く。
+入口（HTTP のエンドポイント、CLI のコマンド、gRPC のメソッド、ほかの入口に届かない `main`）があれば、`wiki/design/usecases.md` に入口ごとのシーケンス図を載せる。
+呼び出しは `sequence_max_depth`（既定 5）段まで辿り、インターフェースや関数の値を通した候補の呼び出しは点線で描き、外部パッケージの関数は矢印一つで止める。LLM を使う生成では、図の前に処理の流れの説明が付く。
+`domain.yaml` にドメインの型があれば、そのメソッドとそれを引数に取る関数のうち分岐か検証を持つものから LLM に規則を選ばせ、`wiki/design/business-logic.md` に規則ごとの説明と、その規則を通るユースケースへのリンクを載せる（`--no-llm` では作らない）。
+HTTP のエンドポイントか gRPC のサービスがあれば、`wiki/design/api.md` にメソッドとパスの組ごとの一覧を載せる。OpenAPI 定義か `.proto` と結ばれたものはスキーマやメッセージの名前を事実として載せ、結ばれていないものの入出力は LLM がハンドラのコードから説明する（`--no-llm` では空）。
+import するだけで登録されるエンドポイント（`/debug/pprof/` など）は、公開されると判定すれば一覧に載せ、公開されないと判定すれば import するパッケージのページの注意点に書く。
 テーブルが 15 を超えるデータベースは、テーブル定義書を `wiki/design/database/<スキーマ>.<テーブル>.md` に分け、データベースが複数あれば `wiki/design/database/<出どころ>/` に分ける。
 根拠の一覧は `wiki/.evidence.json` に書き出される。
 
@@ -52,6 +63,7 @@ Terraform、Kubernetes のマニフェスト、Compose、Helm のチャートが
 | `--no-llm` | LLM を呼ばず、事実だけのページを書く |
 | `--goos`、`--goarch` | 解析するビルド構成（既定は `linux` と `amd64`。実行する環境の値は使わない） |
 | `--pkgsite` | pkg.go.dev へのリンクの判定。`auto`、`always`、`never`、または社内の pkgsite の URL |
+| `--with-coverage` | 解析対象のテストを `go test -coverprofile` で実行し、文単位のカバレッジを載せる。解析対象のコードを実行するので、信頼できるリポジトリにだけ使う。`GOPROXY=off` と `GOFLAGS=-mod=readonly` で依存のダウンロードは止めるが、テスト自体がネットワークに出るかは対象のコード次第である。テストの実行には、実行するマシンと同じ `--goos`、`--goarch` が要る。テストが失敗したら警告し、カバレッジを載せずに続ける |
 
 同じ指定は、対象のリポジトリの `.repowiki/config.yaml` にも書ける。
 両方で指定した場合は、コマンドラインの指定が優先される。
@@ -115,14 +127,26 @@ models:
   page: claude-opus-5-5       # モジュール要約とそれ以外
 file_page_lines: 400     # これを超える行数のファイルは独立したページにする
 file_page_decls: 20      # これを超える宣言を持つファイルも独立したページにする
+sequence_max_depth: 5    # ユースケースのシーケンス図で入口から辿る呼び出しの深さ
 ```
 
 呼び出しの大半はファイル要約とパッケージ要約なので、費用はほぼ `summary` のモデルで決まる。
 `summary` を `claude-haiku-5-5` にすると、Sonnet より費用は 5 分の 1 ほどになるが、パッケージ要約が浅くなり、それを入力にするモジュール要約にも響く（標準ライブラリの `encoding/csv` で読み比べた結果）。
 `page` のモデルが書くのはモジュール要約とコンポーネントの説明などで、一つのリポジトリで数回なので、変えても費用はあまり変わらない。
 
-独立したページにしたファイルと、テーブルごとのページに分けたデータベース（`split_databases`）は `.repowiki/pages.yaml` に記録し、閾値を下回っても分けたまま出す。
-`.repowiki/cache/` は `.repowiki/.gitignore` で無視されるが、`config.yaml` と `pages.yaml` はコミットしておく。
+LLM を使う生成では、入口（CLI のコマンドとフラグ、HTTP のエンドポイント、gRPC のサービス）、設定のキー、公開 API の宣言（`main` でも `internal` の配下でもないパッケージの公開された関数と型）を LLM に機能へ束ねさせ、`.repowiki/features.yaml` に固定する。
+機能ごとに `wiki/reference/<slug>.md` を作り、目的、使い方、設定項目、例、注意点のうち根拠のある節だけを書く。機能の一覧は `wiki/reference/index.md` に置く。
+設定項目の表のキー、型、既定値は事実から書き、意味の列だけが LLM の判断になる。例の節のコードは、`Example` 関数のソース、`testdata` の設定ファイル、文書のコードブロックをそのまま載せる（`Example` 関数は実行しない）。
+`features.yaml` の members にはパッケージの ID も書け、そのパッケージの公開された関数と型すべてを指す。`excluded` に書いたノードは `check` で報告しない。
+機能とコンポーネントの title は用語集として機能別リファレンスとコンポーネントの説明のプロンプトに渡るので、title を一つ変えるとそれらの呼び出しがすべて作り直される。
+モジュールが複数あり、モジュールごとに独立したバージョンのタグでリリースされていれば、リファレンスを `wiki/reference/<モジュールパス>/` に分ける。
+初めて分けた回は、URL が変わったページの一覧をログに出す。`--frozen` では `features.yaml` を書き換えず、一覧にない対象を `wiki/reference/unsorted.md` に載せる。
+
+LLM を使う生成では、ドメインの型の候補（二つ以上のパッケージから参照される型、メソッドを持つ型、テーブルと対応する型。生成コード、テスト、ハンドラの入出力のための型は外す）から LLM に中心の型を選ばせ、`.repowiki/domain.yaml` に固定する。
+選んだ型があれば、`wiki/design/domain-model.md` に型と参照の関係のクラス図（上限は `diagram_max_nodes`、既定 30）と型ごとの説明を載せる。選ばれなかった候補は `domain.yaml` の `excluded` に入り、次の回には渡さない。`--no-llm` ではこのページを作らない。
+
+独立したページにしたファイル、テーブルごとのページに分けたデータベース（`split_databases`）、モジュールごとに分けた機能別リファレンス（`split_reference`）は `.repowiki/pages.yaml` に記録し、閾値を下回っても分けたまま出す。
+`.repowiki/cache/` は `.repowiki/.gitignore` で無視されるが、`config.yaml`、`pages.yaml`、`components.yaml`、`features.yaml`、`domain.yaml` はコミットしておく。
 
 ## 生成した文書の検査
 
@@ -133,7 +157,8 @@ LLM は呼ばないので、Claude Code も認証情報もない CI で動く。
 go run ./cmd/repowiki check <リポジトリのパス> --out wiki
 ```
 
-報告の種類は、根拠のノードが消えた、根拠の内容が変わった（古くなった可能性がある）、リンクの行がずれた、本文中の識別子が根拠の近くに見つからない、手で書き換えたか消した、一覧にない記述を足した、の六つである。
+報告の種類は、根拠のノードが消えた、根拠の内容が変わった（古くなった可能性がある）、リンクの行がずれた、本文中の識別子が根拠の近くに見つからない、手で書き換えたか消した、一覧にない記述を足した、入口や設定のキーや公開 API がどのページにも載っていない、の七つである。
+最後のものは、出力に機能別リファレンス（`reference/`）があるときだけ検査し、`features.yaml` の `excluded` に書いたノードは報告しない。
 リンクの行のずれだけなら終了コードは 0、それ以外の報告があれば 1 になる。
 `--format json` で機械可読の形でも出せる。
 

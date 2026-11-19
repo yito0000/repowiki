@@ -106,16 +106,19 @@ func GroupPackages(ctx context.Context, opts Options, reg *registry.Registry, ne
 
 // DescribeComponents はコンポーネントごとの役割の説明を一回の呼び出しで書かせる。結果はキャッシュする。
 // 返す値は slug ごとのブロック。
-func DescribeComponents(ctx context.Context, opts Options, units []registry.Unit, summaries map[string][]llm.Block) (map[string][]llm.Block, float64, error) {
+// glossary は機能とコンポーネントの表示名で、説明の中で同じ名前を使わせる。
+func DescribeComponents(ctx context.Context, opts Options, units []registry.Unit, summaries map[string][]llm.Block, glossary Glossary) (map[string][]llm.Block, float64, error) {
 	if len(units) == 0 {
 		return nil, 0, nil
 	}
 	r := &Runner{opts: opts}
 	var sb strings.Builder
 	sb.WriteString(r.header("Describe the role of each component of the repository's architecture below: what it is responsible for and how it depends on the other components. Write the blocks of each component with `target` set to the given target of that component.", ComponentSections))
+	sb.WriteString(glossary.Text())
 	var targets, allowed []string
 	keyParts := []string{"components", TemplateVersion, opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
+	keyParts = append(keyParts, glossary.Key())
 	sorted := slices.Clone(units)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Slug < sorted[j].Slug })
 	for _, u := range sorted {

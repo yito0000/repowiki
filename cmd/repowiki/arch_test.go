@@ -16,7 +16,7 @@ func groupCalls(t *testing.T) *[][]string {
 	var mu sync.Mutex
 	var calls [][]string
 	fakeLLM(t, func(_ *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
-		if len(r.Schema) > 0 {
+		if len(r.Schema) > 0 && strings.Contains(string(r.Schema), `"components"`) {
 			var ids []string
 			for _, line := range strings.Split(r.Prompt, "\n") {
 				if id, ok := strings.CutPrefix(line, "Package id="); ok {

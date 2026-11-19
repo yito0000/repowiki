@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/render/block"
 )
@@ -34,6 +35,8 @@ const (
 	Rewritten Kind = "rewritten"
 	// Unlisted はページにあって一覧にない記述（手で書き足した）。
 	Unlisted Kind = "unlisted"
+	// NotOnAnyPage は、入口、設定のキー、公開 API の宣言のうち、どのページの根拠にもなっていないもの。generate し直す。
+	NotOnAnyPage Kind = "not-on-any-page"
 )
 
 var kindLabel = map[Kind]string{
@@ -43,6 +46,7 @@ var kindLabel = map[Kind]string{
 	UnknownIdentifier: "identifier in the text not found",
 	Rewritten:         "rewritten or removed",
 	Unlisted:          "not in .evidence.json",
+	NotOnAnyPage:      "not on any page",
 }
 
 // Report は一件の報告。
@@ -84,6 +88,8 @@ type Input struct {
 	GoVersion string
 	// HasTags はクローンにタグがあるか。
 	HasTags bool
+	// Excluded は features.yaml の excluded を展開したノード ID。どのページにも載っていなくても報告しない。
+	Excluded []string
 }
 
 const tagPrefix = "git:tag/"
@@ -148,6 +154,7 @@ func Check(in Input) (*Result, error) {
 			res.Reports = append(res.Reports, Report{Page: p, Kind: Rewritten, Excerpt: eb.Hash, IDs: ids})
 		}
 	}
+	res.Reports = append(res.Reports, notOnAnyPage(in)...)
 	sort.SliceStable(res.Reports, func(i, j int) bool {
 		a, b := res.Reports[i], res.Reports[j]
 		if a.Page != b.Page {
@@ -159,6 +166,35 @@ func Check(in Input) (*Result, error) {
 		return a.Excerpt < b.Excerpt
 	})
 	return res, nil
+}
+
+// notOnAnyPage は、入口、設定のキー、公開 API の宣言のうち、どのブロックの根拠にもなっていないものを報告する。
+// 機能別リファレンスのページ（reference/ の下）がない出力では、入口を載せるページがないので検査しない。
+func notOnAnyPage(in Input) []Report {
+	listed := map[string]bool{}
+	hasReference := false
+	for _, b := range in.Evidence.Blocks {
+		if strings.HasPrefix(b.Page, reference.Dir+"/") {
+			hasReference = true
+		}
+		for _, r := range b.Evidence {
+			listed[r.ID] = true
+		}
+	}
+	if !hasReference {
+		return nil
+	}
+	excluded := map[string]bool{}
+	for _, id := range in.Excluded {
+		excluded[id] = true
+	}
+	var out []Report
+	for _, id := range reference.Targets(in.Graph) {
+		if !listed[id] && !excluded[id] {
+			out = append(out, Report{Kind: NotOnAnyPage, Excerpt: id, IDs: []string{id}})
+		}
+	}
+	return out
 }
 
 func checkEvidence(g *graph.Graph, nb *neighbors, page string, pb block.Block, eb render.EvidenceBlock) []Report {
@@ -364,8 +400,15 @@ func (r *Result) WriteText(w io.Writer) {
 	if r.GoVersionNote != "" {
 		fmt.Fprintf(w, "note: %s\n", r.GoVersionNote)
 	}
+	if n := r.count(NotOnAnyPage); n > 0 {
+		fmt.Fprintf(w, "note: %d entry points, configuration keys, or public declarations are not on any page; run generate again, or add them to excluded in %s\n", n, reference.RelPath)
+	}
 	for _, rep := range r.Reports {
-		line := fmt.Sprintf("%s: %s: %s", rep.Page, kindLabel[rep.Kind], rep.Excerpt)
+		page := rep.Page
+		if page == "" {
+			page = "(no page)"
+		}
+		line := fmt.Sprintf("%s: %s: %s", page, kindLabel[rep.Kind], rep.Excerpt)
 		if len(rep.IDs) > 0 {
 			line += " [" + strings.Join(rep.IDs, ", ") + "]"
 		}
@@ -377,6 +420,16 @@ func (r *Result) WriteText(w io.Writer) {
 	if len(r.Reports) == 0 {
 		fmt.Fprintln(w, "repowiki: no problems found")
 	}
+}
+
+func (r *Result) count(k Kind) int {
+	n := 0
+	for _, rep := range r.Reports {
+		if rep.Kind == k {
+			n++
+		}
+	}
+	return n
 }
 
 // WriteJSON は報告を JSON で書き出す。
