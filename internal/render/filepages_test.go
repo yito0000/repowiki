@@ -63,3 +63,23 @@ func TestDecideFilePages_Decls(t *testing.T) {
 		t.Errorf("pages = %v", got)
 	}
 }
+
+func TestSplitDatabases_KeepsFiles(t *testing.T) {
+	repo := t.TempDir()
+	if err := SaveFilePages(repo, []string{"p/big.go"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveSplitDatabases(repo, []string{"db/migrations"}); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := LoadFilePages(repo)
+	dbs, _ := LoadSplitDatabases(repo)
+	if !slices.Equal(files, []string{"p/big.go"}) || !slices.Equal(dbs, []string{"db/migrations"}) {
+		t.Errorf("files = %v, split = %v", files, dbs)
+	}
+	// ファイルの記録を書き直しても、分けたデータベースの記録は残る
+	SaveFilePages(repo, nil)
+	if dbs, _ := LoadSplitDatabases(repo); !slices.Equal(dbs, []string{"db/migrations"}) {
+		t.Errorf("split = %v", dbs)
+	}
+}

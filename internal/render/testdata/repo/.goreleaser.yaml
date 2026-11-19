@@ -1,0 +1,5 @@
+builds:
+  - goos: [linux, darwin]
+    goarch: [amd64]
+archives:
+  - formats: [tar.gz]

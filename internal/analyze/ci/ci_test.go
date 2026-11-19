@@ -127,3 +127,58 @@ func TestAnalyze_NoCI(t *testing.T) {
 		t.Errorf("nodes = %d, warnings = %v", len(g.Nodes()), warns)
 	}
 }
+
+func TestAnalyze_Invokes(t *testing.T) {
+	g, warns := analyze(t, "build")
+	if len(warns) != 0 {
+		t.Errorf("warnings = %v", warns)
+	}
+	invokes := func(step string) []string {
+		var out []string
+		for _, e := range g.Outgoing(".github/workflows/ci.yml#jobs."+step, graph.EdgeInvokes) {
+			out = append(out, e.To)
+		}
+		return out
+	}
+	cases := []struct {
+		step string
+		want []string
+	}{
+		{"test.steps.0", []string{"make:Makefile#test"}},
+		{"test.steps.1", []string{"make:Makefile#build"}},
+		{"image.steps.0", []string{"docker:Dockerfile#1"}},
+		{"image.steps.1", []string{"docker:Dockerfile#build"}},
+		{"release.steps.0", []string{"release:.goreleaser.yaml"}},
+	}
+	for _, tc := range cases {
+		if got := invokes(tc.step); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s invokes %v, want %v", tc.step, got, tc.want)
+		}
+	}
+	if _, ok := g.Node("make:Makefile#build"); !ok {
+		t.Error("Makefile targets must be in the graph")
+	}
+	n, _ := g.Node(".github/workflows/ci.yml#jobs.release.steps.0")
+	if sd, _ := graph.Data[*graph.StepData](n); sd.With["args"] != "release --clean" {
+		t.Errorf("with = %v", sd.With)
+	}
+}
+
+func TestParseCommands(t *testing.T) {
+	cmds := ParseCommands("cd x && make -C sub lint $(T)\nGOOS=linux make\ndocker buildx build --file=deploy/Dockerfile --target=prod --platform linux/amd64 .\ngoreleaser release --config .goreleaser.yml # release\necho make")
+	if len(cmds) != 4 {
+		t.Fatalf("commands = %+v", cmds)
+	}
+	if c := cmds[0]; c.Dir != "sub" || !reflect.DeepEqual(c.Targets, []string{"lint"}) || !reflect.DeepEqual(c.Unresolved, []string{"$(T)"}) {
+		t.Errorf("make -C = %+v", c)
+	}
+	if c := cmds[1]; c.Tool != "make" || len(c.Targets) != 0 || c.Dir != "." {
+		t.Errorf("bare make = %+v", c)
+	}
+	if c := cmds[2]; c.File != "deploy/Dockerfile" || c.Target != "prod" {
+		t.Errorf("docker = %+v", c)
+	}
+	if c := cmds[3]; c.Tool != GoReleaser || c.File != ".goreleaser.yml" {
+		t.Errorf("goreleaser = %+v", c)
+	}
+}

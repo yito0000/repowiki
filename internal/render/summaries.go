@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -139,42 +140,67 @@ const FilePagesRelPath = ".repowiki/pages.yaml"
 
 type filePagesDoc struct {
 	Files []string `yaml:"files"`
+	// SplitDatabases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。
+	SplitDatabases []string `yaml:"split_databases,omitempty"`
 }
 
-// LoadFilePages は前回までに独立したページにしたファイルの記録を読む。
-func LoadFilePages(repoRoot string) ([]string, error) {
+func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
+	var doc filePagesDoc
 	data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(FilePagesRelPath)))
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return doc, nil
 	}
 	if err != nil {
-		return nil, err
+		return doc, err
 	}
-	var doc filePagesDoc
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, err
-	}
-	return doc.Files, nil
+	err = yaml.Unmarshal(data, &doc)
+	return doc, err
 }
 
-// SaveFilePages は独立したページにしたファイルの記録を書く。内容が同じなら書き直さない。
-func SaveFilePages(repoRoot string, files []string) error {
+func savePagesDoc(repoRoot string, doc filePagesDoc) error {
 	p := filepath.Join(repoRoot, filepath.FromSlash(FilePagesRelPath))
-	old, _ := LoadFilePages(repoRoot)
-	if strings.Join(old, "\n") == strings.Join(files, "\n") {
-		if _, err := os.Stat(p); err == nil || len(files) == 0 {
+	old, _ := loadPagesDoc(repoRoot)
+	if slices.Equal(old.Files, doc.Files) && slices.Equal(old.SplitDatabases, doc.SplitDatabases) {
+		if _, err := os.Stat(p); err == nil || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0) {
 			return nil
 		}
 	}
-	data, err := yaml.Marshal(filePagesDoc{Files: files})
+	data, err := yaml.Marshal(doc)
 	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
-	header := "# repowiki が独立したページにしたファイル。閾値を下回っても独立したページのまま出し、ファイルが消えたら外す。\n"
+	header := "# repowiki が分けたページの記録。閾値を下回っても分けたまま出し、ファイルやデータベースが消えたら外す。\n" +
+		"# files は独立したページにしたファイル、split_databases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。\n"
 	return os.WriteFile(p, append([]byte(header), data...), 0o644)
+}
+
+// LoadFilePages は前回までに独立したページにしたファイルの記録を読む。
+func LoadFilePages(repoRoot string) ([]string, error) {
+	doc, err := loadPagesDoc(repoRoot)
+	return doc.Files, err
+}
+
+// SaveFilePages は独立したページにしたファイルの記録を書く。ほかの記録は保つ。内容が同じなら書き直さない。
+func SaveFilePages(repoRoot string, files []string) error {
+	doc, _ := loadPagesDoc(repoRoot)
+	doc.Files = files
+	return savePagesDoc(repoRoot, doc)
+}
+
+// LoadSplitDatabases は前回までにテーブルごとのページに分けたスキーマの出どころを読む。
+func LoadSplitDatabases(repoRoot string) ([]string, error) {
+	doc, err := loadPagesDoc(repoRoot)
+	return doc.SplitDatabases, err
+}
+
+// SaveSplitDatabases はテーブルごとのページに分けたスキーマの出どころを書く。ほかの記録は保つ。
+func SaveSplitDatabases(repoRoot string, sources []string) error {
+	doc, _ := loadPagesDoc(repoRoot)
+	doc.SplitDatabases = sources
+	return savePagesDoc(repoRoot, doc)
 }
 
 // DecideFilePages は独立したページにするファイルを決める。

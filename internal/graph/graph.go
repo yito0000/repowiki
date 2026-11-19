@@ -29,6 +29,21 @@ const (
 	KindConfigKey NodeKind = "config-key"
 	// KindExternal は、リポジトリが参照する外部パッケージの宣言。
 	KindExternal NodeKind = "external"
+	// ビルドの設定のノード。Makefile のターゲット、Dockerfile のステージ、リリース自動化の設定。
+	KindMakeTarget    NodeKind = "make-target"
+	KindDockerStage   NodeKind = "docker-stage"
+	KindReleaseTarget NodeKind = "release-target"
+	// KindTag は git のタグ。
+	KindTag NodeKind = "tag"
+	// KindDocSection はリポジトリ内の Markdown の文書の、見出しごとの節。
+	KindDocSection NodeKind = "doc-section"
+	// データベースのテーブル、列、インデックス。
+	KindTable  NodeKind = "table"
+	KindColumn NodeKind = "column"
+	KindIndex  NodeKind = "index"
+	// IaC のリソース（Terraform、Kubernetes、Compose、Helm）と、展開しない外部の Terraform のモジュールの呼び出し。
+	KindInfraResource   NodeKind = "infra-resource"
+	KindInfraModuleCall NodeKind = "infra-module-call"
 )
 
 type EdgeKind string
@@ -38,8 +53,20 @@ const (
 	EdgeImports    EdgeKind = "imports"
 	EdgeCalls      EdgeKind = "calls"
 	EdgeImplements EdgeKind = "implements"
-	// EdgeNeeds は、依存するジョブから依存されるジョブへの辺。
+	// EdgeNeeds は、依存するジョブから依存されるジョブへの辺。Makefile のターゲットから前提のターゲットへの辺にも使う。
 	EdgeNeeds EdgeKind = "needs"
+	// EdgeBuilds は、Dockerfile のステージから、土台にする（FROM）か成果物を取り込む（COPY --from）別のステージへの辺。
+	EdgeBuilds EdgeKind = "builds"
+	// EdgeInvokes は、CI のステップから、そのステップが呼ぶ Makefile のターゲット、Dockerfile のステージ、リリース自動化の設定への辺。
+	EdgeInvokes EdgeKind = "invokes"
+	// EdgeForeignKey は、参照する列から参照される列への辺。属性 ForeignKeyData で制約か推定かを区別する。
+	EdgeForeignKey EdgeKind = "foreign-key"
+	// EdgeMapsTo は、テーブルを読み書きする Go の型からテーブルへの辺。
+	EdgeMapsTo EdgeKind = "maps-to"
+	// EdgeInfraRef は、IaC のリソースから、属性の中で参照する（Compose では depends_on で依存する）リソースへの辺。
+	EdgeInfraRef EdgeKind = "infra-ref"
+	// EdgeSelects は、Kubernetes の Service から、ラベルセレクタで選ぶワークロードへの辺。
+	EdgeSelects EdgeKind = "selects"
 	// EdgeReferences は、ファイルから、そのファイルが使う別のパッケージの宣言への辺。
 	EdgeReferences EdgeKind = "references"
 	// EdgeHandles は、エンドポイントからそれを処理する関数か型への辺。

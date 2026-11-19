@@ -19,3 +19,24 @@ func TestFlowchart_OrderIndependent(t *testing.T) {
 		t.Errorf("got:\n%s\n%s\nwant:\n%s", a, b, want)
 	}
 }
+
+func TestNestedFlowchart(t *testing.T) {
+	got := NestedFlowchart("TB",
+		[]Group{{ID: "vpc", Label: "VPC"}, {ID: "subnet", Label: "subnet", Parent: "vpc"}},
+		[]GroupedNode{{Node: Node{ID: "web", Label: "web"}, Group: "subnet"}, {Node: Node{ID: "app", Label: "app"}, Group: "subnet"}, {Node: Node{ID: "dns", Label: "dns"}}},
+		[]Edge{{From: "web", To: "app"}, {From: "dns", To: "vpc"}, {From: "web", To: "missing"}})
+	want := `flowchart TB
+  subgraph g1["VPC"]
+    subgraph g0["subnet"]
+      n0["app"]
+      n2["web"]
+    end
+  end
+  n1["dns"]
+  n1 --> g1
+  n2 --> n0
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

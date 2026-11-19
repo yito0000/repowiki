@@ -1,0 +1,22 @@
+version: 2
+builds:
+  - main: ./cmd/app
+    binary: app
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+release:
+  github:
+    owner: example
+    name: app
+brews:
+  - repository:
+      owner: example
+      name: homebrew-tap
+dockers:
+  - image_templates:
+      - "ghcr.io/example/app:{{ .Version }}"

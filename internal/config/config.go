@@ -31,6 +31,8 @@ type Config struct {
 	FilePageDecls int
 	// DiagramMaxNodes は一つの図に載せるノードの数の上限。0 なら既定値。
 	DiagramMaxNodes int
+	// InferForeignKeys は、列名から推定した外部キーを ER 図に点線で描くことを示す。
+	InferForeignKeys bool
 }
 
 // Models は段階ごとのモデル名。Summary はファイル要約とパッケージ要約、Page はそれ以外に使う。
@@ -197,6 +199,10 @@ func Load(repoRoot string) (Config, []string, error) {
 				default:
 					warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q in models is ignored", RelPath, val.Content[j].Line, k))
 				}
+			}
+		case "infer_foreign_keys":
+			if err := val.Decode(&cfg.InferForeignKeys); err != nil {
+				return cfg, nil, invalid(fmt.Errorf("must be true or false"))
 			}
 		case "file_page_lines", "file_page_decls", "diagram_max_nodes":
 			var n int

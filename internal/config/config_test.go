@@ -114,3 +114,16 @@ func TestWriteInitial(t *testing.T) {
 		t.Error("must not overwrite an existing config")
 	}
 }
+
+func TestLoad_InferForeignKeys(t *testing.T) {
+	cfg, _, err := Load(writeConfig(t, "infer_foreign_keys: true\n"))
+	if err != nil || !cfg.InferForeignKeys {
+		t.Errorf("cfg = %+v, err = %v", cfg, err)
+	}
+	if cfg, _, _ := Load(t.TempDir()); cfg.WithDefaults().InferForeignKeys {
+		t.Error("the default must be false")
+	}
+	if _, _, err := Load(writeConfig(t, "infer_foreign_keys: maybe\n")); err == nil || !strings.Contains(err.Error(), "infer_foreign_keys") {
+		t.Errorf("err = %v", err)
+	}
+}

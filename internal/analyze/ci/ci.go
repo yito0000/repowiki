@@ -22,12 +22,25 @@ const GitHubActions = "github-actions"
 // WorkflowsDir は GitHub Actions のワークフローを置くディレクトリ。
 const WorkflowsDir = ".github/workflows"
 
-// Analyze は repoRoot の CI の定義を読み、g にノードと辺を足す。
+// Analyze は repoRoot の CI の定義とビルドの設定（Makefile、Dockerfile、GoReleaser）を読み、g にノードと辺を足す。
+// ステップからは、そのステップが呼ぶビルドの設定への辺を張る。
 // 読めない定義ファイルは warn で知らせ、ほかのファイルの解析を続ける。
 func Analyze(repoRoot string, g *graph.Graph, warn func(string)) error {
 	if warn == nil {
 		warn = func(string) {}
 	}
+	bf, err := analyzeBuild(repoRoot, g, warn)
+	if err != nil {
+		return err
+	}
+	if err := analyzeWorkflows(repoRoot, g, warn); err != nil {
+		return err
+	}
+	bf.linkSteps(g)
+	return nil
+}
+
+func analyzeWorkflows(repoRoot string, g *graph.Graph, warn func(string)) error {
 	dir := filepath.Join(repoRoot, filepath.FromSlash(WorkflowsDir))
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
@@ -173,6 +186,16 @@ func parseGitHubActions(rel string, data []byte, warn func(string)) (*workflow, 
 				}
 				if x := lookup(s, "run"); x != nil {
 					sd.Run = strings.TrimRight(x.Value, "\n")
+				}
+				if x := lookup(s, "with"); x != nil && x.Kind == yaml.MappingNode {
+					for i := 0; i+1 < len(x.Content); i += 2 {
+						if v := x.Content[i+1]; v.Kind == yaml.ScalarNode {
+							if sd.With == nil {
+								sd.With = map[string]string{}
+							}
+							sd.With[x.Content[i].Value] = v.Value
+						}
+					}
 				}
 			}
 			stepID := graph.StepID(rel, k.Value, n)

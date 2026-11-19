@@ -239,6 +239,8 @@ type StepData struct {
 	Uses    string `json:"uses,omitempty"`
 	Version string `json:"version,omitempty"`
 	Run     string `json:"run,omitempty"`
+	// With はアクションに渡す入力のうち、文字列で書かれたもの。
+	With map[string]string `json:"with,omitempty"`
 }
 
 func (d *StepData) HashInput() []byte { return jsonHash(d) }
@@ -358,3 +360,275 @@ func (d *ExternalData) PkgGoDevURL() string {
 	}
 	return u
 }
+
+// MakeTargetData は Makefile のターゲットの属性。変数は展開せず、書かれた文字列のまま持つ。
+type MakeTargetData struct {
+	File   string `json:"file"`
+	Target string `json:"target"`
+	// Prerequisites は前提のターゲット。書かれた順に持つ。
+	Prerequisites []string `json:"prerequisites,omitempty"`
+	// Recipe はレシピの行（先頭のタブを除く）。
+	Recipe []string `json:"recipe,omitempty"`
+	// Phony は .PHONY に挙げられていることを示す。
+	Phony bool `json:"phony,omitempty"`
+	// Default は、引数なしの make で作られる、ファイルの最初のターゲットであることを示す。
+	Default bool `json:"default,omitempty"`
+}
+
+func (d *MakeTargetData) HashInput() []byte { return jsonHash(d) }
+
+// DockerStageData は Dockerfile のステージの属性。
+type DockerStageData struct {
+	File string `json:"file"`
+	// Name は AS で付けた名前。なければ空。
+	Name  string `json:"name,omitempty"`
+	Index int    `json:"index"`
+	// Base は FROM のイメージ（別のステージの名前のこともある）。
+	Base string `json:"base"`
+	// CopyFrom は COPY --from で取り込むステージかイメージ。書かれた順に持つ。
+	CopyFrom []string `json:"copyFrom,omitempty"`
+	// Final はファイルの最後のステージ（--target を指定しないビルドの結果）であることを示す。
+	Final bool `json:"final,omitempty"`
+	// Artifacts は COPY --from で取り込んだ先のパス。最終ステージでは最終イメージに含まれる成果物になる。
+	Artifacts  []string `json:"artifacts,omitempty"`
+	Entrypoint string   `json:"entrypoint,omitempty"`
+	Cmd        string   `json:"cmd,omitempty"`
+	Expose     []string `json:"expose,omitempty"`
+}
+
+func (d *DockerStageData) HashInput() []byte { return jsonHash(d) }
+
+// ReleaseTargetData はリリース自動化の設定（GoReleaser など）の属性。書かれていない項目は空にし、ツールの既定値で補わない。
+type ReleaseTargetData struct {
+	File string `json:"file"`
+	Tool string `json:"tool"` // goreleaser
+	// GOOS と GOARCH はビルドの対象。すべてのビルドの和を名前の順に持つ。
+	GOOS   []string `json:"goos,omitempty"`
+	GOARCH []string `json:"goarch,omitempty"`
+	// Binaries はビルドする実行ファイルの名前か main のパッケージ。
+	Binaries []string `json:"binaries,omitempty"`
+	// Formats は成果物の形式（tar.gz、zip、deb など）。
+	Formats      []string             `json:"formats,omitempty"`
+	Destinations []ReleaseDestination `json:"destinations,omitempty"`
+}
+
+// ReleaseDestination は成果物の配布先。Kind は release（GitHub Releases など）、brew、docker、scoop、nfpm、blob、snapcraft など。
+type ReleaseDestination struct {
+	Kind   string `json:"kind"`
+	Target string `json:"target,omitempty"`
+}
+
+func (d *ReleaseTargetData) HashInput() []byte { return jsonHash(d) }
+
+func (d *ReleaseTargetData) sortSlices() {
+	sort.Strings(d.GOOS)
+	sort.Strings(d.GOARCH)
+	sort.Strings(d.Binaries)
+	sort.Strings(d.Formats)
+	sort.Slice(d.Destinations, func(i, j int) bool {
+		if d.Destinations[i].Kind != d.Destinations[j].Kind {
+			return d.Destinations[i].Kind < d.Destinations[j].Kind
+		}
+		return d.Destinations[i].Target < d.Destinations[j].Target
+	})
+}
+
+// TagData は git のタグの属性。
+type TagData struct {
+	Name string `json:"name"`
+	// Commit はタグが指すコミットのハッシュ。注釈付きのタグもコミットまで辿る。
+	Commit string `json:"commit"`
+}
+
+// HashInput は指すコミットだけから計算する。付け替えたときだけ版が変わる。
+func (d *TagData) HashInput() []byte { return []byte(d.Commit) }
+
+// DocSectionData は文書の見出しごとの節の属性。
+type DocSectionData struct {
+	File string `json:"file"`
+	// Headings は祖先から自分までの見出しの文字列。
+	Headings []string `json:"headings"`
+	Level    int      `json:"level"`
+	// Body は見出しの次の行から、次の見出し（子の節を含む）の手前までの本文。
+	Body       string      `json:"body,omitempty"`
+	CodeBlocks []CodeBlock `json:"codeBlocks,omitempty"`
+}
+
+// CodeBlock は節の中のコードブロック。
+type CodeBlock struct {
+	Lang string `json:"lang,omitempty"`
+	Text string `json:"text"`
+}
+
+// Heading は節の見出しの文字列を返す。
+func (d *DocSectionData) Heading() string {
+	if len(d.Headings) == 0 {
+		return ""
+	}
+	return d.Headings[len(d.Headings)-1]
+}
+
+// HashInput は節の本文から計算する。子の節の本文は Body に含めないので、子を変えても親の版は変わらない。
+func (d *DocSectionData) HashInput() []byte { return []byte(d.Body) }
+
+// スキーマの出どころの種類。
+const (
+	SchemaMigrate = "golang-migrate"
+	SchemaGoose   = "goose"
+	SchemaFile    = "schema"
+	SchemaORM     = "orm"
+)
+
+// TableData はテーブルの属性。
+type TableData struct {
+	// Source はスキーマの出どころ。Origin はその種類（golang-migrate、goose、schema、orm）。
+	Source string `json:"source"`
+	Origin string `json:"origin"`
+	Schema string `json:"schema"`
+	Name   string `json:"name"`
+	// Comment は COMMENT ON TABLE のコメント。
+	Comment string `json:"comment,omitempty"`
+	// PrimaryKey は主キーの列。定義の順に持つ。
+	PrimaryKey  []string     `json:"primaryKey,omitempty"`
+	Constraints []Constraint `json:"constraints,omitempty"`
+}
+
+// Constraint はテーブルの制約。Kind は primary-key、unique、foreign-key、check のいずれか。
+type Constraint struct {
+	Kind    string   `json:"kind"`
+	Name    string   `json:"name,omitempty"`
+	Columns []string `json:"columns,omitempty"`
+	// RefTable と RefColumns は外部キーの参照先（スキーマを含む名前）。
+	RefTable   string   `json:"refTable,omitempty"`
+	RefColumns []string `json:"refColumns,omitempty"`
+	OnDelete   string   `json:"onDelete,omitempty"`
+	// Expr は CHECK の式。
+	Expr string `json:"expr,omitempty"`
+}
+
+// QualifiedName は <スキーマ>.<テーブル> を返す。
+func (d *TableData) QualifiedName() string { return d.Schema + "." + d.Name }
+
+func (d *TableData) HashInput() []byte { return jsonHash(d) }
+
+// ColumnData は列の属性。Position は 0 から数えた定義の順で、直列化しても並びを保つ。
+type ColumnData struct {
+	Table      string `json:"table"` // テーブルのノード ID
+	Name       string `json:"name"`
+	Position   int    `json:"position"`
+	Type       string `json:"type"`
+	NotNull    bool   `json:"notNull,omitempty"`
+	Default    string `json:"default,omitempty"`
+	PrimaryKey bool   `json:"primaryKey,omitempty"`
+	Comment    string `json:"comment,omitempty"`
+}
+
+func (d *ColumnData) HashInput() []byte { return jsonHash(d) }
+
+// IndexData はインデックスの属性。
+type IndexData struct {
+	Table   string   `json:"table"` // テーブルのノード ID
+	Name    string   `json:"name"`
+	Columns []string `json:"columns"`
+	Unique  bool     `json:"unique,omitempty"`
+	Method  string   `json:"method,omitempty"`
+	Where   string   `json:"where,omitempty"`
+}
+
+func (d *IndexData) HashInput() []byte { return jsonHash(d) }
+
+// ForeignKeyData は foreign-key の辺の属性。
+type ForeignKeyData struct {
+	// Inferred は、制約ではなく列名（customer_id など）から推定したことを示す。
+	Inferred   bool   `json:"inferred,omitempty"`
+	Constraint string `json:"constraint,omitempty"`
+}
+
+func (ForeignKeyData) edgeData() {}
+
+// MapsToData は maps-to の辺の属性。
+type MapsToData struct {
+	// Via は対応を決めた手がかり（gorm、db、TableName、sqlc）。
+	Via string `json:"via"`
+}
+
+func (MapsToData) edgeData() {}
+
+// IaC の種類。
+const (
+	InfraTerraform  = "terraform"
+	InfraKubernetes = "kubernetes"
+	InfraCompose    = "compose"
+	InfraHelm       = "helm"
+)
+
+// InfraResourceData は IaC のリソースの属性。
+type InfraResourceData struct {
+	System string `json:"system"`
+	// Kind はリソースの種類（aws_vpc、Deployment、service、chart など）。Name はリソースの名前。
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	// Module は Terraform のモジュールのディレクトリ。Data はデータソースであることを示す。
+	Module string `json:"module,omitempty"`
+	Data   bool   `json:"data,omitempty"`
+	// Namespace は Kubernetes の名前空間。書かれていなければ空。
+	Namespace string `json:"namespace,omitempty"`
+	// Attributes は定数で書かれた主な属性（cidr_block、instance_type、replicas、image など）。
+	Attributes map[string]string `json:"attributes,omitempty"`
+	// Labels は Kubernetes のラベル（ワークロードではテンプレートのラベル）。
+	Labels map[string]string `json:"labels,omitempty"`
+	// EnvValues は環境（tfvars のファイルや Kustomize の overlay）ごとの属性の値。環境の名前、属性の名前の順に並べる。
+	EnvValues []EnvValue `json:"envValues,omitempty"`
+	// Presence は count や for_each によって環境ごとに有無が変わるときの、環境ごとの有無。
+	Presence []EnvPresence `json:"presence,omitempty"`
+	// Multiple は for_each や count で一つのノードが複数のリソースを表しうることを示す。
+	Multiple bool `json:"multiple,omitempty"`
+	// Undetermined は count や for_each の値を静的に決められなかったことを示す（環境による）。
+	Undetermined bool `json:"undetermined,omitempty"`
+	// NotRendered は Helm のテンプレートを描画していないことを示す。
+	NotRendered bool `json:"notRendered,omitempty"`
+	// Templates は Helm のテンプレートに書かれたリソース（描画していない値のまま）。
+	Templates []HelmTemplate `json:"templates,omitempty"`
+}
+
+// EnvValue は一つの環境での属性の値。
+type EnvValue struct {
+	Env   string `json:"env"`
+	Attr  string `json:"attr"`
+	Value string `json:"value"`
+}
+
+// EnvPresence は一つの環境でのリソースの有無。
+type EnvPresence struct {
+	Env     string `json:"env"`
+	Present bool   `json:"present"`
+}
+
+// HelmTemplate は Helm のテンプレートのファイルに書かれたリソース。Name は {{ }} を含みうる描画していない値。
+type HelmTemplate struct {
+	File string `json:"file"`
+	Kind string `json:"kind"`
+	Name string `json:"name,omitempty"`
+}
+
+func (d *InfraResourceData) HashInput() []byte { return jsonHash(d) }
+
+func (d *InfraResourceData) sortSlices() {
+	sort.Slice(d.EnvValues, func(i, j int) bool {
+		if d.EnvValues[i].Env != d.EnvValues[j].Env {
+			return d.EnvValues[i].Env < d.EnvValues[j].Env
+		}
+		return d.EnvValues[i].Attr < d.EnvValues[j].Attr
+	})
+	sort.Slice(d.Presence, func(i, j int) bool { return d.Presence[i].Env < d.Presence[j].Env })
+}
+
+// InfraModuleCallData は展開しない Terraform のモジュールの呼び出しの属性。
+type InfraModuleCallData struct {
+	Module  string `json:"module"` // 呼び出すモジュールのディレクトリ
+	Name    string `json:"name"`
+	Source  string `json:"source"`
+	Version string `json:"version,omitempty"`
+}
+
+func (d *InfraModuleCallData) HashInput() []byte { return jsonHash(d) }

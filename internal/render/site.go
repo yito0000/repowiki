@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
 	"github.com/yito0000/repowiki/internal/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/llm"
@@ -36,6 +37,19 @@ type Site struct {
 	Components *registry.Registry
 	// ComponentDescriptions はコンポーネントの slug ごとの説明。
 	ComponentDescriptions map[string][]llm.Block
+	// BuildDeployDescriptions はジョブのノード ID ごとの、ジョブが作るものと出す先の説明。
+	BuildDeployDescriptions map[string][]llm.Block
+	// DBSources はスキーマの出どころ。SplitDatabases は前回テーブルごとのページに分けた出どころ。
+	DBSources      []sqlanalyze.Source
+	SplitDatabases []string
+	// Frozen は --frozen の指定。記録にない出どころをテーブルごとのページに分けない。
+	Frozen bool
+	// InferForeignKeys は推定の外部キーを ER 図に点線で描くことを示す。
+	InferForeignKeys bool
+	// TableDescriptions はテーブルのノード ID ごとの用途の説明。
+	TableDescriptions map[string][]llm.Block
+	// InfraDescriptions は IaC のリソースのノード ID ごとの説明。nil なら説明の列を載せない。
+	InfraDescriptions map[string][]llm.Block
 	// MaxNodes は図のノードの数の上限。0 なら既定値。
 	MaxNodes int
 }
@@ -105,8 +119,29 @@ func (s *Site) Build() (map[string][]byte, error) {
 	}); ap != nil {
 		pages = append(pages, &page{path: ap.Path, blocks: ap.Blocks})
 	}
-	if dp := designdoc.BuildDeploy(s.Graph, l); dp != nil {
+	if dp := designdoc.BuildDeploy(designdoc.BuildDeployInput{
+		Graph: s.Graph, Links: l, Descriptions: s.BuildDeployDescriptions,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); dp != nil {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
+	}
+
+	dbPages, _ := designdoc.Database(designdoc.DatabaseInput{
+		Graph: s.Graph, Links: l, Sources: s.DBSources, Split: s.SplitDatabases, Frozen: s.Frozen, MaxNodes: s.MaxNodes,
+		InferForeignKeys: s.InferForeignKeys, Descriptions: s.TableDescriptions,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	})
+	for _, dp := range dbPages {
+		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
+	}
+	if ip := designdoc.Infrastructure(designdoc.InfrastructureInput{
+		Graph: s.Graph, Links: l, MaxNodes: s.MaxNodes, Descriptions: s.InfraDescriptions,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); ip != nil {
+		pages = append(pages, &page{path: ip.Path, blocks: ip.Blocks})
+	}
+	if rp := designdoc.Release(s.Graph, l); rp != nil {
+		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})
 	}
 
 	files := map[string][]byte{}

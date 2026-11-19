@@ -3,6 +3,7 @@ package vcs
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"sort"
 	"strconv"
@@ -50,4 +51,39 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 func HasTags(ctx context.Context, dir string) bool {
 	out, err := git(ctx, dir, "tag", "--list")
 	return err == nil && strings.TrimSpace(out) != ""
+}
+
+// Tag は git のタグと、それが指すコミット。
+type Tag struct {
+	Name   string
+	Commit string
+}
+
+// ErrNotRepository は、dir が git のリポジトリの中にないことを示す。
+var ErrNotRepository = errors.New("not a git repository")
+
+// Tags は dir を含む git のリポジトリのすべてのタグを、名前の順に返す。注釈付きのタグは指すコミットまで辿る。
+// git のリポジトリでなければ ErrNotRepository を返す。
+func Tags(ctx context.Context, dir string) ([]Tag, error) {
+	if _, err := git(ctx, dir, "rev-parse", "--git-dir"); err != nil {
+		return nil, ErrNotRepository
+	}
+	out, err := git(ctx, dir, "for-each-ref", "--format=%(refname:short) %(objectname) %(*objectname)", "refs/tags")
+	if err != nil {
+		return nil, err
+	}
+	var tags []Tag
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+		t := Tag{Name: f[0], Commit: f[1]}
+		if len(f) >= 3 {
+			t.Commit = f[2] // 注釈付きのタグ
+		}
+		tags = append(tags, t)
+	}
+	sort.Slice(tags, func(i, j int) bool { return tags[i].Name < tags[j].Name })
+	return tags, nil
 }

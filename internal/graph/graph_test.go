@@ -2,6 +2,9 @@ package graph
 
 import (
 	"bytes"
+	"encoding/json"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -201,5 +204,104 @@ func TestMarshal_EntryNodes(t *testing.T) {
 		if err != nil || string(b) != want[i] {
 			t.Errorf("got %s, want %s (%v)", b, want[i], err)
 		}
+	}
+}
+
+func TestContentHash_Tag(t *testing.T) {
+	a := Node{ID: TagID("v1.2.0"), Kind: KindTag, Data: &TagData{Name: "v1.2.0", Commit: "aaa"}}
+	moved := Node{ID: TagID("v1.2.0"), Kind: KindTag, Data: &TagData{Name: "v1.2.0", Commit: "bbb"}}
+	renamed := Node{ID: TagID("v1.2.1"), Kind: KindTag, Data: &TagData{Name: "v1.2.1", Commit: "aaa"}}
+	if ContentHash(a) == ContentHash(moved) {
+		t.Error("moving the tag to another commit must change the hash")
+	}
+	if ContentHash(a) != ContentHash(renamed) {
+		t.Error("the hash must depend only on the commit")
+	}
+}
+
+func TestDocSectionID(t *testing.T) {
+	if got := DocSectionID(`docs\testing.md`, []string{"テスト方針", "境界値"}); got != "docs/testing.md#テスト方針/境界値" {
+		t.Errorf("id = %q", got)
+	}
+	if got := DocSectionID("README.md", []string{"repowiki"}); got != "README.md#repowiki" {
+		t.Errorf("id = %q", got)
+	}
+}
+
+func TestMarshal_BuildNodes(t *testing.T) {
+	n := Node{ID: ReleaseTargetID(".goreleaser.yaml"), Kind: KindReleaseTarget, Data: &ReleaseTargetData{
+		File: ".goreleaser.yaml", Tool: "goreleaser", GOOS: []string{"windows", "linux"},
+		Destinations: []ReleaseDestination{{Kind: "release"}, {Kind: "brew", Target: "o/tap"}},
+	}}
+	g := New()
+	if err := g.AddNode(n); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := g.Node(n.ID)
+	b, err := Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"id":"release:.goreleaser.yaml","kind":"release-target","name":"","location":{},"data":{"file":".goreleaser.yaml","tool":"goreleaser","goos":["linux","windows"],"destinations":[{"kind":"brew","target":"o/tap"},{"kind":"release"}]}}`
+	if string(b) != want {
+		t.Errorf("marshal:\n%s\nwant:\n%s", b, want)
+	}
+	for id, wantID := range map[string]string{
+		MakeTargetID("sub/Makefile", "build"): "make:sub/Makefile#build",
+		DockerStageID("Dockerfile", "build"):  "docker:Dockerfile#build",
+		TagID("v2.0.0"):                       "git:tag/v2.0.0",
+	} {
+		if id != wantID {
+			t.Errorf("id = %q, want %q", id, wantID)
+		}
+	}
+}
+
+func TestTableID_Sources(t *testing.T) {
+	a, b := TableID("services/a/migrations", "public", "users"), TableID("services/b/migrations", "public", "users")
+	if a == b || a != "db:services/a/migrations#public.users" {
+		t.Errorf("ids = %q, %q", a, b)
+	}
+	if got := ColumnID("db/migrations", "public", "orders", "customer_id"); got != "db:db/migrations#public.orders.customer_id" {
+		t.Errorf("column id = %q", got)
+	}
+}
+
+func TestMarshal_ColumnOrder(t *testing.T) {
+	g := New()
+	table := TableID("db/migrations", "public", "orders")
+	for i, name := range []string{"id", "status", "customer_id"} {
+		g.AddNode(Node{ID: ColumnID("db/migrations", "public", "orders", name), Kind: KindColumn, Name: name, Data: &ColumnData{Table: table, Name: name, Position: i, Type: "text"}})
+	}
+	var got []string
+	for _, n := range g.NodesOfKind(KindColumn) {
+		b, _ := Marshal(n)
+		var back struct {
+			Data ColumnData `json:"data"`
+		}
+		if err := json.Unmarshal(b, &back); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, back.Data.Name+"@"+strconv.Itoa(back.Data.Position))
+	}
+	// ID の順に並んでも、定義の順は属性に残る
+	if strings.Join(got, ",") != "customer_id@2,id@0,status@1" {
+		t.Errorf("columns = %v", got)
+	}
+}
+
+func TestMarshal_EnvValuesOrder(t *testing.T) {
+	g := New()
+	id := TerraformID("infra", "aws_instance.app")
+	g.AddNode(Node{ID: id, Kind: KindInfraResource, Data: &InfraResourceData{System: InfraTerraform, Kind: "aws_instance", Name: "app",
+		EnvValues: []EnvValue{{Env: "prod", Attr: "count", Value: "3"}, {Env: "dev", Attr: "instance_type", Value: "t3.micro"}, {Env: "dev", Attr: "count", Value: "1"}}}})
+	n, _ := g.Node(id)
+	b, _ := Marshal(n)
+	want := `"envValues":[{"env":"dev","attr":"count","value":"1"},{"env":"dev","attr":"instance_type","value":"t3.micro"},{"env":"prod","attr":"count","value":"3"}]`
+	if !strings.Contains(string(b), want) {
+		t.Errorf("marshal = %s", b)
+	}
+	if id != "infra#aws_instance.app" || KubernetesID("deploy/app.yaml", "Deployment", "api") != "deploy/app.yaml#Deployment/api" {
+		t.Errorf("ids = %s", id)
 	}
 }

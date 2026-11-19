@@ -67,3 +67,52 @@ func EnvConfigID(name string) string { return "config:env:" + name }
 
 // ViperConfigID は viper の設定のキーの ID を返す。
 func ViperConfigID(key string) string { return "config:viper:" + key }
+
+// MakeTargetID は Makefile のターゲットの ID を返す。例：make:Makefile#build
+func MakeTargetID(makefile, target string) string { return "make:" + FileID(makefile) + "#" + target }
+
+// DockerStageID は Dockerfile のステージの ID を返す。名前のないステージは 0 から数えた番号を名前の代わりにする。
+// 例：docker:Dockerfile#build
+func DockerStageID(dockerfile, stage string) string {
+	return "docker:" + FileID(dockerfile) + "#" + stage
+}
+
+// ReleaseTargetID はリリース自動化の設定の ID を返す。例：release:.goreleaser.yaml
+func ReleaseTargetID(relPath string) string { return "release:" + FileID(relPath) }
+
+// TagID は git のタグの ID を返す。例：git:tag/v1.2.0
+func TagID(name string) string { return "git:tag/" + name }
+
+// DocSectionID は文書の節の ID を返す。headings は祖先から自分までの見出し。例：docs/testing.md#テスト方針/境界値
+// 祖先まで含めても重なる節の "~2" などの付け足しは、呼ぶ側が headings の最後の要素に付ける。
+func DocSectionID(relPath string, headings []string) string {
+	return FileID(relPath) + "#" + strings.Join(headings, "/")
+}
+
+// TableID はテーブルの ID を返す。source はスキーマの出どころ（マイグレーションのディレクトリ、スキーマ定義のファイル、
+// ORM のモデルのパッケージ）。例：db:db/migrations#public.orders
+func TableID(source, schema, table string) string { return "db:" + source + "#" + schema + "." + table }
+
+// ColumnID は列の ID を返す。例：db:db/migrations#public.orders.customer_id
+func ColumnID(source, schema, table, column string) string {
+	return TableID(source, schema, table) + "." + column
+}
+
+// IndexID はインデックスの ID を返す。PostgreSQL のインデックスの名前はスキーマの中で一意なので、テーブルではなくスキーマで区切る。
+// 例：db:db/migrations#index:public.orders_status_idx
+func IndexID(source, schema, name string) string {
+	return "db:" + source + "#index:" + schema + "." + name
+}
+
+// TerraformID は Terraform のリソース、データソース、モジュールの呼び出しの ID を返す。
+// ファイルを移しても変わらないよう、モジュールのディレクトリとアドレスで作る。例：infra#aws_vpc.main、infra#module.vpc
+func TerraformID(moduleDir, address string) string { return FileID(moduleDir) + "#" + address }
+
+// KubernetesID は Kubernetes のリソースの ID を返す。例：deploy/app.yaml#Deployment/api
+func KubernetesID(file, kind, name string) string { return FileID(file) + "#" + kind + "/" + name }
+
+// ComposeID は Compose のサービスの ID を返す。例：docker-compose.yml#services.api
+func ComposeID(file, service string) string { return FileID(file) + "#services." + service }
+
+// HelmChartID は Helm のチャートの ID を返す。例：charts/app#Chart
+func HelmChartID(dir string) string { return FileID(dir) + "#Chart" }

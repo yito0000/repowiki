@@ -5,17 +5,33 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/render/block"
 	"github.com/yito0000/repowiki/internal/render/mermaid"
 )
 
 // BuildDeployPath は設計書「ビルドとデプロイ」のページのパス。
 const BuildDeployPath = "design/build-deploy.md"
 
-// BuildDeploy は CI のワークフローからビルドとデプロイのページを組み立てる。
-// ワークフローが一つもなければ nil を返す。
-func BuildDeploy(g *graph.Graph, l Links) *Page {
+// BuildDeployInput はビルドとデプロイのページの入力。
+type BuildDeployInput struct {
+	Graph *graph.Graph
+	Links Links
+	// Descriptions はジョブのノード ID ごとの、ジョブが作るものと出す先の説明。nil なら（--no-llm）事実だけを書く。
+	Descriptions map[string][]llm.Block
+	// LLMBlock は LLM のブロックを、根拠のリンクを付けたページのブロックにする。
+	LLMBlock func(from string, b llm.Block) block.Block
+}
+
+// BuildDeploy は CI のワークフローとビルドの設定からビルドとデプロイのページを組み立てる。
+// ワークフローもビルドの設定も一つもなければ nil を返す。
+func BuildDeploy(in BuildDeployInput) *Page {
+	g, l := in.Graph, in.Links
 	workflows := g.NodesOfKind(graph.KindWorkflow)
-	if len(workflows) == 0 {
+	makeTargets := g.NodesOfKind(graph.KindMakeTarget)
+	stages := g.NodesOfKind(graph.KindDockerStage)
+	releases := g.NodesOfKind(graph.KindReleaseTarget)
+	if len(workflows)+len(makeTargets)+len(stages)+len(releases) == 0 {
 		return nil
 	}
 	p := &Page{Path: BuildDeployPath}
@@ -24,7 +40,18 @@ func BuildDeploy(g *graph.Graph, l Links) *Page {
 	for _, w := range workflows {
 		all = append(all, w.ID)
 	}
-	p.para("CI の定義から取り出したワークフローごとに、動くきっかけ、ジョブ、ジョブの依存を示す。", all...)
+	if len(workflows) > 0 {
+		p.para("CI の定義から取り出したワークフローごとに、動くきっかけ、ジョブ、ジョブの依存を示す。", all...)
+	}
+	var build []string
+	for _, ns := range [][]graph.Node{makeTargets, stages, releases} {
+		for _, n := range ns {
+			build = append(build, n.ID)
+		}
+	}
+	if len(build) > 0 {
+		p.para("ビルドの手順の節に、Makefile のターゲット、Dockerfile のステージ、GoReleaser の設定を示す。", build...)
+	}
 
 	for _, w := range workflows {
 		wd, _ := graph.Data[*graph.WorkflowData](w)
@@ -103,7 +130,10 @@ func BuildDeploy(g *graph.Graph, l Links) *Page {
 				p.row([]string{code(jd.Key), mdLink(strconv.Itoa(sd.Index+1), l.Source(p.Path, s.Location.File, s.Location.StartLine)), sd.Name, content}, s.ID)
 			}
 		}
+
+		jobOutputs(p, in, jobs)
 	}
+	buildSteps(p, g, l, makeTargets, stages, releases)
 	return p
 }
 

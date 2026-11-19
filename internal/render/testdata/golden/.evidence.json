@@ -166,6 +166,38 @@
     },
     {
       "page": "design/build-deploy.md",
+      "hash": "sha256:3115998cd5a9cee84e7f61a3717a28dba5795072957e2a1158a50c824a262746",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.release.steps.0",
+          "version": "sha256:83746774d045a33ecec219cbb10f9767474ac89740b509a36b7ae283e2777ff3",
+          "file": ".github/workflows/ci.yml",
+          "line": 24
+        },
+        {
+          "id": "make:Makefile#upload",
+          "version": "sha256:2c374b7f8f1d7583de6b18068759db0d0043870960cba6bb4d34097b944a17e9",
+          "file": "Makefile",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:352fd2b0610ddd4af56485fab51aecdcfbc8d18a98be785bf4264a8e85517525",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
       "hash": "sha256:3a406f6acc00b4a60e595a82d5ec955a5e4bb81a82456ea2e6ca4e03b0c823e0",
       "basis": "fact",
       "evidence": [
@@ -174,6 +206,25 @@
           "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
           "file": ".github/workflows/ci.yml",
           "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:3b59a0ead39c4daced86f5e4b310ce9e59444340420015c3867d9f5903645bfd",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "make:Makefile#dist",
+          "version": "sha256:5de75e35cfc951d8b5f5b41da74ba9f605cdb6863d239cf3130df14902ccc9fd",
+          "file": "Makefile",
+          "line": 3
+        },
+        {
+          "id": "make:Makefile#upload",
+          "version": "sha256:2c374b7f8f1d7583de6b18068759db0d0043870960cba6bb4d34097b944a17e9",
+          "file": "Makefile",
+          "line": 6
         }
       ]
     },
@@ -201,6 +252,10 @@
           "line": 12
         }
       ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:443f5b7168e5f95811de883de039d53fd5a2478d603e11c83fd3c03a64607093"
     },
     {
       "page": "design/build-deploy.md",
@@ -268,6 +323,23 @@
     },
     {
       "page": "design/build-deploy.md",
+      "hash": "sha256:4a268362dea21658b81b4c0cc2a05a1fbfef768dfb90d1056c8fc3797daff144"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:4bdfabdca8070438294e7d408e448c65893856c0cfe0352290ddf0bdc8b70264",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "make:Makefile#dist",
+          "version": "sha256:5de75e35cfc951d8b5f5b41da74ba9f605cdb6863d239cf3130df14902ccc9fd",
+          "file": "Makefile",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
       "hash": "sha256:5c158e06a5708aeecfc4fe7ea818273787931618bcf51b2accb27f8a77897b88",
       "basis": "fact",
       "evidence": [
@@ -294,11 +366,91 @@
     },
     {
       "page": "design/build-deploy.md",
+      "hash": "sha256:6038a78c60008b20961edc9fa3709445e27194f5d2c800d4238d1ca979e5229d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml#jobs.release.steps.0",
+          "version": "sha256:83746774d045a33ecec219cbb10f9767474ac89740b509a36b7ae283e2777ff3",
+          "file": ".github/workflows/ci.yml",
+          "line": 24
+        },
+        {
+          "id": "make:Makefile#dist",
+          "version": "sha256:5de75e35cfc951d8b5f5b41da74ba9f605cdb6863d239cf3130df14902ccc9fd",
+          "file": "Makefile",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
       "hash": "sha256:697d0ad4fe229b4b0582ce8e9e80bc218831bca75ce7a5339147ba2b07d1e33e"
     },
     {
       "page": "design/build-deploy.md",
       "hash": "sha256:697d0ad4fe229b4b0582ce8e9e80bc218831bca75ce7a5339147ba2b07d1e33e"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:6c82e84b4da6ee6dcc8f0372b71b9d632d6fbfb76a56edc1e9428afffe412757",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:700ba657080994f7aea0fb78879794bd085722658de91b264e31e1502bb5cccb"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:731200e87bc574ae48da6412874ed2bdb5b0585a24e775e121c4922b13272787",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser.steps.0",
+          "version": "sha256:19f7e2d44a507a3aeb0234b08afb0914b53b5161c039ec99f24c7e1191eafdbc",
+          "file": ".github/workflows/release.yml",
+          "line": 9
+        },
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:7f1ab0f30ec5ff703d48819be575af1edf881b1b94f9818a943f4acd64501ab8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "make:Makefile#dist",
+          "version": "sha256:5de75e35cfc951d8b5f5b41da74ba9f605cdb6863d239cf3130df14902ccc9fd",
+          "file": "Makefile",
+          "line": 3
+        },
+        {
+          "id": "make:Makefile#upload",
+          "version": "sha256:2c374b7f8f1d7583de6b18068759db0d0043870960cba6bb4d34097b944a17e9",
+          "file": "Makefile",
+          "line": 6
+        },
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
     },
     {
       "page": "design/build-deploy.md",
@@ -362,11 +514,41 @@
     },
     {
       "page": "design/build-deploy.md",
+      "hash": "sha256:a263220a9a878ed57b855497e437aeffe24112a5874947a0397c142fec76de54",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "make:Makefile#upload",
+          "version": "sha256:2c374b7f8f1d7583de6b18068759db0d0043870960cba6bb4d34097b944a17e9",
+          "file": "Makefile",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a2a7b79c916c9c1ba6352ebe181e1fa3fe1df64988c8a91d36abaa5b0d4441b1"
+    },
+    {
+      "page": "design/build-deploy.md",
       "hash": "sha256:a461865c5a137827e279836929d21333e92faf6db2a84533aa5524ca95fbcc7d"
     },
     {
       "page": "design/build-deploy.md",
       "hash": "sha256:a461865c5a137827e279836929d21333e92faf6db2a84533aa5524ca95fbcc7d"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:a6419027f9d258d56b8d752d698560a55da855c4e8cc89552bfe903065a5a08f",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
     },
     {
       "page": "design/build-deploy.md",
@@ -425,6 +607,48 @@
     },
     {
       "page": "design/build-deploy.md",
+      "hash": "sha256:dc2345ad939e466b83bb6df729d05e3623ff0f2bb170d15744e91578e0af7266"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:dc2345ad939e466b83bb6df729d05e3623ff0f2bb170d15744e91578e0af7266"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:e08142b5d1732509de6069859e6a015720f896ecad714d48b93c7b5fb76666fe",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:e0968c3615908e1e136cf5609ae036215b05fc6e1469a97245e83a1a367e751d"
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:e6b0070b1b5d8e7153c814e13d0dbe8c0948061f51302c508d6cdca5ae0aa470",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:e6e24753fa753f5e38358d652895073efb26acfffb227d47d3d7cca65818b02b"
+    },
+    {
+      "page": "design/build-deploy.md",
       "hash": "sha256:f3e9c59842504b5510c465c136e7c2b1558db8ed7605e0b75f9ba069dad61e77",
       "basis": "fact",
       "evidence": [
@@ -446,6 +670,175 @@
           "version": "sha256:b7d970cb9130bb89aff21359cf3307ac50cb95349ef04e7bfac5fd0926e8a206",
           "file": ".github/workflows/ci.yml",
           "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:036df1e22e53ce64bd369acfb8b1d554ee226c18219bd0b36eda4cdff249c6e2"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:147b49910ea8bdfeb98822d439947cd7454f64c2e8759febddee26d4afe419d0",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/ci.yml#jobs.release",
+          "version": "sha256:467d196af9a4b21f430c2121ca07e236054d144dd7356e127a3a743645c2a5e9",
+          "file": ".github/workflows/ci.yml",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:1993ef457e190f92584f402354122be0eb95f3c5d94920f9d21c27455c89030b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser",
+          "version": "sha256:ad2fc3f51a1fbd5ee009256674bf2edca4efbed9a06444a3907635462fab5339",
+          "file": ".github/workflows/release.yml",
+          "line": 6
+        },
+        {
+          "id": ".github/workflows/release.yml#jobs.goreleaser.steps.0",
+          "version": "sha256:19f7e2d44a507a3aeb0234b08afb0914b53b5161c039ec99f24c7e1191eafdbc",
+          "file": ".github/workflows/release.yml",
+          "line": 9
+        },
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:3379a419cc1ff2f61c4d206c81fa18faa72b69da70203abe3b57734e87557242",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:3835a0f1992ee0e91c893749ac5b72df2fd5c5651504eb5e3807942cd6ee9e11"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:5dda06974bf3903c91cd2a0671887c8a67625a8145b28f93d6c5036fe8ae2b53",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:a177346625b7cdfbf714a2fce9eec41bbdbd830fff32f72d90baefcd2bca5aeb"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:aa0f12255c92c9b6b725c6baeeda68cc0aa830da0b644699c3de4a009f14ee82",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        },
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:b3b776db2d2b62c722519314b94b621896e4f944aa625dacd01c8b49b9eace45"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:c4a2724c85a886308a4ffa28f0245199197144904a71429c2e718d60c2fe7c82",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:c5d7b522aef4b35771f41413ffa2d3e793f66665a0358b65475e22c38f3d0a7b"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:cf37fc0da3a34ab544fe0cd361f51f0e2f9f677c3cbc6d4fe5732efc11fc0377"
+    },
+    {
+      "page": "design/release.md",
+      "hash": "sha256:e169e8d8bb6869e574142e063c868a01c2225b40a0c06ac2bd9a3883dff8806a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
         }
       ]
     },

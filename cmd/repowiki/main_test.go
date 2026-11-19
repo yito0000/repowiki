@@ -151,3 +151,29 @@ func keys(m map[string]string) []string {
 	}
 	return out
 }
+
+func TestRun_GoReleaserTargetWarning(t *testing.T) {
+	cases := []struct {
+		name  string
+		goos  string
+		warns bool
+	}{
+		{"windows only", "[windows]", true},
+		{"includes linux", "[linux, windows]", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+			os.WriteFile(filepath.Join(repo, ".goreleaser.yaml"), []byte("builds:\n  - goos: "+tc.goos+"\n    goarch: [amd64]\n"), 0o644)
+			code, _, stderr := runCLI("generate", repo, "--out", filepath.Join(repo, "wiki"), "--no-llm")
+			if code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			got := strings.Contains(stderr, "GOOS=linux") && strings.Contains(stderr, "one of: windows")
+			if got != tc.warns {
+				t.Errorf("warned = %v, want %v; stderr:\n%s", got, tc.warns, stderr)
+			}
+		})
+	}
+}

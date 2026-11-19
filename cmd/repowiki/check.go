@@ -10,20 +10,45 @@ import (
 	"path/filepath"
 
 	"github.com/yito0000/repowiki/internal/analyze/ci"
+	"github.com/yito0000/repowiki/internal/analyze/docs"
 	"github.com/yito0000/repowiki/internal/analyze/golang"
+	"github.com/yito0000/repowiki/internal/analyze/infra"
+	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
+	vcsanalyze "github.com/yito0000/repowiki/internal/analyze/vcs"
 	"github.com/yito0000/repowiki/internal/config"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/vcs"
 	"github.com/yito0000/repowiki/internal/verify"
 )
 
+// analysis は解析の結果。構造グラフは Result.Graph にまとめて入る。
+type analysis struct {
+	*golang.Result
+	// Schema はテーブルを組み立てたスキーマの出どころ。
+	Schema sqlanalyze.Result
+}
+
 // analyzeRepo は generate と check で共通の規則でリポジトリを解析する。
-func analyzeRepo(ctx context.Context, repo, out string, cfg config.Config, cg golang.CallGraphMode, warn func(string)) (*golang.Result, error) {
-	res, err := golang.Analyze(ctx, golang.Options{RepoRoot: repo, OutDir: out, GOOS: cfg.GOOS, GOARCH: cfg.GOARCH, Warn: warn, CallGraph: cg})
+func analyzeRepo(ctx context.Context, repo, out string, cfg config.Config, cg golang.CallGraphMode, warn func(string)) (*analysis, error) {
+	gres, err := golang.Analyze(ctx, golang.Options{RepoRoot: repo, OutDir: out, GOOS: cfg.GOOS, GOARCH: cfg.GOARCH, Warn: warn, CallGraph: cg})
 	if err != nil {
 		return nil, err
 	}
+	res := &analysis{Result: gres}
 	if err := ci.Analyze(repo, res.Graph, warn); err != nil {
+		return nil, err
+	}
+	if _, err := vcsanalyze.Analyze(ctx, repo, res.Graph, warn); err != nil {
+		return nil, err
+	}
+	if err := docs.Analyze(repo, out, res.Graph); err != nil {
+		return nil, err
+	}
+	if err := infra.Analyze(repo, out, res.Graph, warn); err != nil {
+		return nil, err
+	}
+	// テーブルは Go の型を読んだ後に組み立てる。ORM のモデルと sqlc の生成型を結ぶため
+	if res.Schema, err = sqlanalyze.Analyze(sqlanalyze.Options{RepoRoot: repo, OutDir: out}, res.Graph); err != nil {
 		return nil, err
 	}
 	return res, nil

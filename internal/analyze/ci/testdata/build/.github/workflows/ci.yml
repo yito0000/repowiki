@@ -1,0 +1,27 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test
+      - run: make -j4 build VERSION=1 $(EXTRA)
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker build -t app:latest .
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: build
+          push: true
+  release:
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          args: release --clean

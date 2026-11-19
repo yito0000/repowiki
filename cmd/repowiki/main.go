@@ -10,12 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/registry"
 
 	"github.com/yito0000/repowiki/internal/config"
+	"github.com/yito0000/repowiki/internal/designdoc"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/vcs"
 )
@@ -199,6 +201,9 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 		return exitError
 	}
+	for _, w := range releaseTargetWarnings(res.Graph, res.GOOS, res.GOARCH) {
+		warn(w)
+	}
 	if f.callgraph == string(golang.CallGraphCHA) {
 		fmt.Fprintln(stdout, "repowiki: call graph built with CHA (--callgraph=cha)")
 	}
@@ -235,6 +240,20 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		MaxNodes:  llmCfg.DiagramMaxNodes,
 	}
 
+	recordedDB, err := render.LoadSplitDatabases(repo)
+	if err != nil {
+		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+		return exitError
+	}
+	splitDB, heldDB := designdoc.DecideSplit(res.Graph, res.Schema.Sources, recordedDB, f.frozen)
+	for _, id := range heldDB {
+		warn(fmt.Sprintf("--frozen: the database %s has more than %d tables but is not in %s; its tables stay in one page", id, designdoc.SplitTables, render.FilePagesRelPath))
+	}
+	site.DBSources = res.Schema.Sources
+	site.SplitDatabases = splitDB
+	site.Frozen = f.frozen
+	site.InferForeignKeys = cfg.InferForeignKeys
+
 	failed := false
 	if !f.noLLM {
 		lo, code := summarizeRepo(ctx, f, llmCfg, repo, res, stdout, warn, comps)
@@ -248,8 +267,15 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		site.Summaries = lo.summaries
 		site.Components = comps
 		site.ComponentDescriptions = lo.descriptions
+		site.BuildDeployDescriptions = lo.jobs
+		site.TableDescriptions = lo.tables
+		site.InfraDescriptions = lo.infra
 		if !f.frozen {
 			if err := render.SaveFilePages(repo, filePages); err != nil {
+				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+				return exitError
+			}
+			if err := render.SaveSplitDatabases(repo, splitDB); err != nil {
 				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 				return exitError
 			}
@@ -270,4 +296,25 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		return exitError
 	}
 	return exitOK
+}
+
+// releaseTargetWarnings は、リリース自動化の設定のビルドの対象に、解析に使ったビルド構成が含まれていないときの警告を返す。
+// 対象が書かれていない設定は判定しない。
+func releaseTargetWarnings(g *graph.Graph, goos, goarch string) []string {
+	var out []string
+	for _, n := range g.NodesOfKind(graph.KindReleaseTarget) {
+		d, ok := graph.Data[*graph.ReleaseTargetData](n)
+		if !ok {
+			continue
+		}
+		if len(d.GOOS) > 0 && !slices.Contains(d.GOOS, goos) {
+			out = append(out, fmt.Sprintf("%s builds for %s but the analysis uses GOOS=%s; files for those targets may be excluded. Set --goos or goos in %s to one of: %s",
+				d.File, strings.Join(d.GOOS, ", "), goos, config.RelPath, strings.Join(d.GOOS, ", ")))
+		}
+		if len(d.GOARCH) > 0 && !slices.Contains(d.GOARCH, goarch) {
+			out = append(out, fmt.Sprintf("%s builds for %s but the analysis uses GOARCH=%s. Set --goarch or goarch in %s to one of: %s",
+				d.File, strings.Join(d.GOARCH, ", "), goarch, config.RelPath, strings.Join(d.GOARCH, ", ")))
+		}
+	}
+	return out
 }

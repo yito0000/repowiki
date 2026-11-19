@@ -12,7 +12,11 @@
 - `internal/analyze/golang/entry`：HTTP、CLI、gRPC の入口と設定のキー、参照している外部パッケージの宣言を検出する
 - `internal/registry`：LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き
 - `internal/verify`：生成済みの文書を現在のリポジトリに照らして検査する（`check`）
-- `internal/analyze/ci`：GitHub Actions のワークフロー、ジョブ、ステップ、ジョブの依存、トリガーを構造グラフに入れる
+- `internal/analyze/ci`：GitHub Actions のワークフロー、ジョブ、ステップ、ジョブの依存、トリガーと、Makefile、Dockerfile、GoReleaser の設定を構造グラフに入れ、ステップから呼ぶビルドの設定へ辺を張る
+- `internal/analyze/vcs`：解析時のクローンにある git のタグを構造グラフに入れる
+- `internal/analyze/docs`：リポジトリ内の Markdown を見出しごとの節として構造グラフに入れる
+- `internal/analyze/infra`：Terraform、Kubernetes のマニフェスト（Kustomize の overlay を含む）、Compose、Helm のチャートのリソースと参照を構造グラフに入れる。外部のモジュールは展開せず、Helm のテンプレートは描画しない
+- `internal/analyze/sql`：PostgreSQL のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる
 - `internal/designdoc`：設計書（`design/` の下）のページを組み立てる
 - `internal/llm`、`internal/llm/claudecode`：LLM の呼び出しと、Claude Code を子プロセスとして呼ぶ実装
 - `internal/summarize`：ファイル、パッケージ、モジュールの要約を依存の下流から順に作る
@@ -33,6 +37,13 @@ go run ./cmd/repowiki generate <リポジトリのパス> --out wiki --no-llm
 
 `wiki/modules/<モジュールパス>/index.md` にモジュールのページが、`wiki/modules/<モジュールパス>/pkg/<相対パス>/index.md` にパッケージのページができる。
 `.github/workflows/` があれば、`wiki/design/build-deploy.md` にワークフローごとのトリガー、ジョブ、ジョブの依存の図を載せる。
+Makefile、Dockerfile、`.goreleaser.yaml` があれば、同じページのビルドの手順の節に、ターゲット、ステージ、リリースの対象と配布先を載せ、どのジョブが呼ぶかを結ぶ。
+CI のトリガー、git のタグ、リリースの設定、CHANGELOG のいずれかがあれば、`wiki/design/release.md` にブランチの運用、リリースの手順、バージョニングを載せる。
+タグは解析時のクローンにあるものだけを読むので、CI では `actions/checkout` に `fetch-depth: 0` を指定する。
+マイグレーション（golang-migrate、goose）、スキーマ定義の `.sql`、ORM のモデルのいずれかからテーブルを組み立てられれば、`wiki/design/database.md` に ER 図とテーブル定義書を載せる。
+Terraform、Kubernetes のマニフェスト、Compose、Helm のチャートがあれば、`wiki/design/infrastructure.md` に IaC が意図する構成のネットワーク構成図、環境ごとの違い、図に含まれないもの、リソースの一覧を載せる。
+実環境には接続しないので、ページの内容は実環境の状態ではない。
+テーブルが 15 を超えるデータベースは、テーブル定義書を `wiki/design/database/<スキーマ>.<テーブル>.md` に分け、データベースが複数あれば `wiki/design/database/<出どころ>/` に分ける。
 根拠の一覧は `wiki/.evidence.json` に書き出される。
 
 | フラグ | 意味 |
@@ -51,6 +62,8 @@ goarch: amd64
 pkgsite: auto
 # タグのないコミットでも疑似バージョン付きで pkg.go.dev にリンクする
 pkgsite_pseudo_version: false
+# 列名（customer_id など）から推定した外部キーを ER 図に点線で描く
+infer_foreign_keys: false
 ```
 
 ## LLM を使う生成
@@ -108,7 +121,7 @@ file_page_decls: 20      # これを超える宣言を持つファイルも独�
 `summary` を `claude-haiku-5-5` にすると、Sonnet より費用は 5 分の 1 ほどになるが、パッケージ要約が浅くなり、それを入力にするモジュール要約にも響く（標準ライブラリの `encoding/csv` で読み比べた結果）。
 `page` のモデルが書くのはモジュール要約とコンポーネントの説明などで、一つのリポジトリで数回なので、変えても費用はあまり変わらない。
 
-独立したページにしたファイルは `.repowiki/pages.yaml` に記録し、閾値を下回っても独立したページのまま出す。
+独立したページにしたファイルと、テーブルごとのページに分けたデータベース（`split_databases`）は `.repowiki/pages.yaml` に記録し、閾値を下回っても分けたまま出す。
 `.repowiki/cache/` は `.repowiki/.gitignore` で無視されるが、`config.yaml` と `pages.yaml` はコミットしておく。
 
 ## 生成した文書の検査

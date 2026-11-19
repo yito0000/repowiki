@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/cache"
 	"github.com/yito0000/repowiki/internal/config"
+	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/llm"
 	"github.com/yito0000/repowiki/internal/llm/claudecode"
 	"github.com/yito0000/repowiki/internal/registry"
@@ -38,11 +38,18 @@ const componentsHeader = "# repowiki がパッケージを束ねたコンポー�
 type llmOutput struct {
 	summaries    *render.Summaries
 	descriptions map[string][]llm.Block
+	// jobs はジョブのノード ID ごとの、ジョブが作るものと出す先の説明。
+	jobs map[string][]llm.Block
+	// tables はテーブルのノード ID ごとの用途の説明。
+	tables map[string][]llm.Block
+	// infra は IaC のリソースのノード ID ごとの説明。
+	infra map[string][]llm.Block
 }
 
 // summarizeRepo は要約とコンポーネントの束ねと説明を作る。利用上限で止まったら exitUsageLimit を、失敗した呼び出しがあれば exitError を返す。
 // 要約を使ってページを書けない場合は nil を返す。
-func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo string, res *golang.Result, stdout io.Writer, warn func(string), comps *registry.Registry) (*llmOutput, int) {
+func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps *registry.Registry) (*llmOutput, int) {
+	res := an.Result
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "repowiki: "+format+"\n", a...) }
 	if wrote, err := config.WriteInitial(repo); err != nil {
 		warn(fmt.Sprintf("cannot write %s: %v", config.RelPath, err))
@@ -77,7 +84,15 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		return nil, exitError
 	}
 	plan := runner.Plan()
-	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls", plan.Misses, plan.Total, plan.Tokens)
+	workflows := len(res.Graph.NodesOfKind(graph.KindWorkflow))
+	var dbSources []string
+	for _, s := range an.Schema.Sources {
+		if s.Tables > 0 {
+			dbSources = append(dbSources, s.ID)
+		}
+	}
+	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, and describing the infrastructure up to 1 more",
+		plan.Misses, plan.Total, plan.Tokens, workflows, len(dbSources))
 	if plan.Invalidated > 0 {
 		logf("%d of them were cached before but cannot be reused because the repowiki version, prompt template, models, build configuration, Go version, language, or instructions changed", plan.Invalidated)
 	}
@@ -119,16 +134,37 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		warn(fmt.Sprintf("describing the components failed: %v", err))
 		code = exitError
 	}
+	// CI のジョブの説明：ワークフローごとに一回
+	jobs := summarize.DescribeBuildDeploy(ctx, opts, res.Graph)
+	result.Cost += jobs.Cost
+	for _, fl := range jobs.Failed {
+		warn("describing the CI jobs failed: " + fl)
+		code = exitError
+	}
+	// テーブルと列の用途：データベースごとに一回（テーブルが多ければ分ける）
+	tables := summarize.DescribeTables(ctx, opts, res.Graph, dbSources)
+	result.Cost += tables.Cost
+	for _, fl := range tables.Failed {
+		warn("describing the tables failed: " + fl)
+		code = exitError
+	}
+	// インフラ構成のリソースの説明：ページごとに一回
+	infraDesc := summarize.DescribeInfrastructure(ctx, opts, res.Graph)
+	result.Cost += infraDesc.Cost
+	for _, fl := range infraDesc.Failed {
+		warn("describing the infrastructure failed: " + fl)
+		code = exitError
+	}
 	if mon.Stopped() {
-		// 残りは、束ねられていないパッケージがあれば束ねの一回と、説明が書けていなければ説明の一回
-		left := 0
+		// 残りは、束ねられていないパッケージがあれば束ねの一回、説明が書けていなければ説明の一回、書けていないワークフロー、テーブルの組、インフラ構成の数
+		left := jobs.Left + tables.Left + infraDesc.Left
 		if !f.frozen && len(comps.Unassigned(pkgIDs)) > 0 {
 			left++
 		}
 		if descriptions == nil {
 			left++
 		}
-		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components", left))
+		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components, the CI jobs, the tables, and the infrastructure", left))
 		return nil, exitUsageLimit
 	}
 
@@ -142,6 +178,9 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	return &llmOutput{
 		summaries:    &render.Summaries{Files: result.Files, Packages: result.Packages, Modules: result.Modules, Missing: result.Missing},
 		descriptions: descriptions,
+		jobs:         jobs.Jobs,
+		tables:       tables.Tables,
+		infra:        infraDesc.Resources,
 	}, code
 }
 
