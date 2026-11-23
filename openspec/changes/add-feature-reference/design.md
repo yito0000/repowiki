@@ -72,3 +72,25 @@
 - [表示名を変えるとすべての呼び出しが作り直され、費用が跳ねる] → README に、表示名の変更は用語集を通じて全体に響くことを書く
 - [リファレンスを分けると URL が変わり、外部からのリンクが切れる] → URL が変わったページの一覧をログに出し、分け方を `pages.yaml` に固定して二度目は動かさない
 - [公開 API の多いライブラリで、載っていないノードの報告が大量に出る] → `features.yaml` の `excluded` で外せるようにし、報告の件数を先頭に出す
+
+## 結合の確認（5.1、2026-11-24）
+
+このリポジトリ自身を LLM を使って生成した（言語は `en`）。`check` は報告を出さず、`generate` と `check` のフラグはすべてどれかの機能のページに載った。
+機能は六つに束ねられ、`Generate a design wiki`、`Check a wiki against the code` のように、使う人が探す名前になった。
+読んで見つけた問題は二つある。
+
+- 設定のキーの検出（`add-entrypoint-config-extraction`）が、設定ではない構造体の struct タグも設定のキーとして拾う。
+  キャッシュの項目、`.evidence.json`、`pages.yaml`、Kubernetes のマニフェストを読むための構造体が設定のキーになり、
+  それらだけを members に持つ機能（`LLM usage limits and response cache`、`File page splitting`、`Kubernetes and Kustomize analysis`）ができた。
+  逆に、本当の設定である `.repowiki/config.yaml` のキー（`language`、`models` など）は、`yaml.Node` で読んでいて struct タグを持たないので、どの機能にも載らない。
+  同じ日に直した。設定を読み込むためのライブラリ（viper、envconfig など）に渡した構造体は従来どおり設定構造体にし、
+  汎用の読み込み関数（`encoding/json`、yaml など）に渡した構造体は、型かパッケージの名前が設定を表すもの（`Config`、`Settings`、`Options`、パッケージ `config` など）だけにした。
+  このリポジトリでは誤って拾っていた 25 のキーがなくなった。spec の config-key-extraction の差分をこの change に置いた。
+  `.repowiki/config.yaml` のキーは struct タグを持たないので、今も検出されない（設定のキーの検出の対象外）
+- `Generate a design wiki` の注意点の段落に、「`--frozen` を付けないと、手で書き換えた束ねも書き換えられうる」という誤った記述があった。
+  実際には、一覧にない対象を足すだけで、既存の機能の members と title は変えない。
+  フラグの説明（`do not rewrite ...`）を LLM が「付けないと書き換える」と読んだのが原因と見られるので、
+  説明を「付けないときは新しい対象を足すだけで、既存の項目、表示名、手で書き換えた内容は変えない」と書き直した（README も同じ）
+- 同じ生成で、リリースのページに手順書の節が載った（見出しの `build-and-release` の一部の `release` に当たった）。
+  `internal/designdoc/release.go` の言葉の照合を、英数字の語は単語として現れるときだけ当てるように直した
+- `scripts/eval/ddl` の `main` も CLI の入口として拾われ、`Evaluate SQL schema accuracy` の機能になった。束ねる対象の規則（main のパッケージの flag）どおりの結果である
