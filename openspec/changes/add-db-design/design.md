@@ -88,3 +88,55 @@ type DDLParser interface {
 - ORM のモデルの列は、gorm では gorm の命名の規則（スネークケース、テーブル名は複数形）に従う。`db` のタグのモデルは、タグのある列だけにする
 - ER 図のエンティティには、主キーと外部キーの列だけを属性として描く。型の名前の空白と括弧は `_` にする（Mermaid の属性の型に使えないため）
 - インデックスの ID は `db:<出どころ>#index:<スキーマ>.<名前>` にした。`<スキーマ>@index.<名前>` の形はメールアドレスに見え、gitleaks が秘密情報として止めるため
+
+### 評価のスクリプト（4.1、2026-11-19）
+
+- `scripts/eval/ddl/` に評価のスクリプトを置いた。出どころごとに使い捨てのコンテナの PostgreSQL 17 に新しいデータベースを作り、ファイルを順に `psql -v ON_ERROR_STOP=1` で適用する
+- 正解は `pg_dump --schema-only` の出力ではなく、カタログ（`pg_attribute`、`pg_attrdef`、`pg_constraint`、`pg_index`）から JSON で読む。
+  `pg_dump` の SQL を比べる形にすると、その SQL を読み直すのに評価の対象のパーサを使うことになり、正解が評価の対象に依存するため
+- 比べる観点は、列の集合、型、NULL の可否、既定値、主キー、一意制約、外部キー（列と参照先のテーブル）、CHECK 制約の数、制約に属さないインデックス（列と一意か）である。
+  CHECK の式は書き方の違いをそろえられないので、数だけを比べる
+- 型は別名（`int` と `integer`、`varchar` と `character varying`、`serial` と `integer` など）をそろえ、既定値は型の変換（`::text`）と外側の括弧を外し、
+  連番（`nextval(...)` と識別列）と現在時刻（`now()` と `CURRENT_TIMESTAMP`）を一つの書き方にしてから比べる
+- PostgreSQL に適用できなかった出どころ（拡張がない、PostgreSQL 向けでない SQL など）は、正解を作れないので割合から外し、理由を表に出す
+- 比較の規則は `go test ./scripts/eval/ddl/` で確かめる（PostgreSQL を使わない）。手元の PostgreSQL での実行は、Podman の仮想マシンを作ってから行う
+- 4.1 として、`go-shiori/shiori`（コミット aebb402）で流した（2026-11-19、Podman の仮想マシンの PostgreSQL 17）。
+  PostgreSQL 向けの `internal/database/migrations/postgres`（golang-migrate、3 ファイル）は 5 テーブルすべてが正解と一致し、形を誤ったテーブルは 0 だった。
+  同じリポジトリの MySQL 向けと SQLite 向けのディレクトリも repowiki は出どころとして読むが、PostgreSQL に適用できないので割合から外れた
+
+### 公開リポジトリでの形を誤ったテーブルの割合（4.2、4.3、2026-11-20）
+
+`scripts/eval/ddl` を六つの公開リポジトリで流した。PostgreSQL 向けの出どころだけが比べる対象になる（MySQL 向けと SQLite 向けは PostgreSQL に適用できず、割合から外れる）。
+
+| リポジトリ（コミット） | 出どころ | 形 | テーブル | 誤り |
+| --- | --- | --- | --- | --- |
+| go-shiori/shiori（aebb402） | `internal/database/migrations/postgres` | golang-migrate、3 ファイル | 5 | 0 |
+| usememos/memos（c10ef18） | `store/migration/postgres/LATEST.sql` | スキーマ定義 | 13 | 0 |
+| openfga/openfga（7981498） | `assets/migrations/postgres` | goose、6 ファイル | 5 | 0 |
+| knadh/listmonk（e735e0b） | `schema.sql` | スキーマ定義 | 16 | 0 |
+| hatchet-dev/hatchet（0242dfb） | `cmd/hatchet-migrate/migrate/migrations` | goose、275 ファイルのうち最初の 181 | 126 | 6 |
+| authelia/authelia（d3890cc） | `internal/storage/migrations/postgres` | スキーマ定義として読まれた 19 ファイルのうち最初の 1 | 8 | 0 |
+
+合計で 173 テーブルのうち 6（3.5%）の形を誤った。誤りはすべて hatchet にあり、原因は次の五つの構文である。
+
+- `ALTER TYPE ... RENAME TO`（型の名前の変更を追わないので、列の型が変更前の名前のまま残る。2 テーブル）
+- `ALTER TABLE ... ADD CONSTRAINT ... PRIMARY KEY USING INDEX`（主キーとして読まず、一意のインデックスのまま残る）
+- `GENERATED ALWAYS AS IDENTITY`（識別列が暗に持つ NOT NULL を付けない）
+- `DO` ブロックの中での作り直し（`ALTER TABLE v1_events_olap_new RENAME TO v1_events_olap`。`DO` は飛ばした文として数えるだけなので、作り直す前の主キーが残る）
+- 名前を付けずに書いた CHECK 制約を、PostgreSQL が自動で付けた名前（`v1_payload_check`）で消す文（自動の名前を持たないので消せず、CHECK が二つ残る）
+
+4.3 として、割合は 5% 以下なので WebAssembly 版の libpg_query には差し替えない。
+上の五つは、どれも特定の構文に偏った誤りなので、必要になれば規則を足して直せる（識別列の NOT NULL と、自動の制約名の付け方は小さな変更で済む）。
+今回は直していない。
+
+比べられた範囲には限りがある。hatchet は途中に goose の Go のマイグレーション（12 ファイル）を挟み、最初の 181 ファイルより先は SQL だけでは再現できないので、両方の側でそこまでを比べた。
+authelia も同じく最初の 1 ファイルまでしか比べられていない。
+
+評価の途中で、比べる側のそろえ方の不足を四つ直した（インデックスの列の `COLLATE` と演算子クラス、引用符で囲んだ型への変換、生成列の式、識別列）。
+あわせて、マイグレーションのツールと同じく各ファイルを一つのトランザクションで適用するようにした（goose の `NO TRANSACTION` は除く）。
+
+評価で見つかった、パーサの外の問題が二つある。どちらも、DB 設計のページの中身に響く。
+
+- authelia の `V0001.Initial_Schema.up.sql` のような命名は golang-migrate の形（数字で始まる）に当てはまらないので、repowiki はスキーマ定義として読み、
+  `.down.sql` も名前の順に混ぜて適用してしまう。出力のテーブルは、マイグレーションを最後まで適用した状態と合わない
+- 一つのリポジトリに MySQL 向けと SQLite 向けのディレクトリがあると、それらも別のデータベースの出どころとしてページに載る（shiori、memos、openfga、authelia）
