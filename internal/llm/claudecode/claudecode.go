@@ -115,6 +115,9 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 		if isRateLimit(msg) {
 			return llm.Response{}, llm.ErrRateLimited
 		}
+		if isAuthFailure(msg) {
+			return llm.Response{}, fmt.Errorf("%w: %s", llm.ErrAuth, msg)
+		}
 		return llm.Response{}, fmt.Errorf("claude exited: %v: %s", werr, msg)
 	}
 	if !res.hasResult {
@@ -123,6 +126,9 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 	if res.isError {
 		if isRateLimit(res.errorText) {
 			return llm.Response{}, llm.ErrRateLimited
+		}
+		if isAuthFailure(res.errorText) {
+			return llm.Response{}, fmt.Errorf("%w: %s", llm.ErrAuth, res.errorText)
 		}
 		return llm.Response{}, fmt.Errorf("claude returned an error: %s", res.errorText)
 	}
@@ -256,6 +262,18 @@ func toRateLimit(typ, status string, utilization *float64, resetsAt int64) llm.R
 		rl.ResetsAt = time.Unix(resetsAt, 0).UTC()
 	}
 	return rl
+}
+
+// isAuthFailure は、claude の失敗の理由が認証の失敗かを返す。
+// 確かめた文言は「Failed to authenticate: OAuth session expired and could not be refreshed」と「Not logged in」（2.1.317）。
+func isAuthFailure(s string) bool {
+	s = strings.ToLower(s)
+	for _, w := range []string{"failed to authenticate", "not logged in", "invalid api key", "oauth token has expired", "oauth session expired", "authentication_error", "please run /login"} {
+		if strings.Contains(s, w) {
+			return true
+		}
+	}
+	return false
 }
 
 func isRateLimit(s string) bool {

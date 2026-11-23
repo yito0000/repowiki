@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -104,6 +105,23 @@ func TestRetrying_Counts(t *testing.T) {
 	credits := &Fake{Func: func(context.Context, Request) (Response, error) { calls++; return Response{}, ErrCreditsRequired }}
 	if _, err := (&Retrying{Client: credits, Retries: 2, Sleep: sleep}).Complete(context.Background(), req()); !errors.Is(err, ErrCreditsRequired) || calls != 1 {
 		t.Errorf("credits: calls = %d, err = %v", calls, err)
+	}
+}
+
+func TestRetrying_AuthFailureStops(t *testing.T) {
+	calls, stopped := 0, 0
+	c := &Retrying{Retries: 2, OnAuthFailure: func() { stopped++ }, Client: &Fake{Func: func(context.Context, Request) (Response, error) {
+		calls++
+		return Response{}, fmt.Errorf("%w: Failed to authenticate", ErrAuth)
+	}}}
+	_, err := c.Complete(context.Background(), Request{})
+	if !errors.Is(err, ErrAuth) || calls != 1 || stopped != 1 {
+		t.Errorf("err = %v, calls = %d, stopped = %d; want one call without retries", err, calls, stopped)
+	}
+	m := &UsageMonitor{Limit: 0.5}
+	m.StopForAuth()
+	if !m.Stopped() || !m.AuthFailed() {
+		t.Error("the monitor must stop on an authentication failure")
 	}
 }
 

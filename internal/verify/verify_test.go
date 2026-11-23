@@ -304,3 +304,16 @@ func TestCheck_NotOnAnyPage(t *testing.T) {
 		}
 	})
 }
+
+func TestNames_DocSectionBody(t *testing.T) {
+	g := graph.New()
+	id := "docs/a.md#標準ライブラリ"
+	g.AddNode(graph.Node{ID: id, Kind: graph.KindDocSection, Data: &graph.DocSectionData{File: "docs/a.md", Headings: []string{"標準ライブラリ"},
+		Body: "パッケージは単独の `go.mod` を持たない。", CodeBlocks: []graph.CodeBlock{{Text: "go mod init example.com/csv"}}}})
+	names := newNeighbors(g).names([]string{id})
+	for _, ident := range []string{"go.mod", "example.com/csv"} {
+		if !matches(ident, names) {
+			t.Errorf("文書の本文に書かれた %s は根拠の近くの名前になる", ident)
+		}
+	}
+}

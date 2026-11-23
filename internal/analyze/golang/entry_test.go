@@ -147,6 +147,13 @@ func TestEntry_Config(t *testing.T) {
 	if _, ok := g.Node("config:example.com/entry/config#Config Secret"); ok {
 		t.Error("a field tagged with - must be skipped")
 	}
+	// 汎用の読み込み関数（encoding/json）に渡した構造体は、名前が設定らしいものだけを設定構造体にする
+	if _, ok := g.Node("config:example.com/entry/store#Entry blocks"); ok {
+		t.Error("a cache entry decoded with encoding/json is not configuration")
+	}
+	if _, ok := g.Node("config:example.com/entry/store#AppSettings theme"); !ok {
+		t.Error("a struct named like settings decoded with encoding/json is configuration")
+	}
 	var readers []string
 	for _, e := range g.Incoming("config:env:PORT", graph.EdgeReads) {
 		readers = append(readers, e.From)

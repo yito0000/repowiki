@@ -76,7 +76,7 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	}
 
 	mon := &llm.UsageMonitor{Limit: float64(f.usageLimit) / 100, AllowCredits: f.allowCredits}
-	client := &llm.Retrying{Client: newClient(f.userSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute}
+	client := &llm.Retrying{Client: newClient(f.userSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute, OnAuthFailure: mon.StopForAuth}
 	store := &cache.Store{Root: filepath.Join(repo, ".repowiki")}
 	if err := cache.EnsureGitignore(store.Root); err != nil {
 		warn(fmt.Sprintf("cannot write .repowiki/.gitignore: %v", err))
@@ -114,6 +114,10 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	result := runner.Run(ctx)
 	logf("made %d LLM calls; total cost $%.4f", result.Calls, result.Cost)
 
+	if mon.AuthFailed() {
+		warn(authStopMessage)
+		return nil, exitError
+	}
 	if result.Stopped {
 		warn(usageStopMessage(mon, f.usageLimit, "", result.Remaining))
 		return nil, exitUsageLimit
@@ -265,6 +269,10 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		warn("describing the endpoints failed: " + fl)
 		code = exitError
 	}
+	if mon.AuthFailed() {
+		warn(authStopMessage)
+		return nil, exitError
+	}
 	if mon.Stopped() {
 		// 残りは、束ねられていないパッケージがあれば束ねの一回、説明が書けていなければ説明の一回、書けていないワークフロー、テーブルの組、インフラ構成の数
 		left := jobs.Left + tables.Left + infraDesc.Left + featureDesc.Left + apiDesc.Left + domainDesc.Left + ucDesc.Left + ruleDesc.Left + testJudge.Left
@@ -308,6 +316,10 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		tests:        testJudge.Blocks,
 	}, code
 }
+
+// authStopMessage は、認証の失敗で止まったときのログ。
+const authStopMessage = "stopped: claude could not authenticate (the login has expired, or claude is not logged in). " +
+	"Run \"claude auth login\" (or set ANTHROPIC_API_KEY) and run generate again. Finished summaries are cached. The pages were not written."
 
 // usageStopMessage は、利用上限で止まったときのログを組み立てる。止まった理由、使用率、リセットの時刻、残りの呼び出しの数を出す。
 // stage が空でなければ、どの段階で止まったかを添える。

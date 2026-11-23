@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,6 +141,24 @@ func TestRun_LLMGenerate(t *testing.T) {
 		if second[k] != v {
 			t.Errorf("%s changed on the second run", k)
 		}
+	}
+}
+
+func TestRun_LLMAuthFailure(t *testing.T) {
+	calls := fakeLLM(t, func(_ *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		return llm.Response{}, fmt.Errorf("%w: Failed to authenticate: OAuth session expired and could not be refreshed", llm.ErrAuth)
+	})
+	repo, out := fixtureRepo(t)
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
+	if code != 1 || !strings.Contains(stderr, "claude auth login") {
+		t.Fatalf("exit %d, stderr = %s", code, stderr)
+	}
+	// 最初の失敗で止まり、残りの呼び出しを始めない
+	if calls.Load() != 1 {
+		t.Errorf("calls = %d, want 1", calls.Load())
+	}
+	if _, err := os.Stat(filepath.Join(out, ".evidence.json")); err == nil {
+		t.Error("the pages must not be written")
 	}
 }
 

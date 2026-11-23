@@ -90,6 +90,18 @@ func TestPage(t *testing.T) {
 			t.Errorf("doc block = %+v", doc)
 		}
 	})
+	t.Run("見出しの一部に test を含むだけの節は方針として拾わない", func(t *testing.T) {
+		for _, h := range []string{"encoding/csv（test-design 5.1、5.2）", "go test の実行", "テスト設計"} {
+			if policyHeading.MatchString(h) {
+				t.Errorf("%q must not be a test policy heading", h)
+			}
+		}
+		for _, h := range []string{"テスト方針", "Testing", "Test strategy", "カバレッジ", "Tests"} {
+			if !policyHeading.MatchString(h) {
+				t.Errorf("%q must be a test policy heading", h)
+			}
+		}
+	})
 	t.Run("テスト関数がなければページが作られない", func(t *testing.T) {
 		if Page(PageInput{Graph: graph.New(), Links: nopLinks{}}) != nil {
 			t.Error("page is built")

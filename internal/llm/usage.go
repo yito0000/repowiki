@@ -30,6 +30,7 @@ type UsageMonitor struct {
 	latest   map[string]RateLimit // 上限の種類ごとの最新
 	seen     bool
 	stopped  bool
+	auth     bool
 	reason   string
 	baseline float64
 	samples  []usageSample
@@ -69,6 +70,24 @@ func (m *UsageMonitor) StopForCredits() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.stop("usage limit and credits exhausted (credits_required)")
+}
+
+// StopForAuth は認証の失敗を受けて止める。利用上限と違い、待っても再開できない。
+func (m *UsageMonitor) StopForAuth() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.stop("authentication failed")
+	m.auth = true
+}
+
+// AuthFailed は認証の失敗で止まったかを返す。
+func (m *UsageMonitor) AuthFailed() bool {
+	if m == nil {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.auth
 }
 
 func (m *UsageMonitor) stop(reason string) {

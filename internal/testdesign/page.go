@@ -3,6 +3,7 @@ package testdesign
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,8 +15,9 @@ import (
 // PagePath は設計書「テスト設計」のページのパス。
 const PagePath = "design/testing.md"
 
-// policyWords は、テストの方針を書いた節の見出しを探す言葉。
-var policyWords = []string{"テスト", "test", "testing", "tdd", "カバレッジ", "coverage"}
+// policyHeading は、テストの方針を書いた節の見出しに当たる言葉。英語は単語として現れるときだけ当てる。
+// 「test-design」「go test」のように、別の語の一部やコマンドの名前として現れるものは当てない。
+var policyHeading = regexp.MustCompile(`(?i)テスト(方針|戦略|の方針|の書き方|について)|(^|[^a-z0-9-])(testing|tests|tdd|test (strategy|policy|plan|guidelines?)|coverage)([^a-z0-9-]|$)|^\s*test\s*$|カバレッジ`)
 
 // PageInput はテスト設計のページの入力。
 type PageInput struct {
@@ -140,7 +142,7 @@ func Page(in PageInput) []block.Block {
 	var policy []graph.Node
 	for _, n := range g.NodesOfKind(graph.KindDocSection) {
 		d, ok := graph.Data[*graph.DocSectionData](n)
-		if !ok || !isPolicyDoc(d.File) || !mentions(d.Heading(), policyWords) || strings.TrimSpace(d.Body) == "" {
+		if !ok || !isPolicyDoc(d.File) || !policyHeading.MatchString(d.Heading()) || strings.TrimSpace(d.Body) == "" {
 			continue
 		}
 		policy = append(policy, n)
@@ -159,16 +161,6 @@ func Page(in PageInput) []block.Block {
 func isPolicyDoc(file string) bool {
 	base := strings.ToLower(path.Base(file))
 	return strings.HasPrefix(base, "readme") || strings.HasPrefix(base, "contributing") || strings.HasPrefix(file, "docs/")
-}
-
-func mentions(s string, words []string) bool {
-	l := strings.ToLower(s)
-	for _, w := range words {
-		if strings.Contains(l, strings.ToLower(w)) {
-			return true
-		}
-	}
-	return false
 }
 
 // firstSentence は本文の最初の段落の最初の文（長ければ 200 文字まで）を返す。コードブロックと見出しの記号は飛ばす。

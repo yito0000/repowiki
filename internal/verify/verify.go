@@ -392,6 +392,13 @@ func nodeNames(n graph.Node) []string {
 	if jd, ok := graph.Data[*graph.JobData](n); ok && jd != nil {
 		names = append(names, jd.Key)
 	}
+	// 文書の節は、本文に書かれた識別子も近くの名前にする。文書の記載を引くブロックは、その本文の識別子をそのまま含むため
+	if dd, ok := graph.Data[*graph.DocSectionData](n); ok && dd != nil {
+		names = append(names, Identifiers(dd.Body)...)
+		for _, cb := range dd.CodeBlocks {
+			names = append(names, strings.Fields(cb.Text)...)
+		}
+	}
 	return names
 }
 

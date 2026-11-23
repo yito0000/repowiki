@@ -105,7 +105,7 @@ func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, er
 	fs.BoolVar(&f.allowCredits, "allow-credits", false, "do not stop on the subscription usage, and continue with usage credits")
 	fs.StringVar(&f.callgraph, "callgraph", "vta", "algorithm of the call graph: vta or cha")
 	fs.BoolVar(&f.withCoverage, "with-coverage", false, "run the tests of the repository with go test -coverprofile and show the statement coverage (runs the code under analysis)")
-	fs.BoolVar(&f.frozen, "frozen", false, "do not rewrite .repowiki/components.yaml, .repowiki/features.yaml, .repowiki/domain.yaml, and .repowiki/pages.yaml; new packages and entry points are listed as unsorted")
+	fs.BoolVar(&f.frozen, "frozen", false, "keep .repowiki/components.yaml, features.yaml, domain.yaml, and pages.yaml unchanged; new packages and entry points are listed as unsorted instead of being added (without this flag, only new items are added, and existing entries, titles, and hand edits are kept)")
 
 	var positional []string
 	for {
