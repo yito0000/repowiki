@@ -30,6 +30,8 @@ const (
 
 // DescribeResult はユースケースと規則の説明の結果。
 type DescribeResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Blocks は Target（ユースケースの ID か規則の関数の ID）ごとのブロック。
 	Blocks      map[string][]llm.Block
 	Cost        float64
@@ -207,6 +209,7 @@ func RuleCalls(g *graph.Graph, candidates []string) int {
 
 // describeCached はキャッシュを見て、なければ呼び、Target が targets にあるブロックだけを res に入れる。
 func describeCached(ctx context.Context, opts Options, res *DescribeResult, key string, req llm.Request, label string, targets []string) {
+	res.Keys = append(res.Keys, key)
 	keep := func(blocks []llm.Block) {
 		for _, b := range blocks {
 			if slices.Contains(targets, b.Target) {

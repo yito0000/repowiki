@@ -17,6 +17,8 @@ var BuildDeploySections = []string{"produces"}
 
 // BuildDeployResult はジョブの説明の結果。
 type BuildDeployResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Jobs はジョブのノード ID ごとの説明のブロック。
 	Jobs map[string][]llm.Block
 	Cost float64
@@ -37,6 +39,7 @@ func DescribeBuildDeploy(ctx context.Context, opts Options, g *graph.Graph) Buil
 			continue
 		}
 		key := cache.Key(keyParts...)
+		res.Keys = append(res.Keys, key)
 		if e, ok, err := opts.Store.Get(key); err == nil && ok {
 			splitJobs(res.Jobs, e.Blocks)
 			continue

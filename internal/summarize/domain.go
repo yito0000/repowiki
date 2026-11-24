@@ -149,6 +149,8 @@ func SelectDomain(ctx context.Context, opts Options, reg *registry.Registry, can
 
 // DomainResult はドメインの型の説明の結果。
 type DomainResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	Types       map[string][]llm.Block
 	Cost        float64
 	Calls, Left int
@@ -192,6 +194,7 @@ func DescribeDomain(ctx context.Context, opts Options, glossary Glossary, types 
 		}
 	}
 	key := cache.Key(keyParts...)
+	res.Keys = append(res.Keys, key)
 	split := func(blocks []llm.Block) {
 		for _, b := range blocks {
 			if b.Target != "" {

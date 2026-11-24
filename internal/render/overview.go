@@ -1,0 +1,236 @@
+package render
+
+import (
+	"path"
+	"sort"
+	"strings"
+
+	"github.com/yito0000/repowiki/internal/designdoc"
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/reference"
+	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/render/mermaid"
+)
+
+// PageInfo は組み立てたページの、プロダクト概要の目次と LLM の入力に使う情報。
+type PageInfo struct {
+	// Path は出力先からのパス、Title はページの題（h1）、Lead は最初の段落。
+	Path, Title, Lead string
+	// Evidence は目次の項目の根拠にする、最初の根拠付きのブロックの根拠。
+	Evidence []string
+}
+
+// overviewSectionTitles はプロダクト概要の LLM の節の見出し。
+var overviewSectionTitles = []sectionTitle{{"purpose", "目的"}, {"entrypoints", "入口"}}
+
+// pageInfos は書き出す形にしたページから、目次の材料を取り出す。パスの順に並べる。
+func pageInfos(pages []*page) []PageInfo {
+	var out []PageInfo
+	for _, p := range pages {
+		info := PageInfo{Path: p.path}
+		for _, b := range p.blocks {
+			if b.Kind == block.Heading && b.Level == 1 && info.Title == "" {
+				info.Title = b.Text
+			}
+			if b.Kind == block.Paragraph && info.Lead == "" {
+				info.Lead = b.Text
+			}
+			if len(b.Evidence) > 0 && info.Evidence == nil {
+				info.Evidence = b.Evidence
+			}
+		}
+		out = append(out, info)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}
+
+// isDesignPage は設計書の入口のページか（design/ の直下）を返す。テーブルごとのページは含めない。
+func isDesignPage(p string) bool { return path.Dir(p) == "design" }
+
+// overviewPage はプロダクト概要のページを組み立てる。pages は、ほかのページを書き出す形にしたもの。
+// 目次は、この生成で実際に作られたページだけで組み立て、機能別リファレンス、設計書、モジュールの順に並べる。
+func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
+	p := &page{path: IndexPagePath}
+	mods := s.Graph.NodesOfKind(graph.KindModule)
+	var modIDs []string
+	for _, m := range mods {
+		modIDs = append(modIDs, m.ID)
+	}
+	p.heading(1, "プロダクト概要")
+	p.para("このリポジトリの目的と入口、生成した文書への目次を示す。", modIDs...)
+	if s.Overview != nil {
+		s.llmBlocks(l, p, 2, overviewSectionTitles, s.Overview)
+	}
+
+	p.heading(2, "目次")
+	// 機能別リファレンス
+	p.heading(3, "機能別リファレンス")
+	if s.ReferenceSplit.Undetermined && len(mods) > 1 {
+		p.para("リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できず、リファレンスを一つにまとめている。"+
+			"タグを取得して（`git fetch --tags`）生成し直すと、分け方を判定できる。", modIDs...)
+	}
+	var refModules []PageInfo
+	for _, info := range pages {
+		if info.Path == reference.IndexPath {
+			p.item(mdLink(info.Title, l.page(p.path, info.Path)), info.Evidence...)
+		} else if strings.HasPrefix(info.Path, reference.Dir+"/") && path.Base(info.Path) == "index.md" {
+			refModules = append(refModules, info)
+		}
+	}
+	for _, info := range refModules {
+		m := strings.TrimSuffix(strings.TrimPrefix(info.Path, reference.Dir+"/"), "/index.md")
+		p.item(mdLink(m+" のリファレンス", l.page(p.path, info.Path)), info.Evidence...)
+	}
+	// 設計書
+	p.heading(3, "設計書")
+	for _, info := range pages {
+		if isDesignPage(info.Path) {
+			p.item(mdLink(info.Title, l.page(p.path, info.Path)), info.Evidence...)
+		}
+	}
+	// モジュール
+	p.heading(3, "モジュール")
+	p.header("モジュール", "ディレクトリ")
+	for _, m := range mods {
+		md, _ := graph.Data[*graph.ModuleData](m)
+		if md == nil {
+			continue
+		}
+		p.row([]string{mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path))), code(md.Dir)}, m.ID)
+	}
+
+	if src, ev := moduleDiagram(s.Graph, s.MaxNodes); src != "" {
+		p.heading(2, "モジュール間の依存")
+		p.para("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。", ev...)
+		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: src}, ev...)
+	}
+	return p
+}
+
+// moduleUnit は依存の図のノード。モジュールが多ければディレクトリの階層で畳んだ単位になる。
+type moduleUnit struct {
+	id, label string
+	members   []string
+}
+
+// moduleDiagram はリポジトリ内のモジュール間の依存の図を描く。モジュールが一つ以下なら空の文字列を返す。
+// A から B への矢印は、A の go.mod が B のモジュールパスを require しているか、replace で B のディレクトリを指しているときに描く。
+func moduleDiagram(g *graph.Graph, maxNodes int) (string, []string) {
+	mods := g.NodesOfKind(graph.KindModule)
+	if len(mods) <= 1 {
+		return "", nil
+	}
+	limit := maxNodes
+	if limit <= 0 {
+		limit = designdoc.DefaultMaxNodes
+	}
+	byDir := map[string]string{}
+	dirs := map[string][]string{}
+	maxDepth := 0
+	for _, m := range mods {
+		md, _ := graph.Data[*graph.ModuleData](m)
+		d := moduleDir(md)
+		byDir[d] = m.ID
+		dirs[m.ID] = strings.Split(d, "/")
+		maxDepth = max(maxDepth, len(dirs[m.ID]))
+	}
+	units := foldModules(mods, dirs, maxDepth, limit)
+	of := map[string]string{}
+	var nodes []mermaid.Node
+	var ev []string
+	for _, u := range units {
+		nodes = append(nodes, mermaid.Node{ID: u.id, Label: u.label})
+		for _, m := range u.members {
+			of[m] = u.id
+			ev = append(ev, m)
+		}
+	}
+	var edges []mermaid.Edge
+	for _, m := range mods {
+		md, _ := graph.Data[*graph.ModuleData](m)
+		if md == nil {
+			continue
+		}
+		var targets []string
+		for _, r := range md.Requires {
+			if _, ok := g.Node(graph.ModuleID(r.Path)); ok {
+				targets = append(targets, graph.ModuleID(r.Path))
+			}
+		}
+		for _, rp := range md.Replaces {
+			if !isLocalPath(rp.NewPath) {
+				continue
+			}
+			if id, ok := byDir[cleanDir(path.Join(moduleDir(md), strings.ReplaceAll(rp.NewPath, "\\", "/")))]; ok {
+				targets = append(targets, id)
+			}
+		}
+		for _, to := range targets {
+			if from, ok1 := of[m.ID]; ok1 {
+				if t, ok2 := of[to]; ok2 && t != from {
+					edges = append(edges, mermaid.Edge{From: from, To: t})
+				}
+			}
+		}
+	}
+	sort.Strings(ev)
+	return mermaid.Flowchart("LR", nodes, edges), ev
+}
+
+// foldModules は、モジュールが limit を超えればディレクトリの階層で畳む（アーキテクチャ設計と同じ規則）。
+func foldModules(mods []graph.Node, dirs map[string][]string, maxDepth, limit int) []moduleUnit {
+	group := func(depth int) []moduleUnit {
+		byKey := map[string]*moduleUnit{}
+		var keys []string
+		for _, m := range mods {
+			parts := dirs[m.ID]
+			k := strings.Join(parts[:min(depth, len(parts))], "/")
+			u := byKey[k]
+			if u == nil {
+				u = &moduleUnit{id: "dir:" + k, label: k}
+				byKey[k] = u
+				keys = append(keys, k)
+			}
+			if len(parts) > depth {
+				u.label = k + "/…"
+			}
+			u.members = append(u.members, m.ID)
+		}
+		sort.Strings(keys)
+		out := make([]moduleUnit, len(keys))
+		for i, k := range keys {
+			out[i] = *byKey[k]
+		}
+		return out
+	}
+	if len(mods) <= limit {
+		return group(maxDepth)
+	}
+	for depth := maxDepth - 1; depth > 1; depth-- {
+		if us := group(depth); len(us) <= limit {
+			return us
+		}
+	}
+	return group(1)
+}
+
+func moduleDir(md *graph.ModuleData) string {
+	if md == nil {
+		return "."
+	}
+	return cleanDir(md.Dir)
+}
+
+func cleanDir(d string) string {
+	d = strings.Trim(path.Clean(strings.ReplaceAll(d, "\\", "/")), "/")
+	if d == "" {
+		return "."
+	}
+	return d
+}
+
+// isLocalPath は replace の置き換え先がディレクトリのパスかを返す（go.mod の規則と同じく ./ か ../ で始まるもの）。
+func isLocalPath(p string) bool {
+	return p == "." || p == ".." || strings.HasPrefix(p, "./") || strings.HasPrefix(p, "../") || strings.HasPrefix(p, `.\`) || strings.HasPrefix(p, `..\`)
+}

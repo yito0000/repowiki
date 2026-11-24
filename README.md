@@ -39,6 +39,9 @@
 go run ./cmd/repowiki generate <リポジトリのパス> --out wiki --no-llm
 ```
 
+`wiki/index.md` はプロダクト概要で、機能別リファレンス、設計書、モジュールのページへの目次を、その生成で実際に作ったページだけで組み立てる。
+モジュールが複数あれば、`go.mod` の `require` とリポジトリ内を指す `replace` から描いたモジュール間の依存の図も載せる。
+LLM を使う生成では、目次の前に、リポジトリの目的と入口（コマンド、サーバ、ライブラリとしての公開 API）の説明が付く（`--no-llm` では付かない）。
 `wiki/modules/<モジュールパス>/index.md` にモジュールのページが、`wiki/modules/<モジュールパス>/pkg/<相対パス>/index.md` にパッケージのページができる。
 `.github/workflows/` があれば、`wiki/design/build-deploy.md` にワークフローごとのトリガー、ジョブ、ジョブの依存の図を載せる。
 Makefile、Dockerfile、`.goreleaser.yaml` があれば、同じページのビルドの手順の節に、ターゲット、ステージ、リリースの対象と配布先を載せ、どのジョブが呼ぶかを結ぶ。

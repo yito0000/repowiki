@@ -104,6 +104,24 @@ func GroupPackages(ctx context.Context, opts Options, reg *registry.Registry, ne
 	return reg.Assign(units)
 }
 
+// ComponentsKey はコンポーネントの説明のキャッシュキー。
+// 共通の部品、用語集、コンポーネント（slug、title）と、その members のパッケージの要約から作る。
+func ComponentsKey(opts Options, units []registry.Unit, summaries map[string][]llm.Block, glossary Glossary) string {
+	keyParts := []string{"components", TemplateVersion, opts.Models.Page}
+	keyParts = append(keyParts, opts.Common...)
+	keyParts = append(keyParts, glossary.Key())
+	sorted := slices.Clone(units)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Slug < sorted[j].Slug })
+	for _, u := range sorted {
+		keyParts = append(keyParts, u.Slug, u.Title)
+		for _, m := range u.Members {
+			b, _ := json.Marshal(summaries[m])
+			keyParts = append(keyParts, m, string(b))
+		}
+	}
+	return cache.Key(keyParts...)
+}
+
 // DescribeComponents はコンポーネントごとの役割の説明を一回の呼び出しで書かせる。結果はキャッシュする。
 // 返す値は slug ごとのブロック。
 // glossary は機能とコンポーネントの表示名で、説明の中で同じ名前を使わせる。
@@ -116,26 +134,20 @@ func DescribeComponents(ctx context.Context, opts Options, units []registry.Unit
 	sb.WriteString(r.header("Describe the role of each component of the repository's architecture below: what it is responsible for and how it depends on the other components. Write the blocks of each component with `target` set to the given target of that component.", ComponentSections))
 	sb.WriteString(glossary.Text())
 	var targets, allowed []string
-	keyParts := []string{"components", TemplateVersion, opts.Models.Page}
-	keyParts = append(keyParts, opts.Common...)
-	keyParts = append(keyParts, glossary.Key())
 	sorted := slices.Clone(units)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Slug < sorted[j].Slug })
 	for _, u := range sorted {
 		t := ComponentTarget(u.Slug)
 		targets = append(targets, t)
 		fmt.Fprintf(&sb, "\nComponent %q (target=%s)\n", u.Title, t)
-		keyParts = append(keyParts, u.Slug, u.Title)
 		for _, m := range u.Members {
 			allowed = append(allowed, m)
 			fmt.Fprintf(&sb, "Package id=%s\n", m)
 			sb.WriteString(repoInputIfAny("summary=\""+m+"\"", summaryText(summaries[m])))
 			allowed = append(allowed, evidenceOf(summaries[m])...)
-			b, _ := json.Marshal(summaries[m])
-			keyParts = append(keyParts, m, string(b))
 		}
 	}
-	key := cache.Key(keyParts...)
+	key := ComponentsKey(opts, units, summaries, glossary)
 	split := func(blocks []llm.Block) map[string][]llm.Block {
 		out := map[string][]llm.Block{}
 		for _, b := range blocks {

@@ -315,13 +315,17 @@ func TestBuild_LLMGolden(t *testing.T) {
 	s := &Site{
 		Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH,
 		Repowiki: "v0.0.0-test", GoVersion: "go1.27.0", Summaries: sum, FilePages: []string{"core/native.go"},
+		Overview: []llm.Block{
+			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
+			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
+		},
 	}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)
 	}
 	golden := filepath.Join("testdata", "golden_llm")
-	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md"} {
+	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md", "index.md"} {
 		full := filepath.Join(golden, filepath.FromSlash(p))
 		if *update {
 			os.MkdirAll(filepath.Dir(full), 0o755)

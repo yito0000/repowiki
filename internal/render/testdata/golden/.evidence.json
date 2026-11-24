@@ -893,6 +893,210 @@
       "hash": "sha256:b2be47023a85ef5cce8aff7b7025ee8705b5b5ee593dce8aeef7bafb5025e955"
     },
     {
+      "page": "index.md",
+      "hash": "sha256:05513fad1287271b7e6bbccbc4ffb1360128238fe4fbeb6b3b19377dd3e26d6e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        },
+        {
+          "id": "release:.goreleaser.yaml",
+          "version": "sha256:bde610c2ce5f04585f6aef534f4cfd6141e7a9de4f49706db0f43542d40f5a50",
+          "file": ".goreleaser.yaml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:15fb43e7a0ddc6c8e7fb7db174d703afd3db396bcc12bba5c5bb4cb1a06f13a8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "test:example.com/mod/core#TestRun",
+          "version": "sha256:a712252e8c48ceea770fdd9f72b28281a83447f1908f33975acf669d24ccb1b4",
+          "file": "core/core_test.go",
+          "line": 5
+        },
+        {
+          "id": "test:example.com/mod/core_test#TestExt",
+          "version": "sha256:bf6b790e62436970e69d4619d1c096ee848d43180d552736bd4600b971f9d73f",
+          "file": "core/core_ext_test.go",
+          "line": 9
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:2972e1231fac476f938b5874d2e7ace53ac5ea39ee4ff9ba7eeb1ac67258b68b"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:3a902f842201f6bf4a959ae7d6b91e8c79700c9643c46348f4406bed4e65e1db",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:65292d5e1a084e5a2018428316e8d7caa58c9900b0aa4f1f5d636a36156d230c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:7eaa29423e46b3a5af72b05a1c2fbfdc658c4a7b2664e5d230ba1c20cbfd7826",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:7fc8fc64c57160b6ff72165fd25cdb26affa5293ebe69b003ede8bd056ae35a4"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:858b7b282715dd56d6ff83bbf43c703ded8a1c92e2ea6fd86ea3f769b44a6622"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:952e91d4195e86e59282badd8381b4f3287f1e9f807defbbd53ff1ebe7525002",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:aa15a83f50955c606e3f8252ee3b08b8ab51c76a84f0a8fc8e4f8ea223cae127"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:afa1bd3c9e858ea047de2df1f99174c826942c2903e3a00ed9e63b3df9380711",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:c58b4deef9d68a77eb7c13450b64bf3f2f250e5c675b88d0025addef0ab95736",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/mod",
+          "version": "sha256:66492439f872ca4355efb241d791c634eecb6a22387f1c21e23aa9bfdc99ef55",
+          "file": "."
+        },
+        {
+          "id": "example.com/mod/core",
+          "version": "sha256:fc741afde824312c81acf80eeb8a06f9f3f86df7944147ff78562bc75a127182",
+          "file": "core"
+        },
+        {
+          "id": "example.com/mod/tools",
+          "version": "sha256:c6fe577ea25d892cc095f74374efbfde8001bb0180ab686112429115e0ad6b8f",
+          "file": "tools"
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:d93d017dc7a4972259f2ca060ad1944fc7f59fe5cb010a051e456db518cca15c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": ".github/workflows/ci.yml",
+          "version": "sha256:57a40f8af4094bbaf9779288fe4d2f8ebafa58f8572aecc3b8a3664995b6a0ff",
+          "file": ".github/workflows/ci.yml",
+          "line": 1
+        },
+        {
+          "id": ".github/workflows/release.yml",
+          "version": "sha256:19dff124bfbc644c67f01dc19f9ba7a382061c83da668298e20acbf80383e95c",
+          "file": ".github/workflows/release.yml",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:dbf01004c0a287c8ff4adde559e91265cb99493a2a3bd04b02cb8719cdb71b93"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:e2c785313100a7d8834a0d6ad8e03632f5d85f954674ad5f31bde5d30857905d"
+    },
+    {
       "page": "modules/example.com/mod/index.md",
       "hash": "sha256:1201da2955efa5d69c7c1d887093c161c24c433fac2e07e1397bc9663bc5753b",
       "basis": "fact",

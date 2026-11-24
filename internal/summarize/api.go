@@ -21,6 +21,8 @@ const apiChunk = 20
 
 // APIResult はエンドポイントの入出力の説明の結果。
 type APIResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Endpoints はエンドポイントのノード ID ごとの説明のブロック。
 	Endpoints map[string][]llm.Block
 	Cost      float64
@@ -105,6 +107,7 @@ func DescribeEndpoints(ctx context.Context, opts Options, g *graph.Graph) APIRes
 				}
 			}
 			key := cache.Key(keyParts...)
+			res.Keys = append(res.Keys, key)
 			split := func(blocks []llm.Block) {
 				for _, b := range blocks {
 					if b.Target == "" {

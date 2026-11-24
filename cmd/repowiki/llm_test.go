@@ -130,6 +130,10 @@ func TestRun_LLMGenerate(t *testing.T) {
 		t.Errorf("package page lacks the summary:\n%s", first["modules/example.com/mod/pkg/core/index.md"])
 	}
 
+	if idx := first["index.md"]; !strings.Contains(idx, "## 目的") || !strings.Contains(idx, "## 目次") {
+		t.Errorf("index.md lacks the product overview:\n%s", idx)
+	}
+
 	// 何も変えずに二回目：LLM を呼ばず、差分も出ない
 	calls.Store(0)
 	code, _, stderr = runCLI("generate", repo, "--out", out)
@@ -248,4 +252,34 @@ func mustTime(t *testing.T) (tm time.Time) {
 		t.Fatal(err)
 	}
 	return tm
+}
+
+// TestRun_LLMUsageLimitAtOverview は、ほかの呼び出しの後のプロダクト概要で利用上限に当たると、
+// 残りの呼び出しの数にプロダクト概要の一回が数えられ、終了コード 3 でページを書かずに終わることを確かめる。
+func TestRun_LLMUsageLimitAtOverview(t *testing.T) {
+	repo, out := fixtureRepo(t)
+	var overview atomic.Int32
+	fakeLLM(t, func(mon *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		if strings.Contains(r.Prompt, "Write the top page of the wiki") {
+			overview.Add(1)
+			mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true, ResetsAt: mustTime(t)})
+			return llm.Response{}, llm.ErrCreditsRequired // 待たずに止まる
+		}
+		return llm.Response{}, nil
+	})
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
+	if code != 3 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if overview.Load() == 0 {
+		t.Fatal("the product overview must be called after the other calls")
+	}
+	for _, want := range []string{"while describing the product overview", "1 calls are left", "The pages were not written"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr lacks %q: %s", want, stderr)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(out, "index.md")); err == nil {
+		t.Error("the pages must not be written")
+	}
 }

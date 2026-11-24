@@ -20,6 +20,7 @@ import (
 	"github.com/yito0000/repowiki/internal/registry"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/summarize"
+	"github.com/yito0000/repowiki/internal/testdesign"
 )
 
 // callBudget は一回の呼び出しの費用の上限（USD）。
@@ -59,6 +60,13 @@ type llmOutput struct {
 	usecases, rules map[string][]llm.Block
 	// api は API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。
 	api map[string][]llm.Block
+	// moduleKeys はモジュール要約のキー、pageKeys は設計書のページのパスごとの、LLM の呼び出しのキーをまとめたもの。
+	// プロダクト概要のキーの材料にする。
+	moduleKeys map[string]string
+	pageKeys   map[string]string
+	// opts と mon はプロダクト概要の呼び出しに引き継ぐ。
+	opts summarize.Options
+	mon  *llm.UsageMonitor
 }
 
 // summarizeRepo は要約とコンポーネントの束ねと説明を作る。利用上限で止まったら exitUsageLimit を、失敗した呼び出しがあれば exitError を返す。
@@ -194,6 +202,10 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	}
 	glossary := summarize.NewGlossary(feats.Units, comps.Units).Add("domain", domain.Units)
 	descriptions, cost, err := summarize.DescribeComponents(ctx, opts, comps.Units, result.Packages, glossary)
+	var componentsKey string
+	if len(comps.Units) > 0 {
+		componentsKey = summarize.ComponentsKey(opts, comps.Units, result.Packages, glossary)
+	}
 	result.Cost += cost
 	if err != nil {
 		warn(fmt.Sprintf("describing the components failed: %v", err))
@@ -288,7 +300,9 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		if descriptions == nil {
 			left++
 		}
-		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components, the CI jobs, the tables, the infrastructure, the features, the domain types, the use cases, the business rules, the test cases, and the endpoints", left))
+		// プロダクト概要はほかの呼び出しの後の一回
+		left++
+		warn(usageStopMessage(mon, f.usageLimit, "grouping and describing the components, the CI jobs, the tables, the infrastructure, the features, the domain types, the use cases, the business rules, the test cases, the endpoints, and the product overview", left))
 		return nil, exitUsageLimit
 	}
 
@@ -314,7 +328,52 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 		usecases:     ucDesc.Blocks,
 		rules:        ruleDesc.Blocks,
 		tests:        testJudge.Blocks,
+		moduleKeys:   result.ModuleKeys,
+		pageKeys: map[string]string{
+			designdoc.ArchitecturePath:   summarize.PageKey(componentsKey),
+			designdoc.BuildDeployPath:    summarize.PageKey(jobs.Keys...),
+			designdoc.DatabasePath:       summarize.PageKey(tables.Keys...),
+			designdoc.DomainPath:         summarize.PageKey(domainDesc.Keys...),
+			designdoc.InfrastructurePath: summarize.PageKey(infraDesc.Keys...),
+			designdoc.UseCasesPath:       summarize.PageKey(ucDesc.Keys...),
+			designdoc.BusinessLogicPath:  summarize.PageKey(ruleDesc.Keys...),
+			testdesign.PagePath:          summarize.PageKey(testJudge.Keys...),
+			designdoc.APIPath:            summarize.PageKey(apiDesc.Keys...),
+			reference.IndexPath:          summarize.PageKey(featureDesc.Keys...),
+		},
+		opts: opts,
+		mon:  mon,
 	}, code
+}
+
+// describeOverview は、ほかのすべての要約とページを決めた後に、プロダクト概要の目的と入口を書かせて site に渡す。
+// 利用上限で止まったら exitUsageLimit を、失敗したら exitError を返す。
+func describeOverview(ctx context.Context, f generateFlags, lo *llmOutput, site *render.Site, stdout io.Writer, warn func(string)) int {
+	in := summarize.OverviewInput{Modules: lo.summaries.Modules, ModuleKeys: lo.moduleKeys}
+	if lo.features != nil {
+		in.Features = lo.features.Units
+	}
+	for _, p := range site.Pages() {
+		in.Pages = append(in.Pages, summarize.OverviewPage{Path: p.Path, Title: p.Title, Lead: p.Lead, Key: lo.pageKeys[p.Path]})
+	}
+	res := summarize.DescribeOverview(ctx, lo.opts, in)
+	if res.Calls > 0 {
+		fmt.Fprintf(stdout, "repowiki: made %d LLM call for the product overview; cost $%.4f\n", res.Calls, res.Cost)
+	}
+	if lo.mon.AuthFailed() {
+		warn(authStopMessage)
+		return exitError
+	}
+	if res.Left > 0 {
+		warn(usageStopMessage(lo.mon, f.usageLimit, "describing the product overview", res.Left))
+		return exitUsageLimit
+	}
+	site.Overview = res.Blocks
+	for _, fl := range res.Failed {
+		warn("describing the product overview failed: " + fl)
+		return exitError
+	}
+	return exitOK
 }
 
 // authStopMessage は、認証の失敗で止まったときのログ。

@@ -241,6 +241,8 @@ type FeatureExample struct {
 
 // FeatureResult は機能のページの LLM のブロックの結果。
 type FeatureResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Features は機能の slug ごとのブロック。
 	Features map[string][]llm.Block
 	Cost     float64
@@ -302,6 +304,9 @@ func DescribeFeatures(ctx context.Context, opts Options, glossary Glossary, inpu
 		}(in)
 	}
 	wg.Wait()
+	for _, in := range inputs {
+		res.Keys = append(res.Keys, FeatureKey(opts, glossary, in, packages))
+	}
 	sort.Strings(res.Failed)
 	return res
 }

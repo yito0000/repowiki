@@ -15,10 +15,10 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/analyze/golang/tests"
-	"github.com/yito0000/repowiki/internal/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/registry"
+	"github.com/yito0000/repowiki/internal/testdesign"
 
 	"github.com/yito0000/repowiki/internal/config"
 	"github.com/yito0000/repowiki/internal/designdoc"
@@ -329,6 +329,14 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 				return exitError
 			}
+		}
+		// プロダクト概要は、ほかのすべての要約とページを決めた後に書かせる
+		switch code := describeOverview(ctx, f, lo, site, stdout, warn); code {
+		case exitOK:
+		case exitError:
+			failed = true
+		default:
+			return code
 		}
 	}
 

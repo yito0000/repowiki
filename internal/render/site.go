@@ -77,6 +77,8 @@ type Site struct {
 	Coverage map[string]testdesign.Coverage
 	// APIDescriptions は、API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。nil なら入出力の列を空にする。
 	APIDescriptions map[string][]llm.Block
+	// Overview はプロダクト概要の目的と入口の説明。nil なら（--no-llm）載せない。
+	Overview []llm.Block
 }
 
 // page は組み立て中のページ。
@@ -112,8 +114,54 @@ func (p *page) item(text string, evidence ...string) {
 }
 
 // Build はすべてのページと .evidence.json を組み立て、出力先からのパスと内容の対応を返す。
+// プロダクト概要（index.md）は、ほかのページを組み立てた後に、実際に作られたページの一覧から組み立てる。
 func (s *Site) Build() (map[string][]byte, error) {
 	l := linker{repoRoot: s.RepoRoot, outDir: s.OutDir}
+	pages := s.finalPages(l)
+	ov := s.overviewPage(l, pageInfos(pages))
+	ov.blocks = s.finalize(ov.blocks)
+	block.AssignSections(ov.blocks)
+	pages = append(pages, ov)
+
+	files := map[string][]byte{}
+	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion}
+	for _, p := range pages {
+		files[p.path] = []byte(block.Write(p.blocks))
+		for _, b := range p.blocks {
+			eb := EvidenceBlock{Page: p.path, Hash: b.Hash(), Basis: string(b.Basis)}
+			for _, id := range b.Evidence {
+				n, _ := s.Graph.Node(id)
+				eb.Evidence = append(eb.Evidence, Ref{ID: id, Version: graph.ContentHash(n), File: n.Location.File, Line: n.Location.StartLine})
+			}
+			ev.Blocks = append(ev.Blocks, eb)
+		}
+	}
+	data, err := ev.Marshal()
+	if err != nil {
+		return nil, err
+	}
+	files[EvidenceFileName] = data
+	return files, nil
+}
+
+// Pages は、プロダクト概要を除くページを組み立て、目次と LLM の入力に使う情報をパスの順に返す。
+// プロダクト概要の説明を LLM に書かせる前に、作られるページを決めるために使う。
+func (s *Site) Pages() []PageInfo {
+	return pageInfos(s.finalPages(linker{repoRoot: s.RepoRoot, outDir: s.OutDir}))
+}
+
+// finalPages はプロダクト概要を除くページを組み立て、書き出す形（finalize と節の割り当てをしたもの）にする。
+func (s *Site) finalPages(l linker) []*page {
+	pages := s.buildPages(l)
+	for _, p := range pages {
+		p.blocks = s.finalize(p.blocks)
+		block.AssignSections(p.blocks)
+	}
+	return pages
+}
+
+// buildPages はプロダクト概要を除くページを組み立てる。
+func (s *Site) buildPages(l linker) []*page {
 	var pages []*page
 	for _, m := range s.Graph.NodesOfKind(graph.KindModule) {
 		pages = append(pages, s.modulePage(l, m))
@@ -215,28 +263,7 @@ func (s *Site) Build() (map[string][]byte, error) {
 	if rp := designdoc.Release(s.Graph, l); rp != nil {
 		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})
 	}
-
-	files := map[string][]byte{}
-	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion}
-	for _, p := range pages {
-		blocks := s.finalize(p.blocks)
-		block.AssignSections(blocks)
-		files[p.path] = []byte(block.Write(blocks))
-		for _, b := range blocks {
-			eb := EvidenceBlock{Page: p.path, Hash: b.Hash(), Basis: string(b.Basis)}
-			for _, id := range b.Evidence {
-				n, _ := s.Graph.Node(id)
-				eb.Evidence = append(eb.Evidence, Ref{ID: id, Version: graph.ContentHash(n), File: n.Location.File, Line: n.Location.StartLine})
-			}
-			ev.Blocks = append(ev.Blocks, eb)
-		}
-	}
-	data, err := ev.Marshal()
-	if err != nil {
-		return nil, err
-	}
-	files[EvidenceFileName] = data
-	return files, nil
+	return pages
 }
 
 func (s *Site) isFilePage(id string) bool {
