@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/registry"
 )
 
 // addPkg はパッケージと一つのファイルを足し、ファイルの ID を返す。
@@ -60,6 +61,38 @@ func TestTargets(t *testing.T) {
 		got := Targets(g)
 		if !slices.Contains(got, "cli:tool") || !slices.Contains(got, "config:env:PORT") {
 			t.Errorf("got %v", got)
+		}
+	})
+}
+
+func TestExpand(t *testing.T) {
+	g := graph.New()
+	lib := addPkg(g, "example.com/mod/export", "export", "export/export.go", false)
+	addDecl(g, graph.KindFunction, "example.com/mod/export", lib, "Export", true)
+	g.AddNode(graph.Node{ID: "cli:tool", Kind: graph.KindCommand})
+	r := &registry.Registry{Units: []registry.Unit{
+		{Slug: "export", Title: "Export", Members: []string{"example.com/mod/export", "config:env:GONE"}},
+		{Slug: "gone", Title: "Gone", Members: []string{"config:env:GONE", "cli:removed"}},
+		{Slug: "tool", Title: "Tool", Members: []string{"cli:tool"}},
+	}}
+	got := Expand(g, r)
+	t.Run("パッケージは公開 API の宣言に展開され、構造グラフにない members は落ちる", func(t *testing.T) {
+		if want := []string{"example.com/mod/export#Export"}; len(got.Units) == 0 || !slices.Equal(got.Units[0].Members, want) {
+			t.Errorf("got %v, want first unit members %v", got.Units, want)
+		}
+	})
+	t.Run("members が一つも構造グラフに残らない機能は一覧から外れる", func(t *testing.T) {
+		var slugs []string
+		for _, u := range got.Units {
+			slugs = append(slugs, u.Slug)
+		}
+		if want := []string{"export", "tool"}; !slices.Equal(slugs, want) {
+			t.Errorf("got %v, want %v", slugs, want)
+		}
+	})
+	t.Run("元の一覧は変えない", func(t *testing.T) {
+		if len(r.Units) != 3 || len(r.Units[1].Members) != 2 {
+			t.Errorf("registry changed: %v", r.Units)
 		}
 	})
 }

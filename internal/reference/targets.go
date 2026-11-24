@@ -90,11 +90,22 @@ func isTestOrGenerated(g *graph.Graph, file string) bool {
 }
 
 // Expand は機能の一覧の members と excluded のパッケージの ID を、そのパッケージの公開 API の宣言に展開した一覧を返す。
+// 構造グラフにない members は落とし、members が一つも残らない機能は一覧から外す。
+// そうした機能のページは根拠を持つブロックがなく見出しだけになり、目次にも載らないためである（features.yaml には残る。警告は呼び出し側が出す）。
 func Expand(g *graph.Graph, r *registry.Registry) *registry.Registry {
 	include := func(n graph.Node) bool { return IsPublicAPI(g, n) }
 	out := &registry.Registry{Key: r.Key, Kinds: r.Kinds, Exists: r.Exists}
 	for _, u := range r.Units {
-		out.Units = append(out.Units, registry.Unit{Slug: u.Slug, Title: u.Title, Members: registry.ExpandPackages(g, u.Members, include)})
+		var members []string
+		for _, id := range registry.ExpandPackages(g, u.Members, include) {
+			if _, ok := g.Node(id); ok {
+				members = append(members, id)
+			}
+		}
+		if len(members) == 0 {
+			continue
+		}
+		out.Units = append(out.Units, registry.Unit{Slug: u.Slug, Title: u.Title, Members: members})
 	}
 	out.Excluded = registry.ExpandPackages(g, r.Excluded, include)
 	return out
