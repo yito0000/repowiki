@@ -255,6 +255,7 @@ var linkRe = regexp.MustCompile(`\]\([^)]*\)`)
 
 // Identifiers は本文のバッククォートで囲んだ範囲から識別子を取り出す。空白を含む範囲（コマンドや式）は識別子とみなさない。
 // Go のパッケージのパターン（"..." を含むもの）と、英字を含まないもの（数値など）は、名前、設定のキー、パスのいずれでもないので外す。
+// `_` で始まるもの（外部テストパッケージの接尾辞 `_test` などの名前の断片や、空白識別子）も、それだけでは何も指さないので外す。
 func Identifiers(text string) []string {
 	text = linkRe.ReplaceAllString(text, "]")
 	var out []string
@@ -262,7 +263,7 @@ func Identifiers(text string) []string {
 	for _, span := range codeSpans(text) {
 		s := strings.TrimSpace(span)
 		s = strings.TrimSuffix(s, "()")
-		if s == "" || strings.ContainsAny(s, " 	") || strings.Contains(s, "...") || !hasLetter(s) || seen[s] {
+		if s == "" || strings.ContainsAny(s, " 	") || strings.Contains(s, "...") || strings.HasPrefix(s, "_") || !hasLetter(s) || seen[s] {
 			continue
 		}
 		seen[s] = true
@@ -336,10 +337,18 @@ func matches(ident string, names map[string]bool) bool {
 type neighbors struct {
 	g   *graph.Graph
 	adj map[string][]string
+	// commands はファイルごとの、そこで定義された CLI のコマンドのノード ID。
+	// flag のパッケージで書いたコマンドは、処理の関数と辺でつながらないため、同じファイルの宣言から引けるようにする
+	commands map[string][]string
 }
 
 func newNeighbors(g *graph.Graph) *neighbors {
-	nb := &neighbors{g: g, adj: map[string][]string{}}
+	nb := &neighbors{g: g, adj: map[string][]string{}, commands: map[string][]string{}}
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if n.Location.File != "" {
+			nb.commands[n.Location.File] = append(nb.commands[n.Location.File], n.ID)
+		}
+	}
 	link := func(a, b string) {
 		nb.adj[a] = append(nb.adj[a], b)
 		nb.adj[b] = append(nb.adj[b], a)
@@ -356,6 +365,7 @@ func newNeighbors(g *graph.Graph) *neighbors {
 }
 
 // names は根拠のノードと、そこから一辺で辿れるノードの名前の集合を返す。
+// 根拠のノードと同じファイルで定義された CLI のコマンドの名前も含める。
 func (nb *neighbors) names(ids []string) map[string]bool {
 	out := map[string]bool{}
 	add := func(id string) {
@@ -374,6 +384,11 @@ func (nb *neighbors) names(ids []string) map[string]bool {
 		for _, other := range nb.adj[id] {
 			add(other)
 		}
+		if n, ok := nb.g.Node(id); ok && n.Kind != graph.KindCommand && n.Location.File != "" {
+			for _, c := range nb.commands[n.Location.File] {
+				add(c)
+			}
+		}
 	}
 	return out
 }
@@ -388,6 +403,13 @@ func nodeNames(n graph.Node) []string {
 	}
 	if pd, ok := graph.Data[*graph.PackageData](n); ok && pd != nil {
 		names = append(names, pd.Name, pd.Dir, pd.ImportPath)
+	}
+	// コマンドは、ルートからの名前の列（repowiki check）に加え、最後の語（check）も名前にする。本文はサブコマンドを単独の語で書く
+	if cd, ok := graph.Data[*graph.CommandData](n); ok && cd != nil {
+		names = append(names, cd.Path)
+		if f := strings.Fields(cd.Path); len(f) > 0 {
+			names = append(names, f[len(f)-1])
+		}
 	}
 	if jd, ok := graph.Data[*graph.JobData](n); ok && jd != nil {
 		names = append(names, jd.Key)

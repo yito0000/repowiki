@@ -239,6 +239,12 @@ func TestIdentifiers(t *testing.T) {
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("identifiers = %q, want %q", got, want)
 	}
+	// `_` で始まる名前の断片（接尾辞の _test）と空白識別子は外す
+	got = Identifiers("Tests in the `_test` package, assigned to `_`, call `Run`.")
+	want = []string{"Run"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("identifiers = %q, want %q", got, want)
+	}
 }
 
 func TestReport_Golden(t *testing.T) {
@@ -316,4 +322,28 @@ func TestNames_DocSectionBody(t *testing.T) {
 			t.Errorf("文書の本文に書かれた %s は根拠の近くの名前になる", ident)
 		}
 	}
+}
+
+func TestNames_CommandInSameFile(t *testing.T) {
+	g := graph.New()
+	run := "example.com/mod/cmd/tool#runCheck"
+	other := "example.com/mod/cmd/tool#runHTML"
+	g.AddNode(graph.Node{ID: run, Kind: graph.KindFunction, Name: "runCheck", Location: graph.Location{File: "cmd/tool/check.go", StartLine: 10}})
+	g.AddNode(graph.Node{ID: other, Kind: graph.KindFunction, Name: "runHTML", Location: graph.Location{File: "cmd/tool/html.go", StartLine: 10}})
+	g.AddNode(graph.Node{ID: graph.CommandID("tool check"), Kind: graph.KindCommand, Name: "tool check",
+		Location: graph.Location{File: "cmd/tool/check.go", StartLine: 20}, Data: &graph.CommandData{Path: "tool check", Framework: "flag"}})
+	nb := newNeighbors(g)
+	t.Run("根拠と同じファイルで定義されたサブコマンドは、最後の語でも根拠の近くの名前になる", func(t *testing.T) {
+		names := nb.names([]string{run})
+		for _, ident := range []string{"check", "tool check"} {
+			if !matches(ident, names) {
+				t.Errorf("%s is not a nearby name", ident)
+			}
+		}
+	})
+	t.Run("別のファイルのサブコマンドは近くの名前にならない", func(t *testing.T) {
+		if matches("check", nb.names([]string{other})) {
+			t.Error("check is a nearby name of runHTML")
+		}
+	})
 }
