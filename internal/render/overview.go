@@ -100,10 +100,10 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 		p.row([]string{mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path))), code(md.Dir)}, m.ID)
 	}
 
-	if src, ev := moduleDiagram(s.Graph, s.MaxNodes); src != "" {
+	if d, ev := moduleDiagram(s.Graph, s.MaxNodes); len(d.Lines) > 0 {
 		p.heading(2, "モジュール間の依存")
 		p.para("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。", ev...)
-		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: src}, ev...)
+		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: d.Source(), Diagram: &d}, ev...)
 	}
 	return p
 }
@@ -116,10 +116,10 @@ type moduleUnit struct {
 
 // moduleDiagram はリポジトリ内のモジュール間の依存の図を描く。モジュールが一つ以下なら空の文字列を返す。
 // A から B への矢印は、A の go.mod が B のモジュールパスを require しているか、replace で B のディレクトリを指しているときに描く。
-func moduleDiagram(g *graph.Graph, maxNodes int) (string, []string) {
+func moduleDiagram(g *graph.Graph, maxNodes int) (mermaid.Diagram, []string) {
 	mods := g.NodesOfKind(graph.KindModule)
 	if len(mods) <= 1 {
-		return "", nil
+		return mermaid.Diagram{}, nil
 	}
 	limit := maxNodes
 	if limit <= 0 {
@@ -140,7 +140,11 @@ func moduleDiagram(g *graph.Graph, maxNodes int) (string, []string) {
 	var nodes []mermaid.Node
 	var ev []string
 	for _, u := range units {
-		nodes = append(nodes, mermaid.Node{ID: u.id, Label: u.label})
+		n := mermaid.Node{ID: u.id, Label: u.label}
+		if len(u.members) == 1 {
+			n.Page = ModulePagePath(strings.TrimPrefix(u.members[0], "mod:"))
+		}
+		nodes = append(nodes, n)
 		for _, m := range u.members {
 			of[m] = u.id
 			ev = append(ev, m)
@@ -175,7 +179,7 @@ func moduleDiagram(g *graph.Graph, maxNodes int) (string, []string) {
 		}
 	}
 	sort.Strings(ev)
-	return mermaid.Flowchart("LR", nodes, edges), ev
+	return mermaid.FlowchartDiagram("LR", nodes, edges), ev
 }
 
 // foldModules は、モジュールが limit を超えればディレクトリの階層で畳む（アーキテクチャ設計と同じ規則）。

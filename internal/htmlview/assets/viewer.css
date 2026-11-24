@@ -1,0 +1,81 @@
+/* repowiki html の既定の見た目。外部の資源（Web フォントなど）は読まない。 */
+:root {
+  --fg: #1f2328;
+  --muted: #59636e;
+  --bg: #ffffff;
+  --panel: #f6f8fa;
+  --border: #d1d9e0;
+  --link: #0969da;
+  --judgment: #8250df;
+  --doc: #1a7f37;
+  --unlisted: #bc4c00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6edf3;
+    --muted: #9198a1;
+    --bg: #0d1117;
+    --panel: #151b23;
+    --border: #3d444d;
+    --link: #4493f8;
+    --judgment: #ab7df8;
+    --doc: #3fb950;
+    --unlisted: #db6d28;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  line-height: 1.7;
+}
+main { max-width: 980px; margin: 0 auto; padding: 16px 16px 64px; }
+nav.top { position: sticky; top: 0; z-index: 2; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 14px; }
+nav.top .path, .path { color: var(--muted); font-size: 12px; margin-left: 8px; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3, h4 { line-height: 1.3; margin: 1.6em 0 0.6em; }
+h1 { font-size: 1.8em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+h2 { font-size: 1.4em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9em; background: var(--panel); padding: 0.1em 0.3em; border-radius: 4px; }
+pre { background: var(--panel); padding: 12px; overflow-x: auto; border-radius: 6px; }
+pre code { background: none; padding: 0; }
+.table { overflow-x: auto; margin: 1em 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 4px 10px; vertical-align: top; }
+th { background: var(--panel); text-align: left; }
+
+/* 根拠の種類の印。事実のブロックには付けない */
+.mark { display: inline-block; font-size: 11px; line-height: 1.6; padding: 0 6px; margin-right: 6px; border-radius: 9px; border: 1px solid currentColor; vertical-align: 0.1em; white-space: nowrap; }
+.mark-judgment { color: var(--judgment); }
+.mark-doc { color: var(--doc); }
+.mark-unlisted { color: var(--unlisted); }
+p.basis-judgment, li.basis-judgment { border-left: 3px solid var(--judgment); padding-left: 8px; }
+p.basis-doc, li.basis-doc { border-left: 3px solid var(--doc); padding-left: 8px; }
+.basis-unlisted { outline: 1px dashed var(--unlisted); outline-offset: 2px; }
+
+/* 図の枠 */
+figure.diagram { margin: 1em 0; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+figure.diagram .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--panel); font-size: 13px; }
+figure.diagram .toolbar button { font: inherit; padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
+figure.diagram .toolbar button:disabled { opacity: 0.4; cursor: default; }
+figure.diagram .toolbar .hint { color: var(--muted); }
+figure.diagram .canvas { height: 480px; overflow: hidden; cursor: grab; touch-action: none; }
+figure.diagram .canvas.dragging { cursor: grabbing; }
+figure.diagram .canvas svg { width: 100%; height: 100%; max-width: none !important; }
+figure.diagram .diagram-source { display: none; }
+figure.diagram.failed .diagram-source { display: block; margin: 0; }
+figure.diagram .selected { filter: drop-shadow(0 0 4px var(--link)); }
+figure.diagram [data-alias] { cursor: pointer; }
+
+/* ノードの情報の表示 */
+figure.diagram .info { padding: 6px 10px; border-top: 1px solid var(--border); font-size: 13px; min-height: 2.2em; }
+figure.diagram .info .label { font-weight: 600; margin-right: 10px; }
+figure.diagram .info a { margin-right: 10px; }
+
+/* ページの一覧 */
+.page-list ul { list-style: none; padding-left: 1.2em; }
+.page-list > ul, main > ul { padding-left: 0; }
+.dir-name { font-weight: 600; }

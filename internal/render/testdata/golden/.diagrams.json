@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "diagrams": [
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:adf536c810f6e5426dec56d885ce00b21d1c02436efa5fe063e102ccf5d43946",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "example.com/mod",
+          "label": ".",
+          "page": "modules/example.com/mod/pkg/index.md"
+        },
+        {
+          "alias": "n1",
+          "id": "example.com/mod/core",
+          "label": "core",
+          "page": "modules/example.com/mod/pkg/core/index.md"
+        },
+        {
+          "alias": "n2",
+          "id": "example.com/mod/tools",
+          "label": "tools",
+          "page": "modules/example.com/mod/tools/pkg/index.md"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\".\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"core\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n2[\"tools\"]",
+          "node": "n2"
+        },
+        {
+          "text": "  n1 --> n2",
+          "from": "n1",
+          "to": "n2"
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:3b59a0ead39c4daced86f5e4b310ce9e59444340420015c3867d9f5903645bfd",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "make:Makefile#dist",
+          "label": "dist"
+        },
+        {
+          "alias": "n1",
+          "id": "make:Makefile#upload",
+          "label": "upload"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"dist\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"upload\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n0 --> n1",
+          "from": "n0",
+          "to": "n1"
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:43a7209f98f2322ac8851ede6c68682d7e1141ceb2c4d01198fed3e690ef4649",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": ".github/workflows/ci.yml#jobs.lint",
+          "label": "lint"
+        },
+        {
+          "alias": "n1",
+          "id": ".github/workflows/ci.yml#jobs.release",
+          "label": "release"
+        },
+        {
+          "alias": "n2",
+          "id": ".github/workflows/ci.yml#jobs.test",
+          "label": "test"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"lint\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"release\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n2[\"test\"]",
+          "node": "n2"
+        },
+        {
+          "text": "  n0 --> n1",
+          "from": "n0",
+          "to": "n1"
+        },
+        {
+          "text": "  n2 --> n1",
+          "from": "n2",
+          "to": "n1"
+        }
+      ]
+    },
+    {
+      "page": "design/build-deploy.md",
+      "hash": "sha256:cb5537c32569ebdb633192334bdbe48dc6a4774f3de2176dc59c8a9b6f987332",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": ".github/workflows/release.yml#jobs.goreleaser",
+          "label": "goreleaser"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"goreleaser\"]",
+          "node": "n0"
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:7eaa29423e46b3a5af72b05a1c2fbfdc658c4a7b2664e5d230ba1c20cbfd7826",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "dir:.",
+          "label": ".",
+          "page": "modules/example.com/mod/index.md"
+        },
+        {
+          "alias": "n1",
+          "id": "dir:tools",
+          "label": "tools",
+          "page": "modules/example.com/mod/tools/index.md"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\".\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"tools\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n0 --> n1",
+          "from": "n0",
+          "to": "n1"
+        }
+      ]
+    }
+  ]
+}

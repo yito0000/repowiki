@@ -42,6 +42,7 @@ const usage = `usage: repowiki <command> [arguments]
 commands:
   generate   analyze a repository and write the wiki
   check      check a generated wiki against the current repository
+  html       write browsable HTML from a generated wiki
 
 run "repowiki generate -h" for the flags of generate.
 `
@@ -60,6 +61,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runGenerate(ctx, args[1:], stdout, stderr)
 	case "check":
 		return runCheck(ctx, args[1:], stdout, stderr)
+	case "html":
+		return runHTML(ctx, args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK
@@ -349,7 +352,8 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 		return exitError
 	}
-	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-1, f.out)
+	// .evidence.json と .diagrams.json はページに数えない
+	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-2, f.out)
 	if failed {
 		return exitError
 	}

@@ -247,7 +247,7 @@ func infraDiagram(p *Page, in InfrastructureInput, nodes []graph.Node) {
 			}
 		}
 	}
-	p.diagram(mermaid.NestedFlowchart("TB", groups, gnodes, edges), ev...)
+	p.diagram(mermaid.NestedFlowchartDiagram("TB", groups, gnodes, edges), ev...)
 	if len(rest) > 0 {
 		var names, rev []string
 		for _, n := range rest {

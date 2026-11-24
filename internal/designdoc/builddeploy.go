@@ -105,7 +105,7 @@ func BuildDeploy(in BuildDeployInput) *Page {
 					edges = append(edges, mermaid.Edge{From: e.To, To: e.From})
 				}
 			}
-			p.diagram(mermaid.Flowchart("LR", nodes, edges), ev...)
+			p.diagram(mermaid.FlowchartDiagram("LR", nodes, edges), ev...)
 		}
 
 		p.heading(3, "ステップ")

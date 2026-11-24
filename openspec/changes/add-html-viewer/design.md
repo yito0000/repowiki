@@ -207,3 +207,18 @@ LLM の呼び出し、回数、費用、キャッシュキーは変わらない�
 - `check` の振る舞いは変わらないので、CI の設定の変更は要らない
 - `docs/design/documents.md` の「出力形式」の「HTML が必要になったら…」の一文を、`html` サブコマンドの説明に改める
 - 戻す場合は `html` サブコマンドと `.diagrams.json` の書き出しを外せばよく、wiki の正本には影響しない
+
+## 実装メモ
+
+- `mermaid` の各図の関数は、従来の記述の文字列を返す関数を残し、図の値を返す関数（`FlowchartDiagram`、`NestedFlowchartDiagram`、`ERDiagramOf`、`ClassDiagramOf`、`SequenceDiagramOf`）を足した。文字列の関数は図の値の `Source()` を返すだけにし、記述の作り方を一本にした
+- 図の値はブロック（`block.Block.Diagram`）に持たせて `finalize` を通し、`Build` が書き出したブロックのハッシュと組にして `.diagrams.json` にする。`Markdown()` と `Hash()` は `Diagram` を見ないので、ページと `.evidence.json` は変わらない
+- 近傍の行の選び方は `mermaid.Diagram.Select` に置き、`render.DiagramRecord.Neighborhood` と `viewer.js` の `selectLines` が同じ規則に従う
+- `add-product-overview` で wiki の直下に `index.md`（プロダクト概要）ができたため、`index.html` はプロダクト概要のページになる。spec の「すべてのページへのリンクを階層に沿って並べた `index.html`」は、その末尾に「ページの一覧」の節を足して満たす。`index.md` がない wiki では、一覧だけの `index.html` を作る
+- プロダクト概要のモジュール間の依存の図も `.diagrams.json` に記録し、モジュールのノードにモジュールのページを付ける
+- `generate` の「wrote N pages」は `.evidence.json` と `.diagrams.json` を数えない
+- 6.4 のブラウザでの確認は、Claude Code のデスクトップアプリ内ブラウザが `file://` を開けないため、HTML の出力先を `python -m http.server`（127.0.0.1）で配って行った。ページは図のデータを埋め込み `fetch` を使わないので、`file://` と振る舞いは変わらない。ネットワークの記録で、出力先の外への読み込みがないことを確かめた（ネットワークの切断はしていない）
+- 確認で見つけて直したこと：
+  - `pointerdown` でポインタを捕捉すると、ノードの `click` がキャンバスに向かうので、捕捉はドラッグが始まってからにした
+  - Mermaid の既定の上限（記述 50000 文字、辺 500 本）を超えるシーケンス図が「上限を超えた」の図に置き換わるので、`maxTextSize` と `maxEdges` を広げた
+  - HTML の出力先とリポジトリが別のドライブにあると相対パスを作れないので、ソースへのリンクを `file:///` の URL にする
+- 同梱物は `.gitattributes` で改行の変換から外した（SHA-256 と書き出すバイト列を環境によらず保つため）

@@ -348,7 +348,7 @@ func UseCasesPage(in UseCasesInput) *Page {
 }
 
 // sequence はユースケースのシーケンス図を書き出す。
-func sequence(g *graph.Graph, u UseCase) string {
+func sequence(g *graph.Graph, u UseCase) mermaid.Diagram {
 	entry := "entry:" + u.ID
 	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
 	for _, f := range u.Funcs {
@@ -370,7 +370,7 @@ func sequence(g *graph.Graph, u UseCase) string {
 	if truncated[u.Start] {
 		msgs = append(msgs, mermaid.Message{From: u.Start, Note: "以下省略"})
 	}
-	return mermaid.SequenceDiagram(parts, msgs)
+	return mermaid.SequenceDiagramOf(parts, msgs)
 }
 
 // funcLabel は参加者の名前。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。

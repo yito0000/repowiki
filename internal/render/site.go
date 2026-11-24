@@ -125,9 +125,13 @@ func (s *Site) Build() (map[string][]byte, error) {
 
 	files := map[string][]byte{}
 	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion}
+	dg := &Diagrams{Version: 1}
 	for _, p := range pages {
 		files[p.path] = []byte(block.Write(p.blocks))
 		for _, b := range p.blocks {
+			if b.Kind == block.Code && b.Diagram != nil {
+				dg.Diagrams = append(dg.Diagrams, DiagramRecord{Page: p.path, Hash: b.Hash(), Diagram: *b.Diagram})
+			}
 			eb := EvidenceBlock{Page: p.path, Hash: b.Hash(), Basis: string(b.Basis)}
 			for _, id := range b.Evidence {
 				n, _ := s.Graph.Node(id)
@@ -141,6 +145,9 @@ func (s *Site) Build() (map[string][]byte, error) {
 		return nil, err
 	}
 	files[EvidenceFileName] = data
+	if files[DiagramsFileName], err = dg.Marshal(); err != nil {
+		return nil, err
+	}
 	return files, nil
 }
 
@@ -222,6 +229,14 @@ func (s *Site) buildPages(l linker) []*page {
 		Graph: s.Graph, Links: l, Domain: s.Domain, Descriptions: s.DomainDescriptions, MaxNodes: s.MaxNodes,
 		LLMBlock:  func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 		TablePage: func(id string) string { return tablePages[id] },
+		PackagePage: func(id string) string {
+			n, ok := s.Graph.Node(id)
+			pd, _ := graph.Data[*graph.PackageData](n)
+			if !ok || pd == nil {
+				return ""
+			}
+			return PackagePagePath(pd.Module, pd.ImportPath)
+		},
 	}); dp != nil {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}

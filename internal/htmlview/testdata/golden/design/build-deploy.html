@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ビルドとデプロイ</title>
+<link rel="stylesheet" href="../assets/viewer.css">
+</head>
+<body>
+<nav class="top"><a href="../index.html">トップ</a> <span class="path">design/build-deploy.md</span></nav>
+<main>
+<h1 id="ビルドとデプロイ">ビルドとデプロイ</h1>
+<p>CI の定義から取り出したワークフローごとに、動くきっかけ、ジョブ、ジョブの依存を示す。</p>
+<p>ビルドの手順の節に、Makefile のターゲット、Dockerfile のステージ、GoReleaser の設定を示す。</p>
+<h2 id="ci">CI</h2>
+<p>定義：<a href="https://example.com/src/.github/workflows/ci.yml">.github/workflows/ci.yml</a></p>
+<h3 id="トリガー">トリガー</h3>
+<div class="table"><table>
+<tr><th>イベント</th><th>絞り込み</th></tr>
+<tr><td><code>pull_request</code></td><td></td></tr>
+<tr><td><code>push</code></td><td>ブランチ <code>main</code></td></tr>
+</table></div>
+<h3 id="ジョブ">ジョブ</h3>
+<div class="table"><table>
+<tr><th>ジョブ</th><th>名前</th><th>実行環境</th><th>デプロイ先</th><th>依存するジョブ</th></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/ci.yml#L7"><code>lint</code></a></td><td></td><td><code>ubuntu-latest</code></td><td></td><td></td></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/ci.yml#L19"><code>release</code></a></td><td></td><td><code>ubuntu-latest</code></td><td><code>production</code></td><td><code>lint</code>、<code>test</code></td></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/ci.yml#L12"><code>test</code></a></td><td></td><td><code>ubuntu-latest</code></td><td></td><td></td></tr>
+</table></div>
+<h3 id="ジョブの依存">ジョブの依存</h3>
+<figure class="diagram" data-kind="flowchart">
+<script type="application/json" class="diagram-data">{"kind":"flowchart","source":"flowchart LR\n  n0[\"lint\"]\n  n1[\"release\"]\n  n2[\"test\"]\n  n0 --\u003e n1\n  n2 --\u003e n1","interactive":true,"nodes":[{"alias":"n0","id":".github/workflows/ci.yml#jobs.lint","label":"lint","source":"https://example.com/src/.github/workflows/ci.yml#L7"},{"alias":"n1","id":".github/workflows/ci.yml#jobs.release","label":"release","source":"https://example.com/src/.github/workflows/ci.yml#L19"},{"alias":"n2","id":".github/workflows/ci.yml#jobs.test","label":"test","source":"https://example.com/src/.github/workflows/ci.yml#L12"}],"lines":[{"text":"flowchart LR"},{"text":"  n0[\"lint\"]","node":"n0"},{"text":"  n1[\"release\"]","node":"n1"},{"text":"  n2[\"test\"]","node":"n2"},{"text":"  n0 --\u003e n1","from":"n0","to":"n1"},{"text":"  n2 --\u003e n1","from":"n2","to":"n1"}]}</script>
+<pre class="diagram-source">flowchart LR
+  n0[&#34;lint&#34;]
+  n1[&#34;release&#34;]
+  n2[&#34;test&#34;]
+  n0 --&gt; n1
+  n2 --&gt; n1</pre>
+</figure>
+<h3 id="ステップ">ステップ</h3>
+<div class="table"><table>
+<tr><th>ジョブ</th><th>#</th><th>ステップ</th><th>内容</th></tr>
+<tr><td><code>lint</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L10">1</a></td><td></td><td><code>actions/checkout@v4</code></td></tr>
+<tr><td><code>lint</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L11">2</a></td><td></td><td><code>go vet ./...</code></td></tr>
+<tr><td><code>release</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L24">1</a></td><td></td><td><code>make dist</code> ほか 1 行</td></tr>
+<tr><td><code>test</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L15">1</a></td><td></td><td><code>actions/checkout@v4</code></td></tr>
+<tr><td><code>test</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L16">2</a></td><td>Set up Go</td><td><code>actions/setup-go@v5</code></td></tr>
+<tr><td><code>test</code></td><td><a href="https://example.com/src/.github/workflows/ci.yml#L18">3</a></td><td></td><td><code>go test ./...</code></td></tr>
+</table></div>
+<h3 id="ジョブが作るものと出す先">ジョブが作るものと出す先</h3>
+<h4 id="release"><code>release</code></h4>
+<ul>
+<li><a href="https://example.com/src/.github/workflows/ci.yml#L24">ステップ 1</a>：<code>Makefile</code> のターゲット <a href="https://example.com/src/Makefile#L3"><code>dist</code></a></li>
+<li><a href="https://example.com/src/.github/workflows/ci.yml#L24">ステップ 1</a>：<code>Makefile</code> のターゲット <a href="https://example.com/src/Makefile#L6"><code>upload</code></a></li>
+</ul>
+<h2 id="release-1">Release</h2>
+<p>定義：<a href="https://example.com/src/.github/workflows/release.yml">.github/workflows/release.yml</a></p>
+<h3 id="トリガー-1">トリガー</h3>
+<div class="table"><table>
+<tr><th>イベント</th><th>絞り込み</th></tr>
+<tr><td><code>push</code></td><td>タグ <code>v*</code></td></tr>
+</table></div>
+<h3 id="ジョブ-1">ジョブ</h3>
+<div class="table"><table>
+<tr><th>ジョブ</th><th>名前</th><th>実行環境</th><th>デプロイ先</th><th>依存するジョブ</th></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/release.yml#L6"><code>goreleaser</code></a></td><td></td><td><code>ubuntu-latest</code></td><td></td><td></td></tr>
+</table></div>
+<h3 id="ジョブの依存-1">ジョブの依存</h3>
+<figure class="diagram" data-kind="flowchart">
+<script type="application/json" class="diagram-data">{"kind":"flowchart","source":"flowchart LR\n  n0[\"goreleaser\"]","interactive":true,"nodes":[{"alias":"n0","id":".github/workflows/release.yml#jobs.goreleaser","label":"goreleaser","source":"https://example.com/src/.github/workflows/release.yml#L6"}],"lines":[{"text":"flowchart LR"},{"text":"  n0[\"goreleaser\"]","node":"n0"}]}</script>
+<pre class="diagram-source">flowchart LR
+  n0[&#34;goreleaser&#34;]</pre>
+</figure>
+<h3 id="ステップ-1">ステップ</h3>
+<div class="table"><table>
+<tr><th>ジョブ</th><th>#</th><th>ステップ</th><th>内容</th></tr>
+<tr><td><code>goreleaser</code></td><td><a href="https://example.com/src/.github/workflows/release.yml#L9">1</a></td><td></td><td><code>goreleaser/goreleaser-action@v6</code></td></tr>
+</table></div>
+<h3 id="ジョブが作るものと出す先-1">ジョブが作るものと出す先</h3>
+<h4 id="goreleaser"><code>goreleaser</code></h4>
+<ul>
+<li><a href="https://example.com/src/.github/workflows/release.yml#L9">ステップ 1</a>：GoReleaser の設定 <a href="https://example.com/src/.goreleaser.yaml#L1"><code>.goreleaser.yaml</code></a></li>
+</ul>
+<h2 id="ビルドの手順">ビルドの手順</h2>
+<h3 id="makefilemakefile">Makefile：Makefile</h3>
+<div class="table"><table>
+<tr><th>ターゲット</th><th>前提</th><th>レシピ</th><th>呼ぶジョブ</th></tr>
+<tr><td><a href="https://example.com/src/Makefile#L3"><code>dist</code></a></td><td></td><td><code>go build -o dist/app .</code></td><td><code>release</code></td></tr>
+<tr><td><a href="https://example.com/src/Makefile#L6"><code>upload</code></a></td><td><code>dist</code></td><td><code>gsutil cp dist/app gs://example-bucket/</code></td><td><code>release</code></td></tr>
+</table></div>
+<figure class="diagram" data-kind="flowchart">
+<script type="application/json" class="diagram-data">{"kind":"flowchart","source":"flowchart LR\n  n0[\"dist\"]\n  n1[\"upload\"]\n  n0 --\u003e n1","interactive":true,"nodes":[{"alias":"n0","id":"make:Makefile#dist","label":"dist","source":"https://example.com/src/Makefile#L3"},{"alias":"n1","id":"make:Makefile#upload","label":"upload","source":"https://example.com/src/Makefile#L6"}],"lines":[{"text":"flowchart LR"},{"text":"  n0[\"dist\"]","node":"n0"},{"text":"  n1[\"upload\"]","node":"n1"},{"text":"  n0 --\u003e n1","from":"n0","to":"n1"}]}</script>
+<pre class="diagram-source">flowchart LR
+  n0[&#34;dist&#34;]
+  n1[&#34;upload&#34;]
+  n0 --&gt; n1</pre>
+</figure>
+<h3 id="goreleasergoreleaseryaml">GoReleaser：.goreleaser.yaml</h3>
+<p>定義：<a href="https://example.com/src/.goreleaser.yaml">.goreleaser.yaml</a></p>
+<ul>
+<li>呼ぶジョブ：<code>goreleaser</code></li>
+<li>対象の OS：<code>darwin</code>、<code>linux</code></li>
+<li>対象のアーキテクチャ：<code>amd64</code></li>
+<li>成果物の形式：<code>tar.gz</code></li>
+</ul>
+</main>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/viewer.js"></script>
+</body>
+</html>

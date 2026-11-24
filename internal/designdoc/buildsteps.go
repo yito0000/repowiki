@@ -132,7 +132,7 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 			}
 		}
 		if len(edges) > 0 {
-			p.diagram(mermaid.Flowchart("LR", nodes, edges), ev...)
+			p.diagram(mermaid.FlowchartDiagram("LR", nodes, edges), ev...)
 		}
 	}
 

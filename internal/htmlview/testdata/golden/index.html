@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プロダクト概要</title>
+<link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+<nav class="top"><a href="index.html">トップ</a> <span class="path">index.md</span></nav>
+<main>
+<h1 id="プロダクト概要">プロダクト概要</h1>
+<p>このリポジトリの目的と入口、生成した文書への目次を示す。</p>
+<h2 id="目次">目次</h2>
+<h3 id="設計書">設計書</h3>
+<ul>
+<li><a href="design/architecture.html">アーキテクチャ設計</a></li>
+<li><a href="design/build-deploy.html">ビルドとデプロイ</a></li>
+<li><a href="design/release.html">構成管理とリリース</a></li>
+<li><a href="design/testing.html">テスト設計</a></li>
+</ul>
+<h3 id="モジュール">モジュール</h3>
+<div class="table"><table>
+<tr><th>モジュール</th><th>ディレクトリ</th></tr>
+<tr><td><a href="modules/example.com/mod/index.html">example.com/mod</a></td><td><code>.</code></td></tr>
+<tr><td><a href="modules/example.com/mod/tools/index.html">example.com/mod/tools</a></td><td><code>tools</code></td></tr>
+</table></div>
+<h2 id="モジュール間の依存">モジュール間の依存</h2>
+<p>各モジュールの <code>go.mod</code> の <code>require</code> と、リポジトリ内を指す <code>replace</code> から描いた。矢印は依存する側から依存される側へ向く。</p>
+<figure class="diagram" data-kind="flowchart">
+<script type="application/json" class="diagram-data">{"kind":"flowchart","source":"flowchart LR\n  n0[\".\"]\n  n1[\"tools\"]\n  n0 --\u003e n1","interactive":true,"nodes":[{"alias":"n0","id":"dir:.","label":".","page":"modules/example.com/mod/index.html"},{"alias":"n1","id":"dir:tools","label":"tools","page":"modules/example.com/mod/tools/index.html"}],"lines":[{"text":"flowchart LR"},{"text":"  n0[\".\"]","node":"n0"},{"text":"  n1[\"tools\"]","node":"n1"},{"text":"  n0 --\u003e n1","from":"n0","to":"n1"}]}</script>
+<pre class="diagram-source">flowchart LR
+  n0[&#34;.&#34;]
+  n1[&#34;tools&#34;]
+  n0 --&gt; n1</pre>
+</figure>
+<section class="page-list">
+<h2 id="all-pages">ページの一覧</h2>
+<ul>
+<li><a href="index.html">プロダクト概要</a> <span class="path">index.md</span></li>
+<li class="dir"><span class="dir-name">design/</span>
+<ul>
+<li><a href="design/architecture.html">アーキテクチャ設計</a> <span class="path">design/architecture.md</span></li>
+<li><a href="design/build-deploy.html">ビルドとデプロイ</a> <span class="path">design/build-deploy.md</span></li>
+<li><a href="design/release.html">構成管理とリリース</a> <span class="path">design/release.md</span></li>
+<li><a href="design/testing.html">テスト設計</a> <span class="path">design/testing.md</span></li>
+</ul>
+</li>
+<li class="dir"><span class="dir-name">modules/</span>
+<ul>
+<li class="dir"><span class="dir-name">example.com/</span>
+<ul>
+<li class="dir"><span class="dir-name">mod/</span>
+<ul>
+<li><a href="modules/example.com/mod/index.html">example.com/mod</a> <span class="path">modules/example.com/mod/index.md</span></li>
+<li class="dir"><span class="dir-name">pkg/</span>
+<ul>
+<li><a href="modules/example.com/mod/pkg/index.html">example.com/mod</a> <span class="path">modules/example.com/mod/pkg/index.md</span></li>
+<li class="dir"><span class="dir-name">core/</span>
+<ul>
+<li><a href="modules/example.com/mod/pkg/core/index.html">example.com/mod/core</a> <span class="path">modules/example.com/mod/pkg/core/index.md</span></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="dir"><span class="dir-name">tools/</span>
+<ul>
+<li><a href="modules/example.com/mod/tools/index.html">example.com/mod/tools</a> <span class="path">modules/example.com/mod/tools/index.md</span></li>
+<li class="dir"><span class="dir-name">pkg/</span>
+<ul>
+<li><a href="modules/example.com/mod/tools/pkg/index.html">example.com/mod/tools</a> <span class="path">modules/example.com/mod/tools/pkg/index.md</span></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</section>
+</main>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/viewer.js"></script>
+</body>
+</html>

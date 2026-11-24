@@ -8,7 +8,8 @@
 - `cmd/repowiki`：CLI の入口
 - `internal/graph`：言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する
 - `internal/analyze/golang`：Go のリポジトリを型情報付きで読み、構造グラフに変換する
-- `internal/render`：構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json` を書き出す
+- `internal/render`：構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json`、図の補助データ `.diagrams.json` を書き出す
+- `internal/htmlview`：生成済みの wiki から、図を操作できる閲覧用の静的な HTML を書き出す（`html`）。Mermaid を同梱する
 - `internal/analyze/golang/tests`：テスト関数（`Test`、`Benchmark`、`Fuzz`、`Example`）、テスト関数が呼ぶ本体の関数、`t.Parallel`、`testdata` の参照、テーブル駆動テストのケース、テスト用の代替実装を構造グラフに入れる。`--with-coverage` のときだけ `go test -coverprofile` を実行する
 - `internal/analyze/golang/entry`：HTTP、CLI、gRPC の入口と設定のキー、参照している外部パッケージの宣言を検出する
 - `internal/registry`：LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き
@@ -188,6 +189,57 @@ jobs:
 
 生成時と CI で Go の版が違うと、標準ライブラリを根拠にした記述が古くなった可能性があるものとして報告される。
 その場合は、検査の結果の冒頭に版の違いが示される。
+
+## 閲覧用の HTML
+
+`html` は、生成済みの wiki から、図を操作できる閲覧用の静的な HTML を書き出す。
+Markdown のページ、`.evidence.json`、`.diagrams.json` だけを読み、リポジトリの解析も LLM の呼び出しもしないので、Go のツールチェーンも Claude Code もない環境で動く。
+wiki の出力先のファイルは書き換えない。
+
+```bash
+go run ./cmd/repowiki html <リポジトリのパス> --out wiki --dest site
+```
+
+`site/` には、ページごとに `.md` を `.html` に替えたパスの HTML と、すべてのページへの目次を持つ `index.html`、同梱の Mermaid と閲覧用の JavaScript と CSS（`assets/`）ができる。
+外部の資源は読まないので、`file://` で開いても図が描ける。
+図は、ホイールでの拡大縮小、ドラッグでの移動、元の表示に戻す操作ができ、ノードをクリックするとソースと説明のページへのリンクが出る。
+フローチャート、クラス図、ER 図では、選んだノードから 1 辺か 2 辺で辿れる範囲だけを描き直せる。
+本文のブロックには、LLM の判断、文書の記載、`.evidence.json` に記録のない記述（一覧にない記述）の印が付く。
+一覧にない記述と、`.diagrams.json` の記録と食い違う図は、ページのパスと件数を標準エラーに出す（終了コードは 0）。
+
+| フラグ | 意味 |
+| --- | --- |
+| `--out` | 生成済みの wiki の出力先（必須）。`.evidence.json` がなければ終了コード 1 |
+| `--dest` | HTML の出力先（必須）。空のディレクトリか、前に `html` が書き出したディレクトリ（目印 `.repowiki-html` がある）だけを受け付け、前回書き出して今回作らなかったファイルを消す |
+| `--source-url` | ソースへのリンクを、リポジトリのルートからのパスをこの URL の後ろにつないだリンクにする（`http://` か `https://` で始める）。省略すると、HTML の出力先からの相対リンクにする |
+
+GitHub Pages に置く場合は、コミットした wiki から HTML を書き出して配備するワークフローを、次のように書ける。
+
+```yaml
+name: wiki-pages
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run github.com/yito0000/repowiki/cmd/repowiki@latest html . --out wiki --dest site --source-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+```
 
 ## 予定している工程
 

@@ -135,7 +135,9 @@ type DomainInput struct {
 	LLMBlock     func(from string, b llm.Block) block.Block
 	// TablePage はテーブルのノード ID から、そのテーブルを載せた DB 設計のページのパスを返す。空ならリンクを置かない。
 	TablePage func(tableID string) string
-	MaxNodes  int
+	// PackagePage はパッケージのノード ID から、そのパッケージのページのパスを返す。nil なら図の型にページを付けない。
+	PackagePage func(pkgID string) string
+	MaxNodes    int
 }
 
 // DomainTypes は domain.yaml の members のうち、グラフに実在する型のノード ID を、重複を除いて返す。
@@ -208,7 +210,11 @@ func Domain(in DomainInput) *Page {
 	for _, id := range drawn {
 		n, _ := g.Node(id)
 		inDrawn[id] = true
-		classes = append(classes, mermaid.Class{ID: id, Label: n.Name})
+		c := mermaid.Class{ID: id, Label: n.Name}
+		if dd, ok := graph.Data[*graph.DeclData](n); ok && in.PackagePage != nil {
+			c.Page = in.PackagePage(dd.Package)
+		}
+		classes = append(classes, c)
 	}
 	ev := append([]string(nil), drawn...)
 	for _, e := range rels {
@@ -218,7 +224,7 @@ func Domain(in DomainInput) *Page {
 		d, _ := graph.EdgeAttr[graph.TypeRefData](e)
 		crs = append(crs, mermaid.ClassRelation{From: e.From, To: e.To, Kind: d.Via, Label: d.Name})
 	}
-	p.diagram(mermaid.ClassDiagram(classes, crs), ev...)
+	p.diagram(mermaid.ClassDiagramOf(classes, crs), ev...)
 	p.para("実線の矢印はフィールド、ひし形は埋め込み、点線の矢印はメソッドの引数か戻り値での参照を表す。", ev...)
 	if len(rest) > 0 {
 		p.para("型が "+strconv.Itoa(len(ordered))+" あり、図の上限（"+strconv.Itoa(limit)+"）を超えたため、次の型は図に載せていない。", rest...)

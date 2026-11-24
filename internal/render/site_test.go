@@ -174,7 +174,7 @@ func TestBuild_EvidenceMatchesPages(t *testing.T) {
 	}
 	parsed := map[string]int{}
 	for p, data := range files {
-		if p == EvidenceFileName {
+		if p == EvidenceFileName || p == DiagramsFileName {
 			continue
 		}
 		for _, b := range block.Parse(string(data)) {

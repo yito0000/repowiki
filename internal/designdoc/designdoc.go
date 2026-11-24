@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/render/mermaid"
 )
 
 // Page は組み立てたページ。Path は出力先からのスラッシュ区切りのパス。
@@ -48,9 +49,9 @@ func (p *Page) item(text string, evidence ...string) {
 	p.fact(block.Block{Kind: block.Item, Text: text}, evidence...)
 }
 
-// diagram は図のブロックを足す。根拠は図に描いたノードの ID。
-func (p *Page) diagram(src string, evidence ...string) {
-	p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: src}, evidence...)
+// diagram は図のブロックを足す。根拠は図に描いたノードの ID。図の値は補助データとしてブロックに持たせる。
+func (p *Page) diagram(d mermaid.Diagram, evidence ...string) {
+	p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: d.Source(), Diagram: &d}, evidence...)
 }
 
 func code(s string) string {
