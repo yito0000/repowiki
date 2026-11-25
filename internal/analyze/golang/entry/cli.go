@@ -301,9 +301,11 @@ func (s *cobraState) flush(x *extractor) {
 	}
 }
 
-var registerRe = regexp.MustCompile(`^Register(\w+)Server$`)
+var registerRe = regexp.MustCompile(`^Register(\w+?)(Handler)?Server$`)
 
 // grpc は生成コードの Register<サービス名>Server の呼び出しを検出する。
+// grpc-gateway の Register<サービス名>HandlerServer(ctx, mux, server) も、
+// 同じサービスを HTTP で公開する登録として、第 3 引数を実装に読む。
 func (w *walker) grpc(call *ast.CallExpr, fn *types.Func) {
 	m := registerRe.FindStringSubmatch(fn.Name())
 	if m == nil || len(call.Args) < 2 || fn.Pkg() == nil {
@@ -312,9 +314,13 @@ func (w *walker) grpc(call *ast.CallExpr, fn *types.Func) {
 	if sig, _ := fn.Type().(*types.Signature); sig == nil || sig.Recv() != nil {
 		return
 	}
-	id := graph.ServiceID(fn.Pkg().Path(), m[1])
-	w.x.add(graph.Node{ID: id, Kind: graph.KindService, Name: m[1], Location: w.x.loc(call.Pos()), Data: &graph.ServiceData{Name: m[1], Register: objID(fn)}})
-	t := w.info.TypeOf(call.Args[1])
+	name, srv := m[1]+m[2], call.Args[1]
+	if m[2] != "" && len(call.Args) == 3 {
+		name, srv = m[1], call.Args[2]
+	}
+	id := graph.ServiceID(fn.Pkg().Path(), name)
+	w.x.add(graph.Node{ID: id, Kind: graph.KindService, Name: name, Location: w.x.loc(call.Pos()), Data: &graph.ServiceData{Name: name, Register: objID(fn)}})
+	t := w.info.TypeOf(srv)
 	if t == nil {
 		return
 	}

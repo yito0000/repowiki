@@ -133,6 +133,13 @@ func TestEntry_CLIAndGRPC(t *testing.T) {
 	if got := outgoing(g, "grpc:example.com/entry/pb#OrderService", graph.EdgeServes); !slices.Equal(got, []string{"example.com/entry/cmd/app#orderServer"}) {
 		t.Errorf("serves = %v", got)
 	}
+	// grpc-gateway の Register<サービス名>HandlerServer はサービス名から Handler を外し、第 3 引数を実装に読む
+	if got := outgoing(g, "grpc:example.com/entry/pb#InvoiceService", graph.EdgeServes); !slices.Equal(got, []string{"example.com/entry/cmd/app#invoiceServer"}) {
+		t.Errorf("gateway serves = %v", got)
+	}
+	if _, ok := g.Node("grpc:example.com/entry/pb#InvoiceServiceHandler"); ok {
+		t.Error("a gateway registration must not keep the Handler suffix in the service name")
+	}
 }
 
 func TestEntry_Config(t *testing.T) {
