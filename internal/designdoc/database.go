@@ -18,7 +18,7 @@ import (
 const DatabasePath = "design/database.md"
 
 // SplitTables は、テーブル定義書をテーブルごとのページに分けるテーブルの数の閾値。これを超えたら分ける。
-const SplitTables = 15
+const SplitTables = 30
 
 // DatabaseInput は DB 設計のページの入力。
 type DatabaseInput struct {

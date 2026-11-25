@@ -119,9 +119,9 @@ func TestDatabase_DiagramLimit(t *testing.T) {
 }
 
 func TestDatabase_Split(t *testing.T) {
-	g, res := schemaRepo(t, map[string]string{"db/migrations/000001_init.up.sql": manyTables(20)})
+	g, res := schemaRepo(t, map[string]string{"db/migrations/000001_init.up.sql": manyTables(40)})
 	pages, split := Database(DatabaseInput{Graph: g, Links: nopLinks{}, Sources: res.Sources})
-	if len(pages) != 21 || pages[0].Path != DatabasePath || pages[1].Path != "design/database/public.t00.md" {
+	if len(pages) != 41 || pages[0].Path != DatabasePath || pages[1].Path != "design/database/public.t00.md" {
 		t.Fatalf("pages = %v", paths(pages))
 	}
 	index := block.Write(pages[0].Blocks)
@@ -175,7 +175,7 @@ func TestDatabase_Descriptions(t *testing.T) {
 }
 
 func TestDecideSplit_Frozen(t *testing.T) {
-	g, res := schemaRepo(t, map[string]string{"db/migrations/000001_init.up.sql": manyTables(20)})
+	g, res := schemaRepo(t, map[string]string{"db/migrations/000001_init.up.sql": manyTables(40)})
 	if split, held := DecideSplit(g, res.Sources, nil, false); len(split) != 1 || len(held) != 0 {
 		t.Errorf("split = %v, held = %v", split, held)
 	}

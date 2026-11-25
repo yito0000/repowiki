@@ -48,13 +48,13 @@ ER 図のテーブルの数が上限を超えたら、参照の多い順に上�
 
 ### Requirement: ページの分け方
 
-テーブルが 15 を超えるデータベースは、`database.md` を ER 図と目次のページにし、テーブル定義書を `design/database/<スキーマ>.<テーブル名>.md` に分けなければならない（SHALL）。
+テーブルが 30 を超えるデータベースは、`database.md` を ER 図と目次のページにし、テーブル定義書を `design/database/<スキーマ>.<テーブル名>.md` に分けなければならない（SHALL）。
 データベースが複数あれば、スキーマの出どころごとに `design/database/<出どころの slug>/` を切り、その下に同じ形で置かなければならない（SHALL）。
-分けたことは `.repowiki/pages.yaml` の `split_databases` に記録し、テーブルが 15 以下に減っても分けたまま出さなければならない（SHALL）。
+分けたことは `.repowiki/pages.yaml` の `split_databases` に記録し、テーブルが 30 以下に減っても分けたまま出さなければならない（SHALL）。
 
-#### Scenario: テーブルが 20 ある
+#### Scenario: テーブルが 40 ある
 
-- **WHEN** 一つのデータベースに 20 のテーブルがある
+- **WHEN** 一つのデータベースに 40 のテーブルがある
 - **THEN** `design/database.md` は ER 図と目次になり、各テーブルの定義書は `design/database/public.<テーブル名>.md` に出る
 
 #### Scenario: テーブルが減る

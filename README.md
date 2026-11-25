@@ -58,7 +58,7 @@ Terraform、Kubernetes のマニフェスト、Compose、Helm のチャートが
 `domain.yaml` にドメインの型があれば、そのメソッドとそれを引数に取る関数のうち分岐か検証を持つものから LLM に規則を選ばせ、`wiki/design/business-logic.md` に規則ごとの説明と、その規則を通るユースケースへのリンクを載せる（`--no-llm` では作らない）。
 HTTP のエンドポイントか gRPC のサービスがあれば、`wiki/design/api.md` にメソッドとパスの組ごとの一覧を載せる。OpenAPI 定義か `.proto` と結ばれたものはスキーマやメッセージの名前を事実として載せ、結ばれていないものの入出力は LLM がハンドラのコードから説明する（`--no-llm` では空）。
 import するだけで登録されるエンドポイント（`/debug/pprof/` など）は、公開されると判定すれば一覧に載せ、公開されないと判定すれば import するパッケージのページの注意点に書く。
-テーブルが 15 を超えるデータベースは、テーブル定義書を `wiki/design/database/<スキーマ>.<テーブル>.md` に分け、データベースが複数あれば `wiki/design/database/<出どころ>/` に分ける。
+テーブルが 30 を超えるデータベースは、テーブル定義書を `wiki/design/database/<スキーマ>.<テーブル>.md` に分け、データベースが複数あれば `wiki/design/database/<出どころ>/` に分ける。
 根拠の一覧は `wiki/.evidence.json` に書き出される。
 
 | フラグ | 意味 |
