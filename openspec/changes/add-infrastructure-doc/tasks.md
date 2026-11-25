@@ -52,8 +52,8 @@
 
 ## 4. 結合の確認
 
-- [ ] 4.1 Terraform と Kubernetes の定義を持つ公開リポジトリで `generate` を実行する。完了の判定：終了コード 0 で `design/infrastructure.md` が書き出される
-- [ ] 4.2 4.1 の図を GitHub の表示で見る。完了の判定：目視で読めるかを確かめ、読めなくなる境目を design.md に記録する
+- [x] 4.1 Terraform と Kubernetes の定義を持つ公開リポジトリで `generate` を実行する。完了の判定：終了コード 0 で `design/infrastructure.md` が書き出される
+- [x] 4.2 4.1 の図を GitHub の表示で見る。完了の判定：目視で読めるかを確かめ、読めなくなる境目を design.md に記録する
 
 ## 5. テストの確認
 

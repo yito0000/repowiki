@@ -64,3 +64,27 @@
 - [パスの書き方の違い（末尾の `/`、`{id}` と `:id`）で結び付きが外れる] → パラメータの名前と書き方の違いを正規化して比べ、3.1 で食い違いを数える
 - [外部のハンドラ（ReverseProxy など）の振る舞いを LLM が推測で書く] → 外部のハンドラはプロンプトに渡さず、リポジトリ側の使い方だけを事実として載せる
 - [import による登録の公開の判定が `unknown` に偏る] → `unknown` も載せたうえで、判定できなかったことを行に書く
+
+## 公開リポジトリでの食い違い（3.1、2026-11-25）
+
+OpenAPI 定義を持つ二つの公開リポジトリで `generate --no-llm` を実行し、定義とコードの片方にしかないものを数えた。
+
+| リポジトリ（コミット） | 定義 | コードの入口 | 定義にだけあるもの | コードにだけあるもの |
+| --- | --- | --- | --- | --- |
+| usememos/memos（c10ef18） | `proto/gen/openapi.yaml` の 94 オペレーション、`proto/api/*.proto` の 94 メソッド | HTTP 10、gRPC のサービス 8 | オペレーション 94（修正前はメソッドの 94 も） | HTTP 10 |
+| knadh/listmonk（e735e0b） | `docs/swagger/collections.yaml` の 72 オペレーション | 0（`design/api.md` を作らない） | 72（ページに出ない） | 0 |
+
+主な原因は三つである。
+
+- memos は grpc-gateway の `Register<サービス名>HandlerServer(ctx, mux, server)` だけでサービスを登録している。
+  gRPC の登録の検出が名前を `Register(\w+)Server` で読んでいたので、サービス名が `MemoServiceHandler` になり、
+  `.proto` の `MemoService` と結び付かなかった。あわせて、実装を第 2 引数（gateway の mux）から読んでいた。
+  `Handler` を外して第 3 引数を実装に読むように直し（`internal/analyze/golang/entry/cli.go`）、94 メソッドすべてが結ばれた
+- memos の 94 オペレーションは、`.proto` の `google.api.http` から生成された OpenAPI 定義である。
+  HTTP のパスは grpc-gateway が実行時に組むので、コードの入口としては検出されない。対応付けは Non-goals に挙げたとおり別の change で扱う。
+  コードにだけある HTTP の 10（`/healthz`、`/file/...`、フロントエンドの配信など）は、定義に載っていない本当の食い違いである
+- listmonk は echo（`labstack/echo/v5`）のルータで約 190 の登録（`cmd/` の `g.GET(` などの数）をしているが、ルータの定義表は chi と gorilla/mux だけなので、入口が一つも検出されない。
+  コードの入口がないと `design/api.md` を作らないので、OpenAPI の 72 オペレーションもどのページにも出ない
+
+後続への引き継ぎは二つある。echo と gin をルータの定義表に足すことと、コードの入口がなく定義だけがある場合に、定義だけの `design/api.md` を出すかを決めることである。
+`check` に食い違いを報告させるかは、上の数のうちルータの対応不足による分が大きいので、ルータを足してから測り直して決める。

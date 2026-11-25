@@ -94,3 +94,35 @@
 - 同じ生成で、リリースのページに手順書の節が載った（見出しの `build-and-release` の一部の `release` に当たった）。
   `internal/designdoc/release.go` の言葉の照合を、英数字の語は単語として現れるときだけ当てるように直した
 - `scripts/eval/ddl` の `main` も CLI の入口として拾われ、`Evaluate SQL schema accuracy` の機能になった。束ねる対象の規則（main のパッケージの flag）どおりの結果である
+
+## ライブラリでの確認（5.2、2026-11-25）
+
+標準ライブラリの `encoding/csv`（go1.27.4）をテストと一緒に一時的なモジュール（`example.com/csv`）に写し、LLM を使って `generate` を実行した。
+入口も設定のキーもなく、束ねる対象は公開 API の宣言（`NewReader`、`Reader`、`ParseError`、`NewWriter`、`Writer`）だけである。
+終了コードは 0 で、`features.yaml` と、`reference/index.md` と二つの機能のページが書き出された。
+
+| slug | title | members |
+| --- | --- | --- |
+| `csv-reading` | CSV ファイルの読み込みと解析 | `NewReader`、`Reader`、`ParseError` |
+| `csv-writing` | CSV ファイルの書き出し | `NewWriter`、`Writer` |
+
+目視の結果、機能の名前は、使う人が「CSV を読む」「CSV を書く」で探して行き当たる名前になっている。型の名前（`Reader`）をそのまま機能の名前にしていない。
+各ページには目的、使い方、例、注意点の節があり、例の節には `Example` 関数のソース（読み込みに 3、書き出しに 2）がそのまま載った。
+設定のキーがないので、設定項目の節は出ない。
+
+気づいた点が一つある。`ErrBareQuote` などのエラーの変数は、公開 API の宣言を「関数と型」とする規則で束ねる対象から外れるので、members に入らない。
+使い方の節は、`ParseError` の説明の中で `errors.Is` でエラーの種類を見分けられると書いているが、比べる相手の変数へのリンクはない。
+公開された変数と定数を束ねる対象に足すかは、この change では決めず、後続に引き継ぐ。
+
+`encoding/csv` はパッケージが一つで機能も二つなので、パッケージをまたいで束ねる場合を確かめるために、
+二つのパッケージを持つライブラリ `go-chi/chi`（コミット c64ed7d、ルータ本体と `middleware`）でも LLM を使って生成した。
+終了コードは 0 で、98 の members が 13 の機能に束ねられた。
+
+- 機能の名前は「ルーティングと URL パラメータ」「リクエスト ID」「同時リクエスト数の制限」「クライアント IP の特定」「レスポンス圧縮」のように、
+  使う人がしたいことから探せる名前になっている。`middleware` のパッケージ名を機能の名前にはしていない
+- パッケージをまたいで束ねたのは二つである。「ミドルウェアの合成と条件付き適用」はルータ本体の `Chain`、`ChainHandler`、`Middlewares` と、
+  `middleware` の `New`、`Maybe`、`WithValue`、`RouteHeaders` を一つにした。目的の節で両者の関係を説明しており、束ね方は妥当である
+- 「プロファイリングと死活監視」には、`middleware.Profiler` が登録するエンドポイント（`net/http/pprof` と `expvar` の import によるもの）も入った。
+  入口と公開 API を同じ機能に束ねられることを確かめられた
+- 「レスポンスヘッダー設定と API 非推奨通知」は、`SetHeader`、`NoCache` と `Deprecation`、`Sunset` を一つにまとめていて、名前が二つの機能を並べた形になった。
+  探すことはできるが、分けたほうが名前は短くなる。`features.yaml` を人が書き換えて分ける運用で足りるので、規則は変えない

@@ -70,3 +70,31 @@ VPC、サブネット、名前空間を `subgraph` にし、ノードは ID の�
 - 図のノードが上限を超えたときは、design.md の Risks の「名前空間の単位に畳む」ではなく、参照の多い順に上限まで載せて残りを図の下に並べた（DB 設計の ER 図と同じ扱い）。
   畳み方は 4.2 の結果を見て見直す
 - テストは、tasks.md の読み取りごとの `_test.go` に分けず、`internal/analyze/infra/infra_test.go` にまとめた
+
+## 公開リポジトリでの確認（4.1、4.2、2026-11-25）
+
+`GoogleCloudPlatform/microservices-demo`（コミット c7cb6d5）で `generate --no-llm` を実行した。
+Terraform（`terraform/`）、Kubernetes のマニフェスト（`kubernetes-manifests/`、`release/`、`istio-manifests/`）、
+Kustomize（`kustomize/`）、Helm のチャート（`helm-chart/`）がそろっている。
+終了コードは 0 で、`design/infrastructure.md` が書き出された（リソースの一覧に 149 行）。
+
+図の確認は GitHub ではなく、`repowiki html` の出力をブラウザで開いて行った。
+どちらも Mermaid で描画し、図を幅に合わせて縮めるので、文字の大きさは同じ傾向になる。
+`diagram_max_nodes` を 30（既定）、60、100 に変えて見比べた。
+
+| ノード数 | 見え方 |
+| --- | --- |
+| 30 | 縮めずに読める。Service から Deployment への矢印も追える |
+| 60 | 図が縦に伸び、幅に合わせて縮むので、ノードの文字が読めない。拡大すれば読める |
+| 93（上限 100） | 縦一列の図になり、拡大しないと形もつかめない |
+
+読めなくなる境目は 30 と 60 の間にあり、既定の 30 は変えない。
+このリポジトリでは参照の辺が Service から Deployment へのラベルセレクタだけなので、図は縦に長くなりやすい。辺の多い構成では境目がさらに下がるおそれがある。
+
+確認の中で、図の中身の問題が二つ見つかった。どちらも今回は直さず、後続に引き継ぐ。
+
+- 同じマニフェストの写しが別のディレクトリにある（`kubernetes-manifests/`、`kustomize/base/`、`release/kubernetes-manifests.yaml`）と、
+  同じ名前空間と名前のリソースが別のノードになり、図に同じラベルが並ぶ。ラベルセレクタの辺は写しどうしにも張られ、Service が三つの Deployment を指す。
+  リソースの一覧と図の下の一覧にも、同じ名前が繰り返し出る。ラベルに定義のディレクトリを足すか、ディレクトリを環境として分けるかを決める必要がある
+- `skaffold.yaml` の `apiVersion: skaffold/...` と `kind: Config` を Kubernetes のリソースとして読んでいる（`Config/app`、`Config/loadgenerator`）。
+  `apiVersion` で Kubernetes の API グループかを見分けて外す
