@@ -99,6 +99,11 @@ func TestTable(t *testing.T) {
 			t.Errorf("data = %+v", d)
 		}
 	})
+	t.Run("テストファイルのパッケージの変数に置いたテーブルも辿る", func(t *testing.T) {
+		if _, d := testFunc(t, g, calc, "TestPkgVar"); !d.Table || d.Cases != 3 || d.CaseLiterals[0] != `{"x", 1}` {
+			t.Errorf("data = %+v", d)
+		}
+	})
 	t.Run("ヘルパー関数にケースを渡す書き方ではケースの数が空になる", func(t *testing.T) {
 		if _, d := testFunc(t, g, calc, "TestHelper"); d.Table || d.Cases != 0 {
 			t.Errorf("data = %+v", d)

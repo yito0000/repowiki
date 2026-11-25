@@ -39,6 +39,7 @@ func Extract(in Input) {
 		if p.ForTest == "" || p.TypesInfo == nil {
 			continue
 		}
+		tables := pkgTables(in.Fset, p.Syntax, p.TypesInfo)
 		for _, f := range p.Syntax {
 			name := in.Fset.Position(f.Pos()).Filename
 			if !strings.HasSuffix(name, "_test.go") {
@@ -53,7 +54,7 @@ func Extract(in Input) {
 				if kind == "" {
 					continue
 				}
-				addTestFunc(in, p, f, fd, kind, inRepo)
+				addTestFunc(in, p, f, fd, kind, inRepo, tables)
 			}
 		}
 	}
@@ -77,7 +78,7 @@ func testKind(name string) string {
 	return ""
 }
 
-func addTestFunc(in Input, p *packages.Package, f *ast.File, fd *ast.FuncDecl, kind string, inRepo map[string]bool) {
+func addTestFunc(in Input, p *packages.Package, f *ast.File, fd *ast.FuncDecl, kind string, inRepo map[string]bool, tables map[types.Object]tableLit) {
 	g := in.Graph
 	pkgPath := p.PkgPath
 	file := in.Rel(in.Fset.Position(f.Pos()).Filename)
@@ -111,7 +112,7 @@ func addTestFunc(in Input, p *packages.Package, f *ast.File, fd *ast.FuncDecl, k
 	for s := range testdata {
 		d.Testdata = append(d.Testdata, s)
 	}
-	detectTable(in.Fset, f, p.TypesInfo, fd, d)
+	detectTable(in.Fset, f, p.TypesInfo, fd, d, tables)
 	id := graph.TestFuncID(pkgPath, fd.Name.Name)
 	if err := g.AddNode(graph.Node{ID: id, Kind: graph.KindTestFunc, Name: fd.Name.Name, Location: graph.Location{File: file, StartLine: start, EndLine: end}, Data: d}); err != nil {
 		return

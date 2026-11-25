@@ -50,6 +50,17 @@ func TestHelper(t *testing.T) {
 	runCases(t, []helperCase{{"a"}, {"b"}})
 }
 
+var pkgCases = []struct {
+	in   string
+	want int
+}{{"x", 1}, {"yy", 2}, {"zzz", 3}}
+
+func TestPkgVar(t *testing.T) {
+	for _, tc := range pkgCases {
+		t.Run(tc.in, func(t *testing.T) {})
+	}
+}
+
 func TestGolden(t *testing.T) {
 	os.ReadFile("testdata/golden.txt")
 	os.ReadFile(filepath.Join("testdata", "other.txt"))

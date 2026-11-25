@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"go/types"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/yito0000/repowiki/internal/graph"
@@ -34,10 +35,48 @@ func fileSource(fset *token.FileSet, f *ast.File) []byte {
 	return b
 }
 
+// tableLit は、変数に入れたリテラルと、それが書かれたファイル。
+type tableLit struct {
+	lit  *ast.CompositeLit
+	file *ast.File
+}
+
+// pkgTables は、テストファイルのパッケージの変数のうち、リテラルで初期化したものを集める。
+// 標準ライブラリに多い、テーブルをパッケージの変数（var readTests = []readTest{...}）に置く書き方を辿るために使う。
+func pkgTables(fset *token.FileSet, files []*ast.File, info *types.Info) map[types.Object]tableLit {
+	m := map[types.Object]tableLit{}
+	for _, f := range files {
+		if !strings.HasSuffix(fset.Position(f.Pos()).Filename, "_test.go") {
+			continue
+		}
+		for _, decl := range f.Decls {
+			gd, ok := decl.(*ast.GenDecl)
+			if !ok || gd.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range gd.Specs {
+				vs := spec.(*ast.ValueSpec)
+				for i, id := range vs.Names {
+					if i >= len(vs.Values) {
+						continue
+					}
+					if lit, ok := ast.Unparen(vs.Values[i]).(*ast.CompositeLit); ok {
+						if obj := info.Defs[id]; obj != nil {
+							m[obj] = tableLit{lit: lit, file: f}
+						}
+					}
+				}
+			}
+		}
+	}
+	return m
+}
+
 // detectTable は、構造体のスライス、配列、マップのリテラルを range で回し、その本体で t.Run を呼ぶテスト関数を
-// テーブル駆動テストとし、ケースの数と各ケースのソースを d に入れる。リテラルを変数に入れた場合は、同じ関数の中の代入だけを辿る。
+// テーブル駆動テストとし、ケースの数と各ケースのソースを d に入れる。リテラルを変数に入れた場合は、同じ関数の中の代入と、
+// テストファイルのパッケージの変数の初期値（pkgVars）を辿る。
 // ヘルパー関数にケースを渡す書き方は、ここでは見つからないのでテーブル駆動にしない（ケースの数を推測しない）。
-func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.FuncDecl, d *graph.TestFuncData) {
+func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.FuncDecl, d *graph.TestFuncData, pkgVars map[types.Object]tableLit) {
 	assigned := map[types.Object]*ast.CompositeLit{}
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
 		switch x := n.(type) {
@@ -73,11 +112,16 @@ func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.Fun
 			return !d.Table
 		}
 		var lit *ast.CompositeLit
+		litFile := f
 		switch x := ast.Unparen(rs.X).(type) {
 		case *ast.CompositeLit:
 			lit = x
 		case *ast.Ident:
-			lit = assigned[objOf(info, x)]
+			obj := objOf(info, x)
+			lit = assigned[obj]
+			if pv, ok := pkgVars[obj]; lit == nil && ok {
+				lit, litFile = pv.lit, pv.file
+			}
 		}
 		if lit == nil || !isTableLit(info, lit) || !callsRun(info, rs.Body) {
 			return true
@@ -85,7 +129,7 @@ func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.Fun
 		d.Table = true
 		d.Cases = len(lit.Elts)
 		for _, e := range lit.Elts {
-			s := source(fset, f, e)
+			s := source(fset, litFile, e)
 			if len(s) > maxCaseLiteral {
 				s = s[:maxCaseLiteral] + "…"
 			}
