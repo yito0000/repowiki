@@ -30,6 +30,17 @@
 
 設計の判断と未決事項は [docs/design/](docs/design/README.md) にまとめている。
 
+## インストール
+
+Go 1.27 以降で、次のコマンドを実行する。
+
+```bash
+go install github.com/yito0000/repowiki/cmd/repowiki@latest
+repowiki --version
+```
+
+以下の例は、リポジトリを clone して `go run ./cmd/repowiki` で動かす形で書いている。インストールした場合は `repowiki` に読み替える。
+
 ## 使い方
 
 `--no-llm` を付けると、LLM を呼ばずに、事実だけで書けるモジュールとパッケージのページと、ビルドとデプロイのページを出す。
@@ -241,15 +252,13 @@ jobs:
       - uses: actions/deploy-pages@v4
 ```
 
-## 予定している工程
+## 既知の制限
 
-1. 静的解析で構造グラフを作る（Go は `go/packages`、`go/types`、`go/callgraph`）
-2. 依存の下流から順に要約する（パッケージ依存の DAG をトポロジカル順に辿る）
-3. パッケージ、モジュール、全体アーキテクチャの順にページを生成する
-4. 各記述に構造グラフのノード ID で根拠を付け、実在と版を検査する（`file:line` へのリンクは ID から変換する）
-5. 入力のハッシュをキーにしたキャッシュによる差分更新
-
-質問応答（埋め込み検索とグラフ探索の併用）は初期スコープから外している。
+- アプリケーションのコードの解析は Go だけに対応する
+- シーケンス図は、既定の深さ 5 では参加者が多くなりすぎて読めないことがある。その場合は `.repowiki/config.yaml` の `sequence_max_depth` を 3 にすると小さくなる
+- `language` は LLM が書く本文にだけ反映される。見出しと表の列名は日本語に固定している
+- CI で API キーや長期トークンを使って `generate` を動かす構成は確かめていない。CI では `check` と `html` を使う
+- 質問応答（埋め込み検索とグラフ探索の併用）は作らない
 
 ## 開発
 
@@ -275,3 +284,8 @@ go tool gitleaks git --no-banner --redact --config .gitleaks.toml
 - 共有ルールは [.gitleaks.toml](.gitleaks.toml) に置く。中身は gitleaks の既定ルール（API キー、トークン、秘密鍵など）にメールアドレスの検出を足したもの
 - 氏名や住所など個人固有の文字列は、書くこと自体が漏洩になる。gitignore 済みの `.gitleaks.local.toml` に書く。雛形は [.gitleaks.local.toml.example](.gitleaks.local.toml.example)。このファイルがあると、pre-commit は `.gitleaks.toml` の代わりにこちらを使う。全履歴の検査では `--config .gitleaks.local.toml` を指定する
 - 誤検知は該当行に `gitleaks:allow` コメントを付けて回避する
+
+## ライセンス
+
+[MIT License](LICENSE) で公開する。
+同梱の Mermaid も MIT License である（[LICENSE.mermaid](internal/htmlview/assets/LICENSE.mermaid)）。
