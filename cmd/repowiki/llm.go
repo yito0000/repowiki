@@ -257,13 +257,16 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	// ユースケースの流れ：ユースケースごとに一回（多ければ起点のパッケージごと）。規則：候補をページごとに一回（多ければパッケージごと）
 	ucs := designdoc.UseCases(res.Graph, cfg.SequenceMaxDepth)
 	ruleCands := designdoc.RuleCandidates(res.Graph, designdoc.DomainTypes(res.Graph, domain))
-	logf("describing the use cases takes up to %d LLM calls and choosing the business rules up to %d", summarize.UseCaseCalls(res.Graph, ucs), summarize.RuleCalls(res.Graph, ruleCands))
+	logf("describing the use cases takes up to %d LLM calls and choosing the business rules up to %d", summarize.UseCaseCalls(opts, glossary, ucs, cfg.SequenceMaxDepth), summarize.RuleCalls(res.Graph, ruleCands))
 	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, cfg.SequenceMaxDepth)
 	ruleDesc := summarize.SelectRules(ctx, opts, glossary, ruleCands)
-	for _, r := range []summarize.DescribeResult{ucDesc, ruleDesc} {
-		result.Cost += r.Cost
-		for _, fl := range r.Failed {
-			warn("describing the use cases and business rules failed: " + fl)
+	for _, r := range []struct {
+		res  summarize.DescribeResult
+		what string
+	}{{ucDesc, "describing the use cases"}, {ruleDesc, "choosing the business rules"}} {
+		result.Cost += r.res.Cost
+		for _, fl := range r.res.Failed {
+			warn(r.what + " failed: " + fl)
 			code = exitError
 		}
 	}

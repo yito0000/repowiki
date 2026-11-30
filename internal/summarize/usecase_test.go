@@ -2,6 +2,7 @@ package summarize
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,6 +101,68 @@ func TestSelectRules(t *testing.T) {
 	t.Run("候補の外の関数が返ると捨てられる", func(t *testing.T) {
 		if _, ok := res.Blocks["m/x#Outside"]; ok || len(res.Blocks) != 1 {
 			t.Errorf("blocks = %+v", res.Blocks)
+		}
+	})
+}
+
+// failFake はどの呼び出しにも失敗を返す。
+type failFake struct{}
+
+func (failFake) Complete(context.Context, llm.Request) (llm.Response, error) {
+	return llm.Response{}, errors.New("Prompt is too long")
+}
+
+func TestGroupUseCases_Budget(t *testing.T) {
+	g := shopGraph(t)
+	opts := Options{Graph: g, Models: Models{Page: "opus"}}
+	ucs := designdoc.UseCases(g, 5)
+	defer func(l, b int) { useCaseGroupLimit, useCaseBudget = l, b }(useCaseGroupLimit, useCaseBudget)
+	useCaseGroupLimit = 0
+	t.Run("上限に収まれば起点のパッケージごとに一回にまとまる", func(t *testing.T) {
+		useCaseBudget = UseCaseInputBudget
+		if n := UseCaseCalls(opts, Glossary{}, ucs, 5); n != 2 {
+			t.Errorf("calls = %d, want 2 (api and cmd/tool)", n)
+		}
+	})
+	t.Run("まとめた入力が上限を超えると、パッケージの中が分けられる", func(t *testing.T) {
+		useCaseBudget = 1300 // 一つなら収まり、二つでは超える
+		groups := groupUseCases(opts, Glossary{}, ucs, 5)
+		if len(groups) != 4 {
+			t.Fatalf("groups = %d, want 4", len(groups))
+		}
+		for _, gr := range groups {
+			if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, 5); estimateTokens(p) > useCaseBudget {
+				t.Errorf("%s: %d tokens exceed the budget", gr[0].Title, estimateTokens(p))
+			}
+		}
+	})
+	t.Run("二つ以上をまとめた組では、上限がどこにあってもソースを省かない", func(t *testing.T) {
+		for useCaseBudget = 1300; useCaseBudget <= 3000; useCaseBudget += 5 {
+			for _, gr := range groupUseCases(opts, Glossary{}, ucs, 5) {
+				if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, 5); len(gr) > 1 && strings.Contains(p, "source omitted") {
+					t.Fatalf("budget %d: %d use cases from %s lose sources instead of being split", useCaseBudget, len(gr), gr[0].Title)
+				}
+			}
+		}
+	})
+	t.Run("一つでも上限を超えるユースケースは、収まらない関数のソースを省く", func(t *testing.T) {
+		useCaseBudget = 1000 // POST /orders は全体で約 1240
+		p, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{useCase(t, ucs, "POST /orders")}, 5)
+		p = strings.ReplaceAll(p, "\r\n", "\n")
+		if !strings.Contains(p, "Function id=example.com/shop/api#handler.create\n") {
+			t.Errorf("the first function's source is omitted:\n%s", p)
+		}
+		if !strings.Contains(p, "(source omitted to fit the input limit)") || estimateTokens(p) > 1100 {
+			t.Errorf("prompt (%d tokens) does not omit sources:\n%s", estimateTokens(p), p)
+		}
+	})
+	t.Run("まとめた組の失敗は、起点のパッケージと数で示される", func(t *testing.T) {
+		useCaseBudget = UseCaseInputBudget
+		o := opts
+		o.Client, o.Store = failFake{}, &cache.Store{Root: filepath.Join(t.TempDir(), ".repowiki")}
+		res := DescribeUseCases(context.Background(), o, Glossary{}, ucs, 5)
+		if len(res.Failed) != 2 || !strings.HasPrefix(res.Failed[0], "3 use cases of example.com/shop/api: ") {
+			t.Errorf("failed = %v", res.Failed)
 		}
 	})
 }

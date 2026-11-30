@@ -48,9 +48,19 @@ func pkgOfDecl(g *graph.Graph, id string) string {
 	return pkg
 }
 
-// groupUseCases はユースケースを呼び出しの単位に分ける。
-func groupUseCases(g *graph.Graph, ucs []designdoc.UseCase) [][]designdoc.UseCase {
-	if len(ucs) <= UseCaseGroupLimit {
+// UseCaseInputBudget は流れの説明の一回の入力の上限（トークン）。出力の分を空けて、モデルの上限より小さくする。
+const UseCaseInputBudget = 150000
+
+// useCaseBudget は判定に使う上限。テストで小さくする。
+var (
+	useCaseBudget     = UseCaseInputBudget
+	useCaseGroupLimit = UseCaseGroupLimit
+)
+
+// groupUseCases はユースケースを呼び出しの単位に分ける。ユースケースが UseCaseGroupLimit 以下なら一つずつ、
+// 超えたら起点のパッケージごとにまとめる。まとめた入力が上限を超えるときは、パッケージの中を上限に収まる組に分ける。
+func groupUseCases(opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) [][]designdoc.UseCase {
+	if len(ucs) <= useCaseGroupLimit {
 		out := make([][]designdoc.UseCase, len(ucs))
 		for i, u := range ucs {
 			out[i] = []designdoc.UseCase{u}
@@ -59,12 +69,26 @@ func groupUseCases(g *graph.Graph, ucs []designdoc.UseCase) [][]designdoc.UseCas
 	}
 	byPkg := map[string][]designdoc.UseCase{}
 	for _, u := range ucs {
-		p := pkgOfDecl(g, u.Start)
+		p := pkgOfDecl(opts.Graph, u.Start)
 		byPkg[p] = append(byPkg[p], u)
 	}
 	var out [][]designdoc.UseCase
 	for _, p := range sortedUseCaseKeys(byPkg) {
-		out = append(out, byPkg[p])
+		var cur []designdoc.UseCase
+		for _, u := range byPkg[p] {
+			next := append(slices.Clip(cur), u)
+			if len(cur) > 0 {
+				// ソースを省く前の大きさで判定する。省いた後の大きさでは、別の組に回せるユースケースのソースまで省いてしまう
+				if prompt, _, _, _ := useCasePrompt(opts, glossary, next, depth, 0); estimateTokens(prompt) > useCaseBudget {
+					out = append(out, cur)
+					next = []designdoc.UseCase{u}
+				}
+			}
+			cur = next
+		}
+		if len(cur) > 0 {
+			out = append(out, cur)
+		}
 	}
 	return out
 }
@@ -79,10 +103,17 @@ func sortedUseCaseKeys(m map[string][]designdoc.UseCase) []string {
 }
 
 // UseCaseCalls は DescribeUseCases が呼びうる回数を返す。
-func UseCaseCalls(g *graph.Graph, ucs []designdoc.UseCase) int { return len(groupUseCases(g, ucs)) }
+func UseCaseCalls(opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) int {
+	return len(groupUseCases(opts, glossary, ucs, depth))
+}
 
 // UseCasePrompt はユースケースの組の流れの説明のプロンプトと、Target と根拠に使ってよい ID、キャッシュキーの部品を返す。
 func UseCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, depth int) (string, []string, []string, []string) {
+	return useCasePrompt(opts, glossary, group, depth, useCaseBudget)
+}
+
+// useCasePrompt は budget（トークン）に収まらない関数のソースを省いてプロンプトを作る。budget が 0 なら省かない。
+func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, depth, budget int) (string, []string, []string, []string) {
 	g := opts.Graph
 	r := &Runner{opts: opts}
 	var sb strings.Builder
@@ -123,8 +154,14 @@ func UseCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, d
 				allowed = append(allowed, f)
 			}
 			keyParts = append(keyParts, f, graph.ContentHash(n))
+			src := repoInput("function=\""+f+"\"", dd.Source)
+			// 一つのユースケースでも上限を超えるときは、収まらない関数のソースを省き、ID だけを示す
+			if budget > 0 && (sb.Len()+len(src)+2)/3 > budget {
+				fmt.Fprintf(&sb, "Function id=%s (source omitted to fit the input limit)\n", f)
+				continue
+			}
 			fmt.Fprintf(&sb, "Function id=%s\n", f)
-			sb.WriteString(repoInput("function=\""+f+"\"", dd.Source))
+			sb.WriteString(src)
 		}
 	}
 	return sb.String(), targets, allowed, keyParts
@@ -134,12 +171,20 @@ func UseCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, d
 // キャッシュキーは、共通の部品、深さの上限、用語集、図に描いた範囲の関数の内容ハッシュと辺から作る。
 func DescribeUseCases(ctx context.Context, opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) DescribeResult {
 	res := DescribeResult{Blocks: map[string][]llm.Block{}}
-	for _, group := range groupUseCases(opts.Graph, ucs) {
+	for _, group := range groupUseCases(opts, glossary, ucs, depth) {
 		prompt, targets, allowed, keyParts := UseCasePrompt(opts, glossary, group, depth)
 		describeCached(ctx, opts, &res, cache.Key(keyParts...), llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Sections: UseCaseSections, Targets: targets, Allowed: allowed, Budget: opts.Budget},
-			"use case "+group[0].Title, targets)
+			useCaseLabel(opts.Graph, group), targets)
 	}
 	return res
+}
+
+// useCaseLabel は失敗のログに出す呼び出しの名前。まとめた組は起点のパッケージと数で示す。
+func useCaseLabel(g *graph.Graph, group []designdoc.UseCase) string {
+	if len(group) == 1 {
+		return "use case " + group[0].Title
+	}
+	return fmt.Sprintf("%d use cases of %s", len(group), pkgOfDecl(g, group[0].Start))
 }
 
 // SelectRules は、規則の候補の関数のソースを渡し、ビジネスの規則か不変条件を実装しているものだけを説明させる。
