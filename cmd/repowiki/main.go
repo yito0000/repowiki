@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -26,8 +27,24 @@ import (
 	"github.com/yito0000/repowiki/internal/vcs"
 )
 
-// version は .evidence.json に記録する repowiki の版。リリース時に -ldflags で上書きする。
-var version = "v0.1.0-dev"
+// version は .evidence.json と --version に出す repowiki の版。
+// リリースのバイナリでは -ldflags で上書きする。空なら、go install などで埋め込まれたビルド情報から取る。
+var version = ""
+
+func init() {
+	if version == "" {
+		info, _ := debug.ReadBuildInfo()
+		version = buildVersion(info)
+	}
+}
+
+// buildVersion は、ビルド情報に記録された本体のモジュールの版を返す。版がなければ devel を返す。
+func buildVersion(info *debug.BuildInfo) string {
+	if info == nil || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return "devel"
+	}
+	return info.Main.Version
+}
 
 const (
 	exitOK    = 0
@@ -43,6 +60,7 @@ commands:
   generate   analyze a repository and write the wiki
   check      check a generated wiki against the current repository
   html       write browsable HTML from a generated wiki
+  version    print the version
 
 run "repowiki generate -h" for the flags of generate.
 `
@@ -63,6 +81,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runCheck(ctx, args[1:], stdout, stderr)
 	case "html":
 		return runHTML(ctx, args[1:], stdout, stderr)
+	case "version", "--version":
+		fmt.Fprintln(stdout, "repowiki "+version)
+		return exitOK
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK

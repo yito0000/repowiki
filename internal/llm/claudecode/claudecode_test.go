@@ -200,10 +200,10 @@ func TestComplete_NotLoggedIn(t *testing.T) {
 func TestIsAuthFailure(t *testing.T) {
 	for s, want := range map[string]bool{
 		"Failed to authenticate: OAuth session expired and could not be refreshed": true,
-		"Not logged in · Please run /login":                                         true,
-		"Invalid API key · Fix external API key":                                    true,
-		"rate limit reached":                                                        false,
-		"the authentication module validates tokens":                                false,
+		"Not logged in · Please run /login":                                        true,
+		"Invalid API key · Fix external API key":                                   true,
+		"rate limit reached":                                                       false,
+		"the authentication module validates tokens":                               false,
 	} {
 		if got := isAuthFailure(s); got != want {
 			t.Errorf("%q: got %v, want %v", s, got, want)
