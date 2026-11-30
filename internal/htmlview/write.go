@@ -2,7 +2,9 @@ package htmlview
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -25,6 +27,18 @@ const markerHeader = "# repowiki html が書き出したファイル。次の ht
 
 // ErrNotOurs は、HTML の出力先が空でなく、目印もないことを示す。
 var ErrNotOurs = errors.New("the destination is not empty and has no " + MarkerName + "; choose an empty directory or one written by repowiki html")
+
+// assetVersion は、ページが読む同梱物の URL に付ける版の印（viewer.css と viewer.js の内容のハッシュ）。
+// repowiki を更新して同梱物が変わったとき、ブラウザが古いものをキャッシュから使わないようにする。
+var assetVersion = func() string {
+	h := sha256.New()
+	for _, name := range []string{"assets/viewer.css", "assets/viewer.js"} {
+		data, _ := assets.ReadFile(name)
+		// ビルドした環境の改行（core.autocrlf など）で版の印が変わらないよう、LF にそろえて計算する
+		h.Write(bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n")))
+	}
+	return hex.EncodeToString(h.Sum(nil))[:10]
+}()
 
 // Assets は同梱物を、HTML の出力先からのパスと内容の対応で返す。
 func Assets() (map[string][]byte, error) {

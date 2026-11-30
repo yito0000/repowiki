@@ -4,10 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>テスト設計</title>
-<link rel="stylesheet" href="../assets/viewer.css">
+<link rel="stylesheet" href="../assets/viewer.css?v=2cbe5aa93f">
 </head>
 <body>
-<nav class="top"><a href="../index.html">トップ</a> <span class="path">design/testing.md</span></nav>
+<header class="top"><button type="button" class="nav-toggle" aria-label="ページの一覧" aria-controls="site-nav" aria-expanded="false">☰</button><a class="home" href="../index.html">トップ</a> <span class="path">design/testing.md</span></header>
+<div class="layout">
+<nav class="site-nav" id="site-nav" aria-label="ページの一覧">
+<ul>
+<li><a href="../index.html" title="プロダクト概要">プロダクト概要</a> <span class="path">index.md</span></li>
+<li class="dir"><span class="dir-name">design/</span>
+<ul>
+<li><a href="architecture.html" title="アーキテクチャ設計">アーキテクチャ設計</a> <span class="path">design/architecture.md</span></li>
+<li><a href="build-deploy.html" title="ビルドとデプロイ">ビルドとデプロイ</a> <span class="path">design/build-deploy.md</span></li>
+<li><a href="release.html" title="構成管理とリリース">構成管理とリリース</a> <span class="path">design/release.md</span></li>
+<li class="current" aria-current="page"><a href="testing.html" title="テスト設計">テスト設計</a> <span class="path">design/testing.md</span></li>
+</ul>
+</li>
+<li><a href="../modules/example.com/mod/index.html" title="example.com/mod">modules/example.com/mod</a>
+<ul>
+<li><a href="../modules/example.com/mod/pkg/index.html" title="example.com/mod">pkg</a>
+<ul>
+<li><a href="../modules/example.com/mod/pkg/core/index.html" title="example.com/mod/core">core</a>
+</li>
+</ul>
+</li>
+<li><a href="../modules/example.com/mod/tools/index.html" title="example.com/mod/tools">tools</a>
+<ul>
+<li><a href="../modules/example.com/mod/tools/pkg/index.html" title="example.com/mod/tools">pkg</a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
 <main>
 <h1 id="テスト設計">テスト設計</h1>
 <p>テストの構造は、テストファイルを実行せずに構文と型の情報から取り出した事実である。方針は、リポジトリの文書に書かれている場合だけ、その節を出典にして載せる。</p>
@@ -17,7 +47,8 @@
 <tr><td>Test</td><td>2</td></tr>
 </table></div>
 </main>
+</div>
 <script src="../assets/mermaid.min.js"></script>
-<script src="../assets/viewer.js"></script>
+<script src="../assets/viewer.js?v=2cbe5aa93f"></script>
 </body>
 </html>

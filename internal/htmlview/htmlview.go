@@ -109,13 +109,14 @@ func Build(o Options) (*Result, error) {
 		body := c.blocks(parsed[p])
 		if p == "index.md" {
 			// プロダクト概要は index.html になるので、すべてのページの一覧をその末尾に置く
-			body += "<section class=\"page-list\">\n<h2 id=\"all-pages\">ページの一覧</h2>\n" + pageTree(".", built, titles) + "</section>\n"
+			body += "<section class=\"page-list\">\n<h2 id=\"all-pages\">ページの一覧</h2>\n" + pageTree(".", built, titles, "") + "</section>\n"
+			c.toc = append(c.toc, tocEntry{level: 2, id: "all-pages", text: "ページの一覧"})
 		}
-		res.Files[HTMLPath(p)] = []byte(document(p, titles[p], body))
+		res.Files[HTMLPath(p)] = []byte(document(p, titles[p], body, pageTree(path.Dir(p), built, titles, p), c.toc))
 	}
 	if _, ok := parsed["index.md"]; !ok {
-		body := "<h1 id=\"all-pages\">ページの一覧</h1>\n<section class=\"page-list\">\n" + pageTree(".", built, titles) + "</section>\n"
-		res.Files["index.html"] = []byte(document("index.md", "ページの一覧", body))
+		body := "<h1 id=\"all-pages\">ページの一覧</h1>\n<section class=\"page-list\">\n" + pageTree(".", built, titles, "") + "</section>\n"
+		res.Files["index.html"] = []byte(document("index.md", "ページの一覧", body, pageTree(".", built, titles, "index.md"), nil))
 	}
 	return res, nil
 }
@@ -130,18 +131,48 @@ func pageTitle(p string, blocks []block.Block) string {
 	return p
 }
 
+// tocEntry はページの中の目次に載せる見出し。
+type tocEntry struct {
+	level    int
+	id, text string
+}
+
 // document はページの HTML の全体を組み立てる。page は wiki の出力先からのパスで、資源への相対パスの計算に使う。
-func document(page, title, body string) string {
+// tree は左に置くページの一覧、toc は右に置くページの中の目次（h2 と h3）。
+func document(page, title, body, tree string, toc []tocEntry) string {
 	up := strings.Repeat("../", strings.Count(page, "/"))
 	var sb strings.Builder
 	sb.WriteString("<!doctype html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n")
 	sb.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	sb.WriteString("<title>" + html.EscapeString(plainText(title)) + "</title>\n")
-	sb.WriteString("<link rel=\"stylesheet\" href=\"" + up + "assets/viewer.css\">\n</head>\n<body>\n")
-	sb.WriteString("<nav class=\"top\"><a href=\"" + up + "index.html\">トップ</a> <span class=\"path\">" + html.EscapeString(page) + "</span></nav>\n")
+	sb.WriteString("<link rel=\"stylesheet\" href=\"" + up + "assets/viewer.css?v=" + assetVersion + "\">\n</head>\n<body>\n")
+	sb.WriteString("<header class=\"top\"><button type=\"button\" class=\"nav-toggle\" aria-label=\"ページの一覧\" aria-controls=\"site-nav\" aria-expanded=\"false\">☰</button>" +
+		"<a class=\"home\" href=\"" + up + "index.html\">トップ</a> <span class=\"path\">" + html.EscapeString(page) + "</span></header>\n")
+	sb.WriteString("<div class=\"layout\">\n<nav class=\"site-nav\" id=\"site-nav\" aria-label=\"ページの一覧\">\n" + tree + "</nav>\n")
 	sb.WriteString("<main>\n" + body + "</main>\n")
+	// 同じ文言の h3（「この規則を通るユースケース」など）は節ごとに繰り返されるので、目次には載せない
+	h3 := map[string]int{}
+	for _, e := range toc {
+		if e.level == 3 {
+			h3[e.text]++
+		}
+	}
+	var entries []tocEntry
+	for _, e := range toc {
+		if e.level == 2 || h3[e.text] == 1 {
+			entries = append(entries, e)
+		}
+	}
+	if len(entries) > 1 {
+		sb.WriteString("<nav class=\"toc\" aria-label=\"このページの目次\">\n<div class=\"toc-title\">このページ</div>\n<ul>\n")
+		for _, e := range entries {
+			fmt.Fprintf(&sb, "<li class=\"toc-h%d\"><a href=\"#%s\">%s</a></li>\n", e.level, html.EscapeString(e.id), html.EscapeString(plainText(e.text)))
+		}
+		sb.WriteString("</ul>\n</nav>\n")
+	}
+	sb.WriteString("</div>\n")
 	sb.WriteString("<script src=\"" + up + "assets/mermaid.min.js\"></script>\n")
-	sb.WriteString("<script src=\"" + up + "assets/viewer.js\"></script>\n</body>\n</html>\n")
+	sb.WriteString("<script src=\"" + up + "assets/viewer.js?v=" + assetVersion + "\"></script>\n</body>\n</html>\n")
 	return sb.String()
 }
 
@@ -153,9 +184,13 @@ func plainText(s string) string {
 }
 
 // pageTree はページのパスをディレクトリの階層に沿って並べたリストを返す。from はリンクの基準のディレクトリ（HTML の出力先からのパス）。
-func pageTree(from string, pages []string, titles map[string]string) string {
+// current が空でなければ左の一覧として組み立て、そのページの項目に印を付ける。左の一覧では、
+// ディレクトリの index.md をディレクトリの名前のリンクにし、ページを持たず一つのディレクトリだけを持つ階層をまとめて、入れ子を浅くする。
+func pageTree(from string, pages []string, titles map[string]string, current string) string {
+	side := current != ""
 	type dir struct {
 		files []string
+		index string
 		dirs  map[string]*dir
 	}
 	root := &dir{dirs: map[string]*dir{}}
@@ -168,7 +203,25 @@ func pageTree(from string, pages []string, titles map[string]string) string {
 			}
 			d = d.dirs[part]
 		}
+		if side && d != root && parts[len(parts)-1] == "index.md" {
+			d.index = p
+			continue
+		}
 		d.files = append(d.files, p)
+	}
+	curAttr := func(p string) string {
+		if p == current {
+			return " class=\"current\" aria-current=\"page\""
+		}
+		return ""
+	}
+	link := func(p, text string) string {
+		title := ""
+		if side {
+			// 左の一覧ではディレクトリの名前を出すので、ページの題を添える
+			title = " title=\"" + html.EscapeString(plainText(titles[p])) + "\""
+		}
+		return "<a href=\"" + html.EscapeString(escapePath(relPath(from, HTMLPath(p)))) + "\"" + title + ">" + html.EscapeString(text) + "</a>"
 	}
 	var sb strings.Builder
 	var write func(d *dir)
@@ -176,7 +229,7 @@ func pageTree(from string, pages []string, titles map[string]string) string {
 		sb.WriteString("<ul>\n")
 		sort.Strings(d.files)
 		for _, p := range d.files {
-			sb.WriteString("<li><a href=\"" + html.EscapeString(escapePath(relPath(from, HTMLPath(p)))) + "\">" + html.EscapeString(plainText(titles[p])) + "</a> <span class=\"path\">" + html.EscapeString(p) + "</span></li>\n")
+			sb.WriteString("<li" + curAttr(p) + ">" + link(p, plainText(titles[p])) + " <span class=\"path\">" + html.EscapeString(p) + "</span></li>\n")
 		}
 		var names []string
 		for n := range d.dirs {
@@ -184,8 +237,21 @@ func pageTree(from string, pages []string, titles map[string]string) string {
 		}
 		sort.Strings(names)
 		for _, n := range names {
-			sb.WriteString("<li class=\"dir\"><span class=\"dir-name\">" + html.EscapeString(n) + "/</span>\n")
-			write(d.dirs[n])
+			sub, label := d.dirs[n], n
+			for side && len(sub.files) == 0 && sub.index == "" && len(sub.dirs) == 1 {
+				for k, v := range sub.dirs {
+					sub, label = v, label+"/"+k
+				}
+			}
+			if sub.index != "" {
+				sb.WriteString("<li" + curAttr(sub.index) + ">" + link(sub.index, label))
+			} else {
+				sb.WriteString("<li class=\"dir\"><span class=\"dir-name\">" + html.EscapeString(label) + "/</span>")
+			}
+			sb.WriteString("\n")
+			if len(sub.files) > 0 || len(sub.dirs) > 0 {
+				write(sub)
+			}
 			sb.WriteString("</li>\n")
 		}
 		sb.WriteString("</ul>\n")
@@ -202,6 +268,7 @@ type converter struct {
 	diagrams *render.Diagrams
 	res      *Result
 	ids      map[string]int
+	toc      []tocEntry
 }
 
 // mark はブロックの根拠の種類の印を返す。事実のブロックには付けない。記録のないブロックは数える。
@@ -246,15 +313,19 @@ func (c *converter) blocks(bs []block.Block) string {
 		switch b.Kind {
 		case block.Heading:
 			cl, lb := c.mark(b)
-			fmt.Fprintf(&sb, "<h%d id=\"%s\"%s>%s%s</h%d>\n", b.Level, html.EscapeString(c.headingID(b.Text)), classAttr(cl), c.inline(b.Text), markSpan(cl, lb), b.Level)
+			id := c.headingID(b.Text)
+			if b.Level == 2 || b.Level == 3 {
+				c.toc = append(c.toc, tocEntry{level: b.Level, id: id, text: b.Text})
+			}
+			fmt.Fprintf(&sb, "<h%d id=\"%s\"%s>%s%s</h%d>\n", b.Level, html.EscapeString(id), classAttr(cl), c.inline(b.Text), markSpan(cl, lb), b.Level)
 		case block.Paragraph:
 			cl, lb := c.mark(b)
-			sb.WriteString("<p" + classAttr(cl) + ">" + markSpan(cl, lb) + c.inline(b.Text) + "</p>\n")
+			sb.WriteString("<p" + classAttr(cl) + ">" + markSpan(cl, lb) + c.basisText(b.Text, cl) + "</p>\n")
 		case block.Item:
 			sb.WriteString("<ul>\n")
 			for ; i < len(bs) && bs[i].Kind == block.Item; i++ {
 				cl, lb := c.mark(bs[i])
-				sb.WriteString("<li" + classAttr(cl) + ">" + markSpan(cl, lb) + c.inline(bs[i].Text) + "</li>\n")
+				sb.WriteString("<li" + classAttr(cl) + ">" + markSpan(cl, lb) + c.basisText(bs[i].Text, cl) + "</li>\n")
 			}
 			i--
 			sb.WriteString("</ul>\n")
@@ -297,6 +368,20 @@ func (c *converter) blocks(bs []block.Block) string {
 		}
 	}
 	return sb.String()
+}
+
+// basisText は、根拠の印の付くブロックの本文を HTML にする。末尾の「根拠：」「出典：」からのリンクの列は、
+// 本文と見分けられるよう別の要素に入れる（internal/render の summaries が本文の後ろに空白を挟んで付ける）。
+func (c *converter) basisText(text, class string) string {
+	if class == "" {
+		return c.inline(text)
+	}
+	for _, label := range []string{" 根拠：", " 出典："} {
+		if i := strings.LastIndex(text, label); i > 0 {
+			return c.inline(text[:i]) + " <span class=\"basis-links\">" + c.inline(text[i+1:]) + "</span>"
+		}
+	}
+	return c.inline(text)
 }
 
 var slugDrop = regexp.MustCompile(`[^\p{L}\p{N}\p{M} _-]`)

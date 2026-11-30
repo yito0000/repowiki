@@ -298,7 +298,27 @@
     return draw(data.source);
   }
 
+  // setupNav は、狭い画面でのページの一覧の開け閉めと、一覧の中で今のページが見える位置への移動を行う。
+  function setupNav() {
+    var nav = document.getElementById("site-nav");
+    var btn = document.querySelector(".nav-toggle");
+    if (btn && nav) {
+      btn.addEventListener("click", function () {
+        var open = document.body.classList.toggle("nav-open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      nav.addEventListener("click", function (e) {
+        if (e.target.closest("a")) { document.body.classList.remove("nav-open"); }
+      });
+    }
+    var cur = nav && nav.querySelector("li.current > a");
+    if (cur && nav.scrollHeight > nav.clientHeight) {
+      nav.scrollTop = cur.offsetTop - nav.clientHeight / 3;
+    }
+  }
+
   function start() {
+    setupNav();
     if (!window.mermaid) { return; }
     // 既定の上限（記述 50000 文字、辺 500 本）では大きなシーケンス図が「上限を超えた」の図に置き換わるので広げる
     window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", maxTextSize: 1000000, maxEdges: 10000 });

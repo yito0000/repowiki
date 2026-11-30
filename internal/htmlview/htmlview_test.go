@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -334,4 +335,48 @@ func TestBuild_Golden(t *testing.T) {
 			t.Errorf("%s differs from golden (run go test -update)", p)
 		}
 	}
+}
+
+func TestBuild_Navigation(t *testing.T) {
+	repo, wiki := fixtureWiki(t)
+	evPath := filepath.Join(wiki, render.EvidenceFileName)
+	pagePath := "modules/example.com/mod/pkg/core/index.md"
+	full := filepath.Join(wiki, filepath.FromSlash(pagePath))
+	md, _ := os.ReadFile(full)
+	judgment := block.Block{Kind: block.Paragraph, Text: "core does the work. 根拠：[`Run`](core.go#L1)、[`Stop`](core.go#L9)"}
+	os.WriteFile(full, []byte(string(md)+"\n"+judgment.Markdown()+"\n"), 0o644)
+	evData, _ := os.ReadFile(evPath)
+	os.WriteFile(evPath, []byte(strings.Replace(string(evData), `"blocks": [`, `"blocks": [
+    {"page": "`+pagePath+`", "hash": "`+judgment.Hash()+`", "basis": "judgment"},`, 1)), 0o644)
+
+	res := buildFrom(t, repo, wiki)
+	page := string(res.Files["modules/example.com/mod/pkg/core/index.html"])
+	t.Run("根拠のリンクの列は本文と別の要素に入る", func(t *testing.T) {
+		re := regexp.MustCompile(`core does the work\. <span class="basis-links">根拠：<a href="[^"]*core\.go#L1"><code>Run</code></a>、<a href="[^"]*core\.go#L9"><code>Stop</code></a></span></p>`)
+		if !re.MatchString(page) {
+			t.Errorf("the evidence links are not separated:\n%s", page)
+		}
+	})
+	t.Run("左の一覧では今のページに印が付き、index.md はディレクトリの名前のリンクになる", func(t *testing.T) {
+		nav := page[strings.Index(page, `<nav class="site-nav"`):strings.Index(page, `<main>`)]
+		for _, want := range []string{
+			`<li class="current" aria-current="page"><a href="index.html" title="example.com/mod/core">core</a>`,
+			`<a href="../../index.html" title="example.com/mod">modules/example.com/mod</a>`,
+			`<a href="../../../../../design/architecture.html"`,
+		} {
+			if !strings.Contains(nav, want) {
+				t.Errorf("nav lacks %q:\n%s", want, nav)
+			}
+		}
+	})
+	t.Run("右の目次に h2 の見出しが並ぶ", func(t *testing.T) {
+		if !strings.Contains(page, `<nav class="toc" aria-label="このページの目次">`) || !strings.Contains(page, `<li class="toc-h2"><a href="#`) {
+			t.Errorf("page has no table of contents:\n%s", page)
+		}
+	})
+	t.Run("同梱物の URL に版の印が付く", func(t *testing.T) {
+		if !strings.Contains(page, `assets/viewer.css?v=`+assetVersion+`"`) || !strings.Contains(page, `assets/viewer.js?v=`+assetVersion+`"`) {
+			t.Errorf("asset URLs lack the version:\n%s", page[:600])
+		}
+	})
 }
