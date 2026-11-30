@@ -18,7 +18,7 @@
   }
 
   // findNodeElements は、図の種類ごとの規則で、図の中の名前（n0、e0、c0、p0）に対応する SVG の要素を返す。
-  // Mermaid 11.4.1 の SVG の構造に合わせている。版を上げるときは assets/README.md の手順で確かめる。
+  // Mermaid 11.17.2 の SVG の構造に合わせている。版を上げるときは assets/README.md の手順で確かめる。
   function findNodeElements(kind, svg, alias) {
     var out = [];
     var re;

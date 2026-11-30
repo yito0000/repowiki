@@ -5,12 +5,12 @@
 
 | ファイル | 取得元 | 版 | SHA-256 |
 | --- | --- | --- | --- |
-| `mermaid.min.js` | `npm pack mermaid@11.4.1` で取得した tarball の `package/dist/mermaid.min.js` | 11.4.1 | `a43bc1afd446f9c4cc66ac5dd45d02e8d65e26fc5344ec0ef787f88d6ddb6f9e` |
-| `LICENSE.mermaid` | 同じ tarball の `package/LICENSE`（MIT） | 11.4.1 | `ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80` |
+| `mermaid.min.js` | `npm pack mermaid@11.17.2` で取得した tarball の `package/dist/mermaid.min.js` | 11.17.2 | `581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8` |
+| `LICENSE.mermaid` | 同じ tarball の `package/LICENSE`（MIT） | 11.17.2 | `ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80` |
 | `viewer.js`、`viewer.css` | このリポジトリで書いたもの | — | — |
 
-tarball（`https://registry.npmjs.org/mermaid/-/mermaid-11.4.1.tgz`）の integrity は
-`sha512-Mb01JT/x6CKDWaxigwfZYuYmDZ6xtrNwNlidKZwkSrDaY9n90tdrJTV5Umk+wP1fZscGptmKFXHsXMDEVZ+Q6A==` で、npm のメタデータと一致することを確かめた。
+tarball（`https://registry.npmjs.org/mermaid/-/mermaid-11.17.2.tgz`）の integrity は
+`sha512-V6K3C8EBdEsPFZXSKMJe6ppQOENxuHARr9GvHX4hh47lAbhMRD9qf4oEK7LoaRQxULMa80/qt5gHO73aCleBBg==` で、npm のメタデータと一致することを確かめた。
 
 `.gitattributes` で、同梱物を改行の変換の対象から外している。
 変換されると SHA-256 が変わり、書き出す HTML の資源のバイト列が環境によって変わるためである。
