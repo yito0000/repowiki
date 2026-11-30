@@ -153,7 +153,11 @@ func (a *analyzer) funcID(fn *ssa.Function, inRepo map[string]bool, mustExist bo
 	for fn != nil && fn.Parent() != nil {
 		fn = fn.Parent()
 	}
-	if fn == nil || fn.Synthetic != "" && fn.Origin() == nil {
+	if fn == nil {
+		return ""
+	}
+	// 型の情報だけから作った依存の関数も Synthetic を持つ。呼ばれる側（inRepo が nil）に限って、宣言を持つ関数は外部の関数として残す
+	if fn.Synthetic != "" && fn.Origin() == nil && (inRepo != nil || fn.Pkg == nil || !strings.HasPrefix(fn.Synthetic, "from type information")) {
 		return ""
 	}
 	if o := fn.Origin(); o != nil {

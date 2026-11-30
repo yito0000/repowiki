@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: orders
+  version: "1"
+paths:
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: 注文を取得する
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: not found
+  /orders:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "https://example.com/schemas/new-order.json"
+      responses:
+        "201":
+          description: created
+components:
+  schemas:
+    Order:
+      type: object

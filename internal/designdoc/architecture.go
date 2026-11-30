@@ -148,12 +148,16 @@ func shortenPathLabels(units []unit) []unit {
 }
 
 // dependencyDiagram は単位の間の依存の図を描く。A から B への矢印は、A のパッケージのどれかが B のパッケージを import しているときだけ描く。
-func dependencyDiagram(g *graph.Graph, units []unit) (string, []string) {
+func dependencyDiagram(g *graph.Graph, units []unit, pageOf func(id string) string) (mermaid.Diagram, []string) {
 	of := map[string]string{}
 	var nodes []mermaid.Node
 	var ev []string
 	for _, u := range units {
-		nodes = append(nodes, mermaid.Node{ID: u.id, Label: u.label})
+		n := mermaid.Node{ID: u.id, Label: u.label}
+		if pageOf != nil {
+			n.Page = pageOf(u.id)
+		}
+		nodes = append(nodes, n)
 		for _, m := range u.members {
 			of[m] = u.id
 			ev = append(ev, m)
@@ -169,7 +173,7 @@ func dependencyDiagram(g *graph.Graph, units []unit) (string, []string) {
 			}
 		}
 	}
-	return mermaid.Flowchart("LR", nodes, edges), ev
+	return mermaid.FlowchartDiagram("LR", nodes, edges), ev
 }
 
 // Architecture はアーキテクチャ設計のページを組み立てる。パッケージがなければ nil を返す。
@@ -228,7 +232,7 @@ func Architecture(in ArchitectureInput) *Page {
 
 	if len(comps) > 0 {
 		p.heading(2, "コンポーネント間の依存")
-		src, ev := dependencyDiagram(g, comps)
+		src, ev := dependencyDiagram(g, comps, nil)
 		p.diagram(src, ev...)
 	}
 
@@ -240,14 +244,20 @@ func Architecture(in ArchitectureInput) *Page {
 			// 完全な import パスは先頭がそろい、GitHub の描画で末尾が切れて見分けられないので、畳んだ図と同じ相対ディレクトリにする
 			units = append(units, unit{id: n.ID, label: packageDirLabel(n), members: []string{n.ID}})
 		}
-		src, ev := dependencyDiagram(g, shortenPathLabels(units))
+		// パッケージのノードには、パッケージのページを説明のページとして付ける
+		src, ev := dependencyDiagram(g, shortenPathLabels(units), func(id string) string {
+			if n, ok := byID[id]; ok && in.PackagePage != nil {
+				return in.PackagePage(n)
+			}
+			return ""
+		})
 		p.diagram(src, ev...)
 	case len(comps) > 0:
 		p.para("パッケージの数が図の上限を超えるので、コンポーネントの単位の図だけを載せる。", all...)
 	default:
 		units := shortenPathLabels(FoldByDirectory(pkgs, limit))
 		p.para("パッケージの数が図の上限を超えるので、ディレクトリの階層で畳んで描く。", all...)
-		src, ev := dependencyDiagram(g, units)
+		src, ev := dependencyDiagram(g, units, nil)
 		p.diagram(src, ev...)
 	}
 

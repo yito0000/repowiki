@@ -19,6 +19,8 @@ const DatabaseBatch = 50
 
 // DatabaseResult は用途の説明の結果。
 type DatabaseResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Tables はテーブルのノード ID ごとの説明のブロック。Target はテーブルか列のノード ID。
 	Tables map[string][]llm.Block
 	Cost   float64
@@ -58,6 +60,7 @@ func DescribeTables(ctx context.Context, opts Options, g *graph.Graph, sources [
 				}
 			}
 			key := cache.Key(keyParts...)
+			res.Keys = append(res.Keys, key)
 			split := func(blocks []llm.Block) {
 				for _, b := range blocks {
 					if t, ok := tableOf[b.Target]; ok {

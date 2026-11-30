@@ -18,7 +18,7 @@ import (
 const DatabasePath = "design/database.md"
 
 // SplitTables は、テーブル定義書をテーブルごとのページに分けるテーブルの数の閾値。これを超えたら分ける。
-const SplitTables = 15
+const SplitTables = 30
 
 // DatabaseInput は DB 設計のページの入力。
 type DatabaseInput struct {
@@ -221,7 +221,13 @@ func sourcePages(in DatabaseInput, s *dbSource, multi bool) []*Page {
 	}
 
 	p.heading(2, "ER 図")
-	erDiagram(p, in, s.tables)
+	erDiagram(p, in, s.tables, func(t graph.Node) string {
+		// テーブル定義書を分けた場合だけ、テーブルのノードにそのページを付ける
+		if s.split {
+			return s.tablePagePath(t)
+		}
+		return ""
+	})
 
 	if !s.split {
 		p.heading(2, "テーブル定義")
@@ -283,7 +289,7 @@ func foreignKeys(g *graph.Graph, column string, infer bool) []graph.Edge {
 }
 
 // erDiagram は ER 図を描く。テーブルが上限を超えたら、外部キーの参照の多い順に上限まで載せ、残りを図の下に並べる。
-func erDiagram(p *Page, in DatabaseInput, tables []graph.Node) {
+func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph.Node) string) {
 	g := in.Graph
 	limit := in.MaxNodes
 	if limit <= 0 {
@@ -331,7 +337,7 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node) {
 	for _, t := range shown {
 		inShown[t.ID] = true
 		td, _ := graph.Data[*graph.TableData](t)
-		e := mermaid.Entity{ID: t.ID, Label: td.QualifiedName()}
+		e := mermaid.Entity{ID: t.ID, Label: td.QualifiedName(), Page: pageOf(t)}
 		for _, c := range columnsOf(g, t.ID) {
 			cd, _ := graph.Data[*graph.ColumnData](c)
 			key := ""
@@ -361,7 +367,7 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node) {
 		relations = append(relations, mermaid.Relation{From: r.from.ID, To: r.to.ID, Label: cd.Name, Optional: !cd.NotNull, Dotted: d.Inferred})
 		ev = append(ev, r.col.ID, r.edge.To)
 	}
-	p.diagram(mermaid.ERDiagram(entities, relations), ev...)
+	p.diagram(mermaid.ERDiagramOf(entities, relations), ev...)
 	if in.InferForeignKeys {
 		p.para("点線の関係は、外部キー制約ではなく列名（"+code("<テーブル名の単数形>_id")+"）から推定したものである。", ev...)
 	}

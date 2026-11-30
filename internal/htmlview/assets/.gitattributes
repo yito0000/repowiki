@@ -1,0 +1,4 @@
+# 同梱物は go:embed でそのまま書き出すので、改行の変換をしない（SHA-256 と出力のバイト列を環境によらず保つ）
+*.js -text
+*.css -text
+LICENSE.mermaid -text

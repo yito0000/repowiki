@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>example.com/mod/core</title>
+<link rel="stylesheet" href="../../../../../assets/viewer.css?v=d001bb0a44">
+</head>
+<body>
+<header class="top"><button type="button" class="nav-toggle" aria-label="ページの一覧" aria-controls="site-nav" aria-expanded="false">☰</button><a class="home" href="../../../../../index.html">トップ</a> <span class="path">modules/example.com/mod/pkg/core/index.md</span></header>
+<div class="layout">
+<nav class="site-nav" id="site-nav" aria-label="ページの一覧">
+<ul>
+<li><a href="../../../../../index.html" title="プロダクト概要">プロダクト概要</a> <span class="path">index.md</span></li>
+<li class="dir"><span class="dir-name">design/</span>
+<ul>
+<li><a href="../../../../../design/architecture.html" title="アーキテクチャ設計">アーキテクチャ設計</a> <span class="path">design/architecture.md</span></li>
+<li><a href="../../../../../design/build-deploy.html" title="ビルドとデプロイ">ビルドとデプロイ</a> <span class="path">design/build-deploy.md</span></li>
+<li><a href="../../../../../design/release.html" title="構成管理とリリース">構成管理とリリース</a> <span class="path">design/release.md</span></li>
+<li><a href="../../../../../design/testing.html" title="テスト設計">テスト設計</a> <span class="path">design/testing.md</span></li>
+</ul>
+</li>
+<li><a href="../../index.html" title="example.com/mod">modules/example.com/mod</a>
+<ul>
+<li><a href="../index.html" title="example.com/mod">pkg</a>
+<ul>
+<li class="current" aria-current="page"><a href="index.html" title="example.com/mod/core">core</a>
+</li>
+</ul>
+</li>
+<li><a href="../../tools/index.html" title="example.com/mod/tools">tools</a>
+<ul>
+<li><a href="../../tools/pkg/index.html" title="example.com/mod/tools">pkg</a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+<main>
+<h1 id="examplecommodcore">example.com/mod/core</h1>
+<p>モジュール <a href="../../index.html">example.com/mod</a>、ディレクトリ <a href="https://example.com/src/core">core</a></p>
+<p class="basis-doc"><span class="mark mark-doc">文書の記載</span>Package core does the work.</p>
+<h2 id="公開-api">公開 API</h2>
+<div class="table"><table>
+<tr><th>宣言</th><th>種類</th><th>概要</th></tr>
+<tr><td><a href="https://example.com/src/core/core.go#L13"><code>type Kind int</code></a></td><td>型</td><td>Kind is a kind.</td></tr>
+<tr><td><a href="https://example.com/src/core/kind_string.go#L5"><code>func (i Kind) String() string</code></a></td><td>メソッド</td><td></td></tr>
+<tr><td><a href="https://example.com/src/core/core.go#L16"><code>type Runner struct</code></a></td><td>型</td><td>Runner runs.</td></tr>
+<tr><td><a href="https://example.com/src/core/core.go#L19"><code>func (r *Runner) Run() string</code></a></td><td>メソッド</td><td>Run runs the runner.</td></tr>
+</table></div>
+<h2 id="依存先のパッケージ">依存先のパッケージ</h2>
+<div class="table"><table>
+<tr><th>パッケージ</th><th>種別</th></tr>
+<tr><td><a href="../../tools/pkg/index.html">example.com/mod/tools</a></td><td>リポジトリ内</td></tr>
+<tr><td><code>fmt</code></td><td>標準ライブラリ</td></tr>
+</table></div>
+<h2 id="テスト設計">テスト設計</h2>
+<p>テスト関数は Test 2。</p>
+<div class="table"><table>
+<tr><th>テスト関数</th><th>種類</th><th>呼ぶ本体の関数</th><th>ケース</th><th>並列</th><th>testdata</th></tr>
+<tr><td><a href="https://example.com/src/core/core_test.go#L5"><code>TestRun</code></a></td><td>Test</td><td><a href="https://example.com/src/core/core.go#L19"><code>Runner.Run</code></a></td><td></td><td></td><td></td></tr>
+<tr><td><a href="https://example.com/src/core/core_ext_test.go#L9"><code>TestExt</code></a></td><td>Test</td><td><a href="https://example.com/src/core/core.go#L19"><code>Runner.Run</code></a></td><td></td><td></td><td></td></tr>
+</table></div>
+<h2 id="ファイル">ファイル</h2>
+<div class="table"><table>
+<tr><th>ファイル</th><th>行数</th><th>宣言</th><th>備考</th></tr>
+<tr><td><a href="https://example.com/src/core/core.go#L1">core.go</a></td><td>21</td><td>4</td><td></td></tr>
+<tr><td><a href="https://example.com/src/core/core_ext_test.go#L1">core_ext_test.go</a></td><td>9</td><td>1</td><td>テスト</td></tr>
+<tr><td><a href="https://example.com/src/core/core_test.go#L1">core_test.go</a></td><td>5</td><td>1</td><td>テスト</td></tr>
+<tr><td><a href="https://example.com/src/core/kind_string.go#L1">kind_string.go</a></td><td>5</td><td>1</td><td>生成コード</td></tr>
+</table></div>
+<h2 id="生成コード">生成コード</h2>
+<div class="table"><table>
+<tr><th>ファイル</th><th>ツール</th><th>生成の入力</th><th>再生成</th></tr>
+<tr><td><a href="https://example.com/src/core/kind_string.go#L1">kind_string.go</a></td><td><code>stringer</code></td><td></td><td><a href="https://example.com/src/core/core.go#L10"><code>//go:generate stringer -type=Kind</code></a></td></tr>
+</table></div>
+<h2 id="このビルド構成linuxamd64で除外されたファイル">このビルド構成（linux/amd64）で除外されたファイル</h2>
+<ul>
+<li><a href="https://example.com/src/core/native.go">native.go</a>：cgo</li>
+<li><a href="https://example.com/src/core/win.go">win.go</a>：ビルド制約（<code>//go:build windows</code>）</li>
+</ul>
+</main>
+<nav class="toc" aria-label="このページの目次">
+<div class="toc-title">このページ</div>
+<ul>
+<li class="toc-h2"><a href="#公開-api">公開 API</a></li>
+<li class="toc-h2"><a href="#依存先のパッケージ">依存先のパッケージ</a></li>
+<li class="toc-h2"><a href="#テスト設計">テスト設計</a></li>
+<li class="toc-h2"><a href="#ファイル">ファイル</a></li>
+<li class="toc-h2"><a href="#生成コード">生成コード</a></li>
+<li class="toc-h2"><a href="#このビルド構成linuxamd64で除外されたファイル">このビルド構成（linux/amd64）で除外されたファイル</a></li>
+</ul>
+</nav>
+</div>
+<script src="../../../../../assets/mermaid.min.js"></script>
+<script src="../../../../../assets/viewer.js?v=d001bb0a44"></script>
+</body>
+</html>

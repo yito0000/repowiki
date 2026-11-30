@@ -192,6 +192,23 @@ func TestComplete_NotLoggedIn(t *testing.T) {
 	if errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired) {
 		t.Errorf("err = %v, must not be a rate limit or credits error", err)
 	}
+	if !errors.Is(err, llm.ErrAuth) {
+		t.Errorf("err = %v, want ErrAuth", err)
+	}
+}
+
+func TestIsAuthFailure(t *testing.T) {
+	for s, want := range map[string]bool{
+		"Failed to authenticate: OAuth session expired and could not be refreshed": true,
+		"Not logged in · Please run /login":                                        true,
+		"Invalid API key · Fix external API key":                                   true,
+		"rate limit reached":                                                       false,
+		"the authentication module validates tokens":                               false,
+	} {
+		if got := isAuthFailure(s); got != want {
+			t.Errorf("%q: got %v, want %v", s, got, want)
+		}
+	}
 }
 
 // TestArgs_SafeMode は、既定の起動で --safe-mode を付けることを確かめる。

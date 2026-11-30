@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"go/types"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -17,6 +18,43 @@ const viperPkg = "github.com/spf13/viper"
 
 // decoders は、引数の構造体に設定を読み込む関数の名前。構造体を設定構造体の候補にする。
 var decoders = []string{"Unmarshal", "UnmarshalKey", "UnmarshalExact", "Decode", "Process", "Parse", "Load"}
+
+// configLibs は、設定を読み込むためのライブラリ。これらの関数に渡した構造体は、名前によらず設定構造体の候補にする。
+var configLibs = []string{
+	viperPkg,
+	"github.com/kelseyhightower/envconfig",
+	"github.com/sethvargo/go-envconfig",
+	"github.com/ilyakaznacheev/cleanenv",
+	"github.com/knadh/koanf",
+	"github.com/knadh/koanf/v2",
+	"github.com/caarlos0/env",
+}
+
+// configNameRe は、設定構造体らしい型の名前かパッケージの名前。
+// encoding/json や yaml のような汎用の読み込み関数に渡した構造体は、この名前のものだけを設定構造体の候補にする。
+// 汎用の読み込み関数は、キャッシュや出力の一覧、解析対象のファイル（マニフェストなど）を読むのにも使われるため。
+var configNameRe = regexp.MustCompile(`(?i)(config|conf$|^cfg$|settings?$|options$|^opts$|^env$)`)
+
+// isConfigLib は、関数が設定を読み込むためのライブラリのものかを返す。メジャーバージョンの接尾辞（/v11 など）は無視する。
+func isConfigLib(fn *types.Func) bool {
+	if fn.Pkg() == nil {
+		return false
+	}
+	p := majorSuffix.ReplaceAllString(fn.Pkg().Path(), "")
+	for _, lib := range configLibs {
+		if p == lib || p == majorSuffix.ReplaceAllString(lib, "") {
+			return true
+		}
+	}
+	return false
+}
+
+var majorSuffix = regexp.MustCompile(`/v[0-9]+$`)
+
+// isConfigStruct は、汎用の読み込み関数に渡した構造体を設定構造体とみなすかを返す。
+func isConfigStruct(tn *types.TypeName) bool {
+	return configNameRe.MatchString(tn.Name()) || (tn.Pkg() != nil && configNameRe.MatchString(tn.Pkg().Name()))
+}
 
 // configTags は設定のキーに使う struct タグ。前にあるものを優先する。
 var configTags = []string{"yaml", "toml", "json", "env", "envconfig", "mapstructure"}
@@ -57,7 +95,7 @@ func (w *walker) config(call *ast.CallExpr, fn *types.Func) {
 		}
 	case contains(decoders, fn.Name()):
 		for _, a := range call.Args {
-			if tn := repoStruct(w.x, w.info.TypeOf(a)); tn != nil {
+			if tn := repoStruct(w.x, w.info.TypeOf(a)); tn != nil && (isConfigLib(fn) || isConfigStruct(tn)) {
 				w.x.cfgStructs[tn] = true
 			}
 		}

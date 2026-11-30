@@ -44,6 +44,11 @@ const (
 	// IaC のリソース（Terraform、Kubernetes、Compose、Helm）と、展開しない外部の Terraform のモジュールの呼び出し。
 	KindInfraResource   NodeKind = "infra-resource"
 	KindInfraModuleCall NodeKind = "infra-module-call"
+	// API 定義のノード。OpenAPI 定義のオペレーションと、.proto のサービスのメソッド。
+	KindAPIOperation NodeKind = "api-operation"
+	KindRPCMethod    NodeKind = "rpc-method"
+	// KindTestFunc はテスト関数（Test、Benchmark、Fuzz、Example）。同じ関数の宣言のノードとは別に、テストの構造の属性を持つ。
+	KindTestFunc NodeKind = "test-func"
 )
 
 type EdgeKind string
@@ -75,6 +80,12 @@ const (
 	EdgeReads EdgeKind = "reads"
 	// EdgeServes は、gRPC のサービスから実装の型への辺。
 	EdgeServes EdgeKind = "serves"
+	// EdgeTypeRef は、型から、そのフィールド、埋め込み、メソッドのシグネチャに現れるリポジトリ内の型への辺。属性 TypeRefData で別を区別する。
+	EdgeTypeRef EdgeKind = "type-ref"
+	// EdgeTests は、テスト関数から、直接呼んでいるリポジトリ内の本体側の関数への辺。
+	EdgeTests EdgeKind = "tests"
+	// EdgeSpecifies は、API 定義のオペレーションやメソッドから、それに当たるエンドポイントや gRPC のサービスへの辺。
+	EdgeSpecifies EdgeKind = "specifies"
 )
 
 // Location は wiki の記述からソースへリンクするための根拠になる。

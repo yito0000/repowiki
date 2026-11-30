@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/render"
 	"github.com/yito0000/repowiki/internal/render/block"
 )
@@ -34,6 +35,8 @@ const (
 	Rewritten Kind = "rewritten"
 	// Unlisted はページにあって一覧にない記述（手で書き足した）。
 	Unlisted Kind = "unlisted"
+	// NotOnAnyPage は、入口、設定のキー、公開 API の宣言のうち、どのページの根拠にもなっていないもの。generate し直す。
+	NotOnAnyPage Kind = "not-on-any-page"
 )
 
 var kindLabel = map[Kind]string{
@@ -43,6 +46,7 @@ var kindLabel = map[Kind]string{
 	UnknownIdentifier: "identifier in the text not found",
 	Rewritten:         "rewritten or removed",
 	Unlisted:          "not in .evidence.json",
+	NotOnAnyPage:      "not on any page",
 }
 
 // Report は一件の報告。
@@ -84,6 +88,8 @@ type Input struct {
 	GoVersion string
 	// HasTags はクローンにタグがあるか。
 	HasTags bool
+	// Excluded は features.yaml の excluded を展開したノード ID。どのページにも載っていなくても報告しない。
+	Excluded []string
 }
 
 const tagPrefix = "git:tag/"
@@ -148,6 +154,7 @@ func Check(in Input) (*Result, error) {
 			res.Reports = append(res.Reports, Report{Page: p, Kind: Rewritten, Excerpt: eb.Hash, IDs: ids})
 		}
 	}
+	res.Reports = append(res.Reports, notOnAnyPage(in)...)
 	sort.SliceStable(res.Reports, func(i, j int) bool {
 		a, b := res.Reports[i], res.Reports[j]
 		if a.Page != b.Page {
@@ -159,6 +166,35 @@ func Check(in Input) (*Result, error) {
 		return a.Excerpt < b.Excerpt
 	})
 	return res, nil
+}
+
+// notOnAnyPage は、入口、設定のキー、公開 API の宣言のうち、どのブロックの根拠にもなっていないものを報告する。
+// 機能別リファレンスのページ（reference/ の下）がない出力では、入口を載せるページがないので検査しない。
+func notOnAnyPage(in Input) []Report {
+	listed := map[string]bool{}
+	hasReference := false
+	for _, b := range in.Evidence.Blocks {
+		if strings.HasPrefix(b.Page, reference.Dir+"/") {
+			hasReference = true
+		}
+		for _, r := range b.Evidence {
+			listed[r.ID] = true
+		}
+	}
+	if !hasReference {
+		return nil
+	}
+	excluded := map[string]bool{}
+	for _, id := range in.Excluded {
+		excluded[id] = true
+	}
+	var out []Report
+	for _, id := range reference.Targets(in.Graph) {
+		if !listed[id] && !excluded[id] {
+			out = append(out, Report{Kind: NotOnAnyPage, Excerpt: id, IDs: []string{id}})
+		}
+	}
+	return out
 }
 
 func checkEvidence(g *graph.Graph, nb *neighbors, page string, pb block.Block, eb render.EvidenceBlock) []Report {
@@ -219,6 +255,7 @@ var linkRe = regexp.MustCompile(`\]\([^)]*\)`)
 
 // Identifiers は本文のバッククォートで囲んだ範囲から識別子を取り出す。空白を含む範囲（コマンドや式）は識別子とみなさない。
 // Go のパッケージのパターン（"..." を含むもの）と、英字を含まないもの（数値など）は、名前、設定のキー、パスのいずれでもないので外す。
+// `_` で始まるもの（外部テストパッケージの接尾辞 `_test` などの名前の断片や、空白識別子）も、それだけでは何も指さないので外す。
 func Identifiers(text string) []string {
 	text = linkRe.ReplaceAllString(text, "]")
 	var out []string
@@ -226,7 +263,7 @@ func Identifiers(text string) []string {
 	for _, span := range codeSpans(text) {
 		s := strings.TrimSpace(span)
 		s = strings.TrimSuffix(s, "()")
-		if s == "" || strings.ContainsAny(s, " 	") || strings.Contains(s, "...") || !hasLetter(s) || seen[s] {
+		if s == "" || strings.ContainsAny(s, " 	") || strings.Contains(s, "...") || strings.HasPrefix(s, "_") || !hasLetter(s) || seen[s] {
 			continue
 		}
 		seen[s] = true
@@ -300,10 +337,18 @@ func matches(ident string, names map[string]bool) bool {
 type neighbors struct {
 	g   *graph.Graph
 	adj map[string][]string
+	// commands はファイルごとの、そこで定義された CLI のコマンドのノード ID。
+	// flag のパッケージで書いたコマンドは、処理の関数と辺でつながらないため、同じファイルの宣言から引けるようにする
+	commands map[string][]string
 }
 
 func newNeighbors(g *graph.Graph) *neighbors {
-	nb := &neighbors{g: g, adj: map[string][]string{}}
+	nb := &neighbors{g: g, adj: map[string][]string{}, commands: map[string][]string{}}
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if n.Location.File != "" {
+			nb.commands[n.Location.File] = append(nb.commands[n.Location.File], n.ID)
+		}
+	}
 	link := func(a, b string) {
 		nb.adj[a] = append(nb.adj[a], b)
 		nb.adj[b] = append(nb.adj[b], a)
@@ -320,6 +365,7 @@ func newNeighbors(g *graph.Graph) *neighbors {
 }
 
 // names は根拠のノードと、そこから一辺で辿れるノードの名前の集合を返す。
+// 根拠のノードと同じファイルで定義された CLI のコマンドの名前も含める。
 func (nb *neighbors) names(ids []string) map[string]bool {
 	out := map[string]bool{}
 	add := func(id string) {
@@ -338,6 +384,11 @@ func (nb *neighbors) names(ids []string) map[string]bool {
 		for _, other := range nb.adj[id] {
 			add(other)
 		}
+		if n, ok := nb.g.Node(id); ok && n.Kind != graph.KindCommand && n.Location.File != "" {
+			for _, c := range nb.commands[n.Location.File] {
+				add(c)
+			}
+		}
 	}
 	return out
 }
@@ -353,8 +404,22 @@ func nodeNames(n graph.Node) []string {
 	if pd, ok := graph.Data[*graph.PackageData](n); ok && pd != nil {
 		names = append(names, pd.Name, pd.Dir, pd.ImportPath)
 	}
+	// コマンドは、ルートからの名前の列（repowiki check）に加え、最後の語（check）も名前にする。本文はサブコマンドを単独の語で書く
+	if cd, ok := graph.Data[*graph.CommandData](n); ok && cd != nil {
+		names = append(names, cd.Path)
+		if f := strings.Fields(cd.Path); len(f) > 0 {
+			names = append(names, f[len(f)-1])
+		}
+	}
 	if jd, ok := graph.Data[*graph.JobData](n); ok && jd != nil {
 		names = append(names, jd.Key)
+	}
+	// 文書の節は、本文に書かれた識別子も近くの名前にする。文書の記載を引くブロックは、その本文の識別子をそのまま含むため
+	if dd, ok := graph.Data[*graph.DocSectionData](n); ok && dd != nil {
+		names = append(names, Identifiers(dd.Body)...)
+		for _, cb := range dd.CodeBlocks {
+			names = append(names, strings.Fields(cb.Text)...)
+		}
 	}
 	return names
 }
@@ -364,8 +429,15 @@ func (r *Result) WriteText(w io.Writer) {
 	if r.GoVersionNote != "" {
 		fmt.Fprintf(w, "note: %s\n", r.GoVersionNote)
 	}
+	if n := r.count(NotOnAnyPage); n > 0 {
+		fmt.Fprintf(w, "note: %d entry points, configuration keys, or public declarations are not on any page; run generate again, or add them to excluded in %s\n", n, reference.RelPath)
+	}
 	for _, rep := range r.Reports {
-		line := fmt.Sprintf("%s: %s: %s", rep.Page, kindLabel[rep.Kind], rep.Excerpt)
+		page := rep.Page
+		if page == "" {
+			page = "(no page)"
+		}
+		line := fmt.Sprintf("%s: %s: %s", page, kindLabel[rep.Kind], rep.Excerpt)
 		if len(rep.IDs) > 0 {
 			line += " [" + strings.Join(rep.IDs, ", ") + "]"
 		}
@@ -377,6 +449,16 @@ func (r *Result) WriteText(w io.Writer) {
 	if len(r.Reports) == 0 {
 		fmt.Fprintln(w, "repowiki: no problems found")
 	}
+}
+
+func (r *Result) count(k Kind) int {
+	n := 0
+	for _, rep := range r.Reports {
+		if rep.Kind == k {
+			n++
+		}
+	}
+	return n
 }
 
 // WriteJSON は報告を JSON で書き出す。

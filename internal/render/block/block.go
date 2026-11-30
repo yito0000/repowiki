@@ -4,6 +4,8 @@
 package block
 
 import (
+	"github.com/yito0000/repowiki/internal/render/mermaid"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
@@ -46,6 +48,8 @@ type Block struct {
 	Basis   Basis
 	// Evidence は根拠のノード ID。
 	Evidence []string
+	// Diagram は図のコードブロックの補助データ（.diagrams.json に書き出す）。Markdown とハッシュには入らない。
+	Diagram *mermaid.Diagram
 }
 
 // Normalize は本文を一つのブロックに収まる形にする。改行は空白に置き換える。

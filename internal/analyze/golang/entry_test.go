@@ -133,6 +133,13 @@ func TestEntry_CLIAndGRPC(t *testing.T) {
 	if got := outgoing(g, "grpc:example.com/entry/pb#OrderService", graph.EdgeServes); !slices.Equal(got, []string{"example.com/entry/cmd/app#orderServer"}) {
 		t.Errorf("serves = %v", got)
 	}
+	// grpc-gateway の Register<サービス名>HandlerServer はサービス名から Handler を外し、第 3 引数を実装に読む
+	if got := outgoing(g, "grpc:example.com/entry/pb#InvoiceService", graph.EdgeServes); !slices.Equal(got, []string{"example.com/entry/cmd/app#invoiceServer"}) {
+		t.Errorf("gateway serves = %v", got)
+	}
+	if _, ok := g.Node("grpc:example.com/entry/pb#InvoiceServiceHandler"); ok {
+		t.Error("a gateway registration must not keep the Handler suffix in the service name")
+	}
 }
 
 func TestEntry_Config(t *testing.T) {
@@ -146,6 +153,13 @@ func TestEntry_Config(t *testing.T) {
 	}
 	if _, ok := g.Node("config:example.com/entry/config#Config Secret"); ok {
 		t.Error("a field tagged with - must be skipped")
+	}
+	// 汎用の読み込み関数（encoding/json）に渡した構造体は、名前が設定らしいものだけを設定構造体にする
+	if _, ok := g.Node("config:example.com/entry/store#Entry blocks"); ok {
+		t.Error("a cache entry decoded with encoding/json is not configuration")
+	}
+	if _, ok := g.Node("config:example.com/entry/store#AppSettings theme"); !ok {
+		t.Error("a struct named like settings decoded with encoding/json is configuration")
 	}
 	var readers []string
 	for _, e := range g.Incoming("config:env:PORT", graph.EdgeReads) {

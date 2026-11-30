@@ -16,6 +16,8 @@ var InfrastructureSections = []string{"role"}
 
 // InfrastructureResult はリソースの説明の結果。
 type InfrastructureResult struct {
+	// Keys はこの結果を作った呼び出しのキャッシュキー。プロダクト概要のキーの材料にする。
+	Keys []string
 	// Resources はリソース（とモジュールの呼び出し）のノード ID ごとの説明のブロック。
 	Resources map[string][]llm.Block
 	Cost      float64
@@ -55,6 +57,7 @@ func DescribeInfrastructure(ctx context.Context, opts Options, g *graph.Graph) I
 		sb.WriteString(repoInput("resource=\""+n.ID+"\"", string(b)+"\n"+strings.Join(refs, "\n")))
 	}
 	key := cache.Key(keyParts...)
+	res.Keys = append(res.Keys, key)
 	split := func(blocks []llm.Block) {
 		for _, b := range blocks {
 			if b.Target != "" {

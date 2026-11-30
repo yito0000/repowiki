@@ -1,0 +1,406 @@
+package designdoc
+
+import (
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/render/mermaid"
+)
+
+// UseCasesPath は設計書「ユースケース」のページのパス。
+const UseCasesPath = "design/usecases.md"
+
+// UseCase は一つの入口から呼び出しグラフを辿った範囲。
+type UseCase struct {
+	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
+	ID    string
+	Title string
+	// Start は起点の関数。
+	Start string
+	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
+	Calls []graph.Edge
+	// Funcs は図に描いた関数（起点を含む、辿った順）。外部の関数も含む。
+	Funcs []string
+	// Truncated は上限の深さにあって、その先の呼び出しを描かなかった関数。
+	Truncated []string
+}
+
+// Evidence は図の根拠のノード ID（入口と、図に描いたリポジトリ内の関数）。
+func (u UseCase) Evidence(g *graph.Graph) []string {
+	ev := []string{u.ID}
+	for _, f := range u.Funcs {
+		if _, ok := g.Node(f); ok {
+			ev = append(ev, f)
+		}
+	}
+	return ev
+}
+
+// UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
+// 起点は、HTTP のエンドポイントは処理する関数、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
+// gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
+func UseCases(g *graph.Graph, depth int) []UseCase {
+	if depth <= 0 {
+		depth = 5
+	}
+	var out []UseCase
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		d, _ := graph.Data[*graph.EndpointData](n)
+		if d == nil || d.ViaImport {
+			continue
+		}
+		for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
+			start := handlerFunc(g, e.To)
+			if start == "" {
+				continue
+			}
+			out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start}, depth))
+			break
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if len(childCommands(g, n.ID)) > 0 {
+			continue // サブコマンドを持つコマンドは、サブコマンドごとに扱う
+		}
+		start := commandFunc(g, n)
+		if start == "" {
+			continue
+		}
+		cd, _ := graph.Data[*graph.CommandData](n)
+		title := n.Name
+		if cd != nil {
+			title = cd.Path
+		}
+		out = append(out, trace(g, UseCase{ID: n.ID, Title: title, Start: start}, depth))
+	}
+	for _, s := range g.NodesOfKind(graph.KindService) {
+		sd, _ := graph.Data[*graph.ServiceData](s)
+		rpcs := map[string]bool{}
+		for _, e := range g.Incoming(s.ID, graph.EdgeSpecifies) {
+			if m, ok := g.Node(e.From); ok {
+				if md, ok := graph.Data[*graph.RPCMethodData](m); ok {
+					rpcs[md.Method] = true
+				}
+			}
+		}
+		for _, e := range g.Outgoing(s.ID, graph.EdgeServes) {
+			for _, m := range methodsOf(g, e.To) {
+				dd, _ := graph.Data[*graph.DeclData](m)
+				if !dd.Exported || (len(rpcs) > 0 && !rpcs[strings.TrimPrefix(m.Name, dd.Receiver+".")]) {
+					continue
+				}
+				name := strings.TrimPrefix(m.Name, dd.Receiver+".")
+				out = append(out, trace(g, UseCase{ID: m.ID, Title: sd.Name + "." + name, Start: m.ID}, depth))
+			}
+		}
+	}
+	for _, m := range mainFuncs(g) {
+		n, _ := g.Node(m)
+		out = append(out, trace(g, UseCase{ID: m, Title: "main（" + path.Dir(n.Location.File) + "）", Start: m}, depth))
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Title < out[j].Title })
+	return out
+}
+
+func handlerFunc(g *graph.Graph, id string) string {
+	n, ok := g.Node(id)
+	if !ok {
+		return ""
+	}
+	switch n.Kind {
+	case graph.KindFunction, graph.KindMethod:
+		return id
+	case graph.KindType:
+		if _, ok := g.Node(id + ".ServeHTTP"); ok {
+			return id + ".ServeHTTP"
+		}
+	}
+	return ""
+}
+
+func childCommands(g *graph.Graph, id string) []string {
+	var out []string
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if strings.HasPrefix(n.ID, id+" ") && !strings.Contains(strings.TrimPrefix(n.ID, id+" "), " ") {
+			out = append(out, n.ID)
+		}
+	}
+	return out
+}
+
+// enclosingFunc は、ソースの位置を含む関数かメソッドのノード ID を返す。
+func enclosingFunc(g *graph.Graph, loc graph.Location) string {
+	f, ok := g.Node(graph.FileID(loc.File))
+	if !ok || loc.StartLine == 0 {
+		return ""
+	}
+	for _, e := range g.Outgoing(f.ID, graph.EdgeContains) {
+		n, ok := g.Node(e.To)
+		if !ok || (n.Kind != graph.KindFunction && n.Kind != graph.KindMethod) {
+			continue
+		}
+		if n.Location.StartLine <= loc.StartLine && loc.StartLine <= n.Location.EndLine {
+			return n.ID
+		}
+	}
+	return ""
+}
+
+func commandFunc(g *graph.Graph, n graph.Node) string {
+	fn := enclosingFunc(g, n.Location)
+	if fn == "" {
+		return ""
+	}
+	// フラグを解釈する関数が、コマンドを実行する一つの関数からだけ呼ばれているなら、その関数を起点にする
+	callers := g.Incoming(fn, graph.EdgeCalls)
+	if len(callers) == 1 {
+		c, ok := g.Node(callers[0].From)
+		fd, _ := graph.Data[*graph.DeclData](mustNode(g, fn))
+		cd, _ := graph.Data[*graph.DeclData](c)
+		if ok && fd != nil && cd != nil && fd.Package == cd.Package && c.Name != "main" && c.Name != "run" {
+			return c.ID
+		}
+	}
+	return fn
+}
+
+func methodsOf(g *graph.Graph, typeID string) []graph.Node {
+	pkg, name, ok := strings.Cut(typeID, "#")
+	if !ok {
+		return nil
+	}
+	var out []graph.Node
+	for _, m := range g.NodesOfKind(graph.KindMethod) {
+		if dd, ok := graph.Data[*graph.DeclData](m); ok && dd.Package == pkg && dd.Receiver == name {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// mainFuncs は、ほかの入口に届かない main 関数を返す。届くかは、main から呼び出しグラフで辿れる関数に、
+// エンドポイントの登録、gRPC のサービスの登録、CLI のコマンドの定義を含む関数があるかで決める。
+func mainFuncs(g *graph.Graph) []string {
+	entryFuncs := map[string]bool{}
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		if d, ok := graph.Data[*graph.EndpointData](n); ok && !d.ViaImport {
+			entryFuncs[d.Registrar] = true
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindService) {
+		if d, ok := graph.Data[*graph.ServiceData](n); ok {
+			for _, e := range g.Incoming(d.Register, graph.EdgeCalls) {
+				entryFuncs[e.From] = true
+			}
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if fn := enclosingFunc(g, n.Location); fn != "" {
+			entryFuncs[fn] = true
+		}
+	}
+	var out []string
+	for _, n := range g.NodesOfKind(graph.KindFunction) {
+		dd, ok := graph.Data[*graph.DeclData](n)
+		if !ok || n.Name != "main" {
+			continue
+		}
+		p, ok := g.Node(dd.Package)
+		if pd, _ := graph.Data[*graph.PackageData](p); !ok || pd == nil || pd.Name != "main" {
+			continue
+		}
+		reached := false
+		for id := range reachable(g, n.ID, true) {
+			if entryFuncs[id] {
+				reached = true
+				break
+			}
+		}
+		if !reached {
+			out = append(out, n.ID)
+		}
+	}
+	return out
+}
+
+func mustNode(g *graph.Graph, id string) graph.Node {
+	n, _ := g.Node(id)
+	return n
+}
+
+// reachable は、from から calls の辺で辿れる関数の ID と、そこまでの道が候補の辺を含むかを返す。
+// withCandidates が偽なら候補の辺を辿らない。値が真なら、直接の辺だけでは届かないことを示す。
+func reachable(g *graph.Graph, from string, withCandidates bool) map[string]bool {
+	direct := map[string]bool{from: false}
+	queue := []string{from}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, e := range g.Outgoing(cur, graph.EdgeCalls) {
+			cand := isCandidate(e)
+			if cand && !withCandidates {
+				continue
+			}
+			via := direct[cur] || cand
+			if old, seen := direct[e.To]; seen && (!old || via) {
+				continue
+			}
+			direct[e.To] = via
+			if _, ok := g.Node(e.To); ok {
+				queue = append(queue, e.To)
+			}
+		}
+	}
+	return direct
+}
+
+func isCandidate(e graph.Edge) bool {
+	d, _ := graph.EdgeAttr[graph.CallsData](e)
+	return d.Candidate
+}
+
+// trace は起点から深さの上限まで呼び出しを辿り、図に描く辺を決める。関数は一度だけ展開し、外部の関数は展開しない。
+func trace(g *graph.Graph, u UseCase, depth int) UseCase {
+	expanded := map[string]bool{}
+	inFuncs := map[string]bool{}
+	addFunc := func(id string) {
+		if !inFuncs[id] {
+			inFuncs[id] = true
+			u.Funcs = append(u.Funcs, id)
+		}
+	}
+	addFunc(u.Start)
+	var walk func(id string, level int)
+	walk = func(id string, level int) {
+		if expanded[id] {
+			return
+		}
+		expanded[id] = true
+		out := g.Outgoing(id, graph.EdgeCalls)
+		if len(out) == 0 {
+			return
+		}
+		if level >= depth {
+			u.Truncated = append(u.Truncated, id)
+			return
+		}
+		for _, e := range out {
+			u.Calls = append(u.Calls, e)
+			addFunc(e.To)
+			n, ok := g.Node(e.To)
+			// 関数の値を通した候補の呼び出しは、無名関数を囲む関数に寄せた辺のことが多いので、矢印だけを描いて先を辿らない。
+			// インターフェースのメソッドの候補（実装の型のメソッド）は辿る
+			if !ok || (isCandidate(e) && n.Kind == graph.KindFunction) {
+				continue
+			}
+			walk(e.To, level+1)
+		}
+	}
+	walk(u.Start, 1)
+	return u
+}
+
+// UseCasesInput はユースケースのページの入力。
+type UseCasesInput struct {
+	Graph *graph.Graph
+	Links Links
+	Depth int
+	// CHA は呼び出しグラフを CHA で作ったことを示す。
+	CHA bool
+	// Descriptions はユースケースの ID ごとの流れの説明。nil なら（--no-llm）シーケンス図だけを載せる。
+	Descriptions map[string][]llm.Block
+	LLMBlock     func(from string, b llm.Block) block.Block
+}
+
+// UseCasesPage はユースケースのページを組み立てる。入口が一つもなければ nil を返す。
+func UseCasesPage(in UseCasesInput) *Page {
+	g := in.Graph
+	ucs := UseCases(g, in.Depth)
+	if len(ucs) == 0 {
+		return nil
+	}
+	p := &Page{Path: UseCasesPath}
+	p.heading(1, "ユースケース")
+	var all []string
+	for _, u := range ucs {
+		all = append(all, u.ID)
+	}
+	p.para("入口（HTTP のエンドポイント、CLI のコマンド、gRPC のメソッド、ほかの入口を持たない main）ごとに、静的な呼び出しグラフを辿った処理の流れ。"+
+		"点線の矢印は、インターフェースや関数の値を通した呼び出しで、実際に呼ばれるかを断定できない候補である。", all...)
+	if in.CHA {
+		p.para("呼び出しグラフは CHA で作ったため、候補の呼び出しが実際より多く描かれている。", all...)
+	}
+	for _, u := range ucs {
+		p.heading(2, u.Title)
+		if in.LLMBlock != nil {
+			for _, b := range in.Descriptions[u.ID] {
+				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
+			}
+		}
+		p.diagram(sequence(g, u), u.Evidence(g)...)
+	}
+	return p
+}
+
+// sequence はユースケースのシーケンス図を書き出す。
+func sequence(g *graph.Graph, u UseCase) mermaid.Diagram {
+	entry := "entry:" + u.ID
+	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
+	for _, f := range u.Funcs {
+		parts = append(parts, mermaid.Participant{ID: f, Label: funcLabel(g, f)})
+	}
+	msgs := []mermaid.Message{{From: entry, To: u.Start, Label: shortFunc(g, u.Start)}}
+	truncated := map[string]bool{}
+	for _, t := range u.Truncated {
+		truncated[t] = true
+	}
+	noted := map[string]bool{}
+	for _, e := range u.Calls {
+		msgs = append(msgs, mermaid.Message{From: e.From, To: e.To, Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
+		if truncated[e.To] && !noted[e.To] {
+			noted[e.To] = true
+			msgs = append(msgs, mermaid.Message{From: e.To, Note: "以下省略"})
+		}
+	}
+	if truncated[u.Start] {
+		msgs = append(msgs, mermaid.Message{From: u.Start, Note: "以下省略"})
+	}
+	return mermaid.SequenceDiagramOf(parts, msgs)
+}
+
+// funcLabel は参加者の名前。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。
+func funcLabel(g *graph.Graph, id string) string {
+	if n, ok := g.Node(id); ok && n.Kind != graph.KindExternal {
+		if dd, ok := graph.Data[*graph.DeclData](n); ok {
+			return path.Base(dd.Package) + "." + n.Name
+		}
+		return n.Name
+	}
+	return shortDecl(id)
+}
+
+// shortFunc は矢印に書く関数の名前（メソッドならメソッドの名前だけ）。
+func shortFunc(g *graph.Graph, id string) string {
+	_, name, ok := strings.Cut(id, "#")
+	if !ok {
+		return id
+	}
+	if i := strings.LastIndex(name, "."); i >= 0 {
+		return name[i+1:]
+	}
+	return name
+}
+
+var anchorDrop = regexp.MustCompile(`[^\p{L}\p{N}\- _]`)
+
+// Anchor は見出しの文字列から、GitHub の Markdown の表示と同じ形のアンカーを作る。
+func Anchor(heading string) string {
+	s := strings.ToLower(strings.TrimSpace(heading))
+	s = anchorDrop.ReplaceAllString(s, "")
+	return strings.ReplaceAll(s, " ", "-")
+}

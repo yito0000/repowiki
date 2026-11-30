@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -39,6 +40,26 @@ func TestRun_UsageErrors(t *testing.T) {
 				t.Errorf("stderr %q does not contain %q", stderr, tc.stderr)
 			}
 		})
+	}
+}
+
+func TestRun_Version(t *testing.T) {
+	for _, arg := range []string{"version", "--version"} {
+		code, stdout, _ := runCLI(arg)
+		if code != 0 || strings.TrimSpace(stdout) != "repowiki "+version {
+			t.Errorf("%s: code = %d, stdout = %q", arg, code, stdout)
+		}
+	}
+}
+
+func TestBuildVersion(t *testing.T) {
+	for in, want := range map[string]string{"v1.0.0": "v1.0.0", "(devel)": "devel", "": "devel"} {
+		if got := buildVersion(&debug.BuildInfo{Main: debug.Module{Version: in}}); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+	if got := buildVersion(nil); got != "devel" {
+		t.Errorf("nil: got %q", got)
 	}
 }
 

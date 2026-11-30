@@ -114,5 +114,18 @@ func KubernetesID(file, kind, name string) string { return FileID(file) + "#" + 
 // ComposeID は Compose のサービスの ID を返す。例：docker-compose.yml#services.api
 func ComposeID(file, service string) string { return FileID(file) + "#services." + service }
 
+// TestFuncID はテスト関数のノードの ID を返す。宣言の ID の前に "test:" を付ける。例：test:example.com/mod/core#TestRun
+func TestFuncID(pkg, name string) string { return "test:" + DeclID(pkg, name) }
+
+// APIOperationID は OpenAPI 定義のオペレーションの ID を返す。例：openapi:api/openapi.yaml#GET /orders/{id}
+func APIOperationID(file, method, path string) string {
+	return "openapi:" + FileID(file) + "#" + method + " " + path
+}
+
+// RPCMethodID は .proto のサービスのメソッドの ID を返す。例：proto:proto/order.proto#OrderService.Get
+func RPCMethodID(file, service, method string) string {
+	return "proto:" + FileID(file) + "#" + service + "." + method
+}
+
 // HelmChartID は Helm のチャートの ID を返す。例：charts/app#Chart
 func HelmChartID(dir string) string { return FileID(dir) + "#Chart" }

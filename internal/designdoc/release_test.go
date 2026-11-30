@@ -135,3 +135,22 @@ func TestRelease_NoTags(t *testing.T) {
 		t.Errorf("no tags must be stated:\n%s", text)
 	}
 }
+
+func TestContainsWord(t *testing.T) {
+	for _, c := range []struct {
+		text, w string
+		want    bool
+	}{
+		{"このリポジトリ自身（build-and-release 5.1〜5.3）", "release", false},
+		{"pre-release builds", "release", false},
+		{"releasing the module", "release", false},
+		{"how to release", "release", true},
+		{"release: tag the commit", "release", true},
+		{"リリースの手順", "リリース", true},
+		{"we follow github flow.", "github flow", true},
+	} {
+		if got := containsWord(c.text, c.w); got != c.want {
+			t.Errorf("containsWord(%q, %q) = %v, want %v", c.text, c.w, got, c.want)
+		}
+	}
+}

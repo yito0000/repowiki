@@ -86,3 +86,34 @@ func TestAssign_KeepsExisting(t *testing.T) {
 		t.Error("reserved slug must be rejected")
 	}
 }
+
+func expandGraph() *graph.Graph {
+	g := graph.New()
+	g.AddNode(graph.Node{ID: "m/export", Kind: graph.KindPackage})
+	g.AddNode(graph.Node{ID: "export/a.go", Kind: graph.KindFile})
+	g.AddEdge(graph.Edge{From: "m/export", To: "export/a.go", Kind: graph.EdgeContains})
+	for _, id := range []string{"m/export#Export", "m/export#Exporter", "m/export#helper"} {
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindFunction})
+		g.AddEdge(graph.Edge{From: "export/a.go", To: id, Kind: graph.EdgeContains})
+	}
+	return g
+}
+
+func TestExpandPackages(t *testing.T) {
+	g := expandGraph()
+	public := func(n graph.Node) bool { return !strings.HasSuffix(n.ID, "helper") }
+	t.Run("パッケージの ID を公開された宣言に展開する", func(t *testing.T) {
+		got := ExpandPackages(g, []string{"m/export", "cli:x"}, public)
+		want := []string{"m/export#Export", "m/export#Exporter", "cli:x"}
+		if !slices.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("パッケージの ID と個別の ID の両方で書いても一度だけ数える", func(t *testing.T) {
+		got := ExpandPackages(g, []string{"m/export#Export", "m/export"}, public)
+		want := []string{"m/export#Export", "m/export#Exporter"}
+		if !slices.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+}

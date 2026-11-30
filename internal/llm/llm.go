@@ -90,6 +90,8 @@ var (
 	ErrRateLimited = errors.New("rate limited")
 	// ErrCreditsRequired は利用上限もクレジットも尽きた拒否を示す。再試行しない。
 	ErrCreditsRequired = errors.New("credits required")
+	// ErrAuth は認証の失敗（ログインの期限切れ、未ログイン、無効な API キー）を示す。再試行しても通らないので再試行しない。
+	ErrAuth = errors.New("authentication failed")
 )
 
 // MaxTextLen はブロックの本文の文字数の上限。超えたブロックを含む応答は失敗にする。
@@ -192,7 +194,7 @@ func sortedUnique(ss []string) []string {
 
 // Retrying は失敗した呼び出しを再試行する Client。
 // 一般の失敗は Retries 回まで再試行し、レート制限は回数に数えず待ち時間を伸ばしながら MaxWait まで再試行する。
-// ErrCreditsRequired は再試行しない。
+// ErrCreditsRequired と ErrAuth は再試行しない。
 type Retrying struct {
 	Client  Client
 	Retries int
@@ -202,6 +204,8 @@ type Retrying struct {
 	MaxWait time.Duration
 	// Sleep は待つ関数。nil なら time.Sleep を ctx で打ち切れる形で使う。
 	Sleep func(context.Context, time.Duration) error
+	// OnAuthFailure は認証の失敗を受けたときに呼ぶ。生成の全体を止めるために使う。
+	OnAuthFailure func()
 }
 
 func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
@@ -234,6 +238,11 @@ func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
 			err = verr
 		}
 		switch {
+		case errors.Is(err, ErrAuth):
+			if c.OnAuthFailure != nil {
+				c.OnAuthFailure()
+			}
+			return Response{}, err
 		case errors.Is(err, ErrCreditsRequired), ctx.Err() != nil:
 			return Response{}, err
 		case errors.Is(err, ErrRateLimited):

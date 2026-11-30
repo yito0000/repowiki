@@ -295,7 +295,7 @@ func mentioning(sections []graph.Node, words []string, caseSensitive bool) []doc
 			if !caseSensitive {
 				ww = strings.ToLower(w)
 			}
-			if strings.Contains(text, ww) {
+			if containsWord(text, ww) {
 				found = append(found, w)
 			}
 		}
@@ -316,13 +316,45 @@ func headingMentions(sections []graph.Node, words []string) []docMention {
 		}
 		h := strings.ToLower(d.Heading())
 		for _, w := range words {
-			if strings.Contains(h, strings.ToLower(w)) {
+			if containsWord(h, strings.ToLower(w)) {
 				out = append(out, docMention{node: n, words: []string{w}})
 				break
 			}
 		}
 	}
 	return out
+}
+
+// containsWord は text が w を含むかを返す。英数字の語は、前後が英数字、ハイフン、下線でない位置に現れるときだけ当てる。
+// 「build-and-release」の release や「pre-release」のように、別の語の一部として現れるものを当てないため。日本語の語はそのまま探す。
+func containsWord(text, w string) bool {
+	if !isASCIIWord(w) {
+		return strings.Contains(text, w)
+	}
+	for i := 0; ; {
+		j := strings.Index(text[i:], w)
+		if j < 0 {
+			return false
+		}
+		start, end := i+j, i+j+len(w)
+		if (start == 0 || !wordByte(text[start-1])) && (end == len(text) || !wordByte(text[end])) {
+			return true
+		}
+		i = start + 1
+	}
+}
+
+func isASCIIWord(w string) bool {
+	for i := 0; i < len(w); i++ {
+		if w[i] >= 0x80 {
+			return false
+		}
+	}
+	return w != ""
+}
+
+func wordByte(b byte) bool {
+	return b == '-' || b == '_' || ('0' <= b && b <= '9') || ('a' <= b && b <= 'z') || ('A' <= b && b <= 'Z')
 }
 
 // citation は文書の節を「<ファイル> の「<見出し>」の節」の形のリンクにする。

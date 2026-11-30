@@ -11,6 +11,22 @@
     {
       "page": "modules/example.com/mod/pkg/core/index.md",
       "kind": "stale",
+      "excerpt": "| [`TestExt`](../../../../../../core/core_ext_test.go#L9) | …",
+      "ids": [
+        "example.com/mod/core#Runner.Run"
+      ]
+    },
+    {
+      "page": "modules/example.com/mod/pkg/core/index.md",
+      "kind": "stale",
+      "excerpt": "| [`TestRun`](../../../../../../core/core_test.go#L5) | Test…",
+      "ids": [
+        "example.com/mod/core#Runner.Run"
+      ]
+    },
+    {
+      "page": "modules/example.com/mod/pkg/core/index.md",
+      "kind": "stale",
       "excerpt": "| [`func (r *Runner) Run() string`](../../../../../../core/c…",
       "ids": [
         "example.com/mod/core#Runner.Run"

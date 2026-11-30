@@ -174,7 +174,7 @@ func TestBuild_EvidenceMatchesPages(t *testing.T) {
 	}
 	parsed := map[string]int{}
 	for p, data := range files {
-		if p == EvidenceFileName {
+		if p == EvidenceFileName || p == DiagramsFileName {
 			continue
 		}
 		for _, b := range block.Parse(string(data)) {
@@ -315,13 +315,17 @@ func TestBuild_LLMGolden(t *testing.T) {
 	s := &Site{
 		Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH,
 		Repowiki: "v0.0.0-test", GoVersion: "go1.27.0", Summaries: sum, FilePages: []string{"core/native.go"},
+		Overview: []llm.Block{
+			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
+			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
+		},
 	}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)
 	}
 	golden := filepath.Join("testdata", "golden_llm")
-	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md"} {
+	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md", "index.md"} {
 		full := filepath.Join(golden, filepath.FromSlash(p))
 		if *update {
 			os.MkdirAll(filepath.Dir(full), 0o755)
@@ -338,5 +342,23 @@ func TestBuild_LLMGolden(t *testing.T) {
 	}
 	if strings.Index(core, "## 概要") > strings.Index(core, "## 使い方") {
 		t.Error("sections must follow the defined order")
+	}
+}
+
+func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
+	repo, _ := filepath.Abs(filepath.Join("..", "analyze", "golang", "testdata", "expose_custom"))
+	out := filepath.Join(t.TempDir(), "wiki")
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Site{Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH}
+	files, err := s.Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(files[PackagePagePath("example.com/exposecustom", "example.com/exposecustom")])
+	if !strings.Contains(page, "## 注意点") || !strings.Contains(page, "`net/http/pprof` を import しているため、`/debug/pprof/`") {
+		t.Errorf("page:\n%s", page)
 	}
 }

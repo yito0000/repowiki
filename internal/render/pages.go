@@ -10,7 +10,9 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/llm"
 	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/testdesign"
 )
 
 func (s *Site) modulePage(l linker, m graph.Node) *page {
@@ -108,6 +110,46 @@ var declKindLabel = map[graph.NodeKind]string{
 	graph.KindMethod:    "メソッド",
 }
 
+// importRegistrationCaveats は、このパッケージの import で DefaultServeMux に登録されるが、公開されないと判定したエンドポイントを
+// 注意点の節に書く。importers は import するパッケージのパスから、import するファイルの ID への対応。
+func (s *Site) importRegistrationCaveats(p *page, pkg graph.Node, importers map[string][]string) {
+	bySource := map[string][]graph.Node{}
+	var sources []string
+	for _, n := range s.Graph.NodesOfKind(graph.KindEndpoint) {
+		d, ok := graph.Data[*graph.EndpointData](n)
+		if !ok || !d.ViaImport || d.Exposure != graph.NotExposed {
+			continue
+		}
+		mine := len(d.ImportChain) > 0 && d.ImportChain[0] == pkg.ID
+		if len(d.ImportChain) == 0 {
+			_, mine = importers[d.Source]
+		}
+		if !mine {
+			continue
+		}
+		if _, seen := bySource[d.Source]; !seen {
+			sources = append(sources, d.Source)
+		}
+		bySource[d.Source] = append(bySource[d.Source], n)
+	}
+	if len(sources) == 0 {
+		return
+	}
+	sort.Strings(sources)
+	p.heading(2, "注意点")
+	for _, src := range sources {
+		var paths []string
+		ev := []string{pkg.ID}
+		for _, n := range bySource[src] {
+			d, _ := graph.Data[*graph.EndpointData](n)
+			paths = append(paths, code(d.Path))
+			ev = append(ev, n.ID)
+		}
+		p.item(code(src)+" を import しているため、"+strings.Join(paths, "、")+" が http.DefaultServeMux に登録される。"+
+			"このパッケージのサーバは http.DefaultServeMux を公開していないので、これらは外から届かない。", ev...)
+	}
+}
+
 func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 	md, _ := graph.Data[*graph.ModuleData](m)
 	pd, _ := graph.Data[*graph.PackageData](pkg)
@@ -190,6 +232,18 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 		}
 		p.row([]string{code(imp), kind}, ev...)
 	}
+
+	s.importRegistrationCaveats(p, pkg, importers)
+
+	// テスト設計：テスト関数を持つパッケージだけ
+	var cov *testdesign.Coverage
+	if c, ok := s.Coverage[pkg.ID]; ok {
+		cov = &c
+	}
+	p.blocks = append(p.blocks, testdesign.Section(testdesign.SectionInput{
+		Graph: s.Graph, Links: l, Page: p.path, Level: 2, Package: pkg, Judgments: s.TestJudgments, Coverage: cov,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	})...)
 
 	// ファイル
 	p.heading(2, "ファイル")

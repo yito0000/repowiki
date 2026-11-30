@@ -9,12 +9,17 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
+	"github.com/yito0000/repowiki/internal/analyze/golang/tests"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/registry"
+	"github.com/yito0000/repowiki/internal/testdesign"
 
 	"github.com/yito0000/repowiki/internal/config"
 	"github.com/yito0000/repowiki/internal/designdoc"
@@ -22,8 +27,24 @@ import (
 	"github.com/yito0000/repowiki/internal/vcs"
 )
 
-// version は .evidence.json に記録する repowiki の版。リリース時に -ldflags で上書きする。
-var version = "v0.1.0-dev"
+// version は .evidence.json と --version に出す repowiki の版。
+// リリースのバイナリでは -ldflags で上書きする。空なら、go install などで埋め込まれたビルド情報から取る。
+var version = ""
+
+func init() {
+	if version == "" {
+		info, _ := debug.ReadBuildInfo()
+		version = buildVersion(info)
+	}
+}
+
+// buildVersion は、ビルド情報に記録された本体のモジュールの版を返す。版がなければ devel を返す。
+func buildVersion(info *debug.BuildInfo) string {
+	if info == nil || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return "devel"
+	}
+	return info.Main.Version
+}
 
 const (
 	exitOK    = 0
@@ -38,6 +59,8 @@ const usage = `usage: repowiki <command> [arguments]
 commands:
   generate   analyze a repository and write the wiki
   check      check a generated wiki against the current repository
+  html       write browsable HTML from a generated wiki
+  version    print the version
 
 run "repowiki generate -h" for the flags of generate.
 `
@@ -56,6 +79,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runGenerate(ctx, args[1:], stdout, stderr)
 	case "check":
 		return runCheck(ctx, args[1:], stdout, stderr)
+	case "html":
+		return runHTML(ctx, args[1:], stdout, stderr)
+	case "version", "--version":
+		fmt.Fprintln(stdout, "repowiki "+version)
+		return exitOK
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return exitOK
@@ -74,11 +102,12 @@ type generateFlags struct {
 	allowCredits               bool
 	callgraph                  string
 	frozen                     bool
+	withCoverage               bool
 	set                        map[string]bool
 }
 
 const generateUsage = "usage: repowiki generate <repository path> --out <dir> [--no-llm] [--goos <os>] [--goarch <arch>] [--pkgsite auto|always|never|<URL>]\n" +
-	"                         [--concurrency <n>] [--user-settings] [--usage-limit <percent>] [--allow-credits] [--callgraph vta|cha] [--frozen]\n"
+	"                         [--concurrency <n>] [--user-settings] [--usage-limit <percent>] [--allow-credits] [--callgraph vta|cha] [--frozen] [--with-coverage]\n"
 
 // parseGenerate はフラグと位置引数を解釈する。フラグは位置引数の前後どちらに置いてもよい。
 func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, error) {
@@ -99,7 +128,8 @@ func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, er
 	fs.IntVar(&f.usageLimit, "usage-limit", 50, "stop starting new LLM calls when the subscription usage reaches this percentage (1-100)")
 	fs.BoolVar(&f.allowCredits, "allow-credits", false, "do not stop on the subscription usage, and continue with usage credits")
 	fs.StringVar(&f.callgraph, "callgraph", "vta", "algorithm of the call graph: vta or cha")
-	fs.BoolVar(&f.frozen, "frozen", false, "do not rewrite .repowiki/components.yaml and .repowiki/pages.yaml; new packages are listed as unsorted")
+	fs.BoolVar(&f.withCoverage, "with-coverage", false, "run the tests of the repository with go test -coverprofile and show the statement coverage (runs the code under analysis)")
+	fs.BoolVar(&f.frozen, "frozen", false, "keep .repowiki/components.yaml, features.yaml, domain.yaml, and pages.yaml unchanged; new packages and entry points are listed as unsorted instead of being added (without this flag, only new items are added, and existing entries, titles, and hand edits are kept)")
 
 	var positional []string
 	for {
@@ -188,9 +218,17 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	}
 
 	// 単位の一覧は解析の前に読み、予約した slug などの誤りがあれば始めない
-	var comps *registry.Registry
+	var comps, feats, domain *registry.Registry
 	if !f.noLLM {
 		if comps, err = registry.Load(repo, componentsRelPath, "components", graph.KindPackage); err != nil {
+			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+			return exitUsage
+		}
+		if feats, err = reference.Load(repo); err != nil {
+			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+			return exitUsage
+		}
+		if domain, err = registry.Load(repo, designdoc.DomainRelPath, designdoc.DomainKey, graph.KindType, graph.KindInterface); err != nil {
 			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 			return exitUsage
 		}
@@ -238,6 +276,9 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		GoVersion: res.GoVersion,
 		FilePages: filePages,
 		MaxNodes:  llmCfg.DiagramMaxNodes,
+		// ユースケースのシーケンス図は --no-llm でも描く
+		SequenceDepth: llmCfg.SequenceMaxDepth,
+		CHA:           res.CallGraph == golang.CallGraphCHA,
 	}
 
 	recordedDB, err := render.LoadSplitDatabases(repo)
@@ -253,10 +294,13 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	site.SplitDatabases = splitDB
 	site.Frozen = f.frozen
 	site.InferForeignKeys = cfg.InferForeignKeys
+	if f.withCoverage {
+		site.Coverage = coverage(ctx, repo, res, warn)
+	}
 
 	failed := false
 	if !f.noLLM {
-		lo, code := summarizeRepo(ctx, f, llmCfg, repo, res, stdout, warn, comps)
+		lo, code := summarizeRepo(ctx, f, llmCfg, repo, res, stdout, warn, comps, feats, domain)
 		if code != exitOK && lo == nil {
 			return code
 		}
@@ -270,7 +314,37 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		site.BuildDeployDescriptions = lo.jobs
 		site.TableDescriptions = lo.tables
 		site.InfraDescriptions = lo.infra
+		site.Features = lo.features
+		site.FeatureDescriptions = lo.featureDesc
+		site.UnsortedFeatures = lo.unsorted
+		site.APIDescriptions = lo.api
+		site.Domain = lo.domain
+		site.DomainDescriptions = lo.domainDesc
+		site.UseCaseDescriptions = lo.usecases
+		site.Rules = lo.rules
+		site.TestJudgments = lo.tests
+		recordedRef, err := render.LoadSplitReference(repo)
+		if err != nil {
+			fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+			return exitError
+		}
+		split := reference.DecideSplit(res.Graph, recordedRef)
+		if split.ByModule && !recordedRef {
+			if f.frozen {
+				warn(fmt.Sprintf("--frozen: the modules are released with independent versions, but the reference is not split because %s has no split_reference", render.FilePagesRelPath))
+				split = reference.Split{}
+			} else {
+				for _, m := range referenceMoves(res.Graph, lo.features, split) {
+					fmt.Fprintf(stdout, "repowiki: the reference is split by module; moved %s\n", m)
+				}
+			}
+		}
+		site.ReferenceSplit = split
 		if !f.frozen {
+			if err := render.SaveSplitReference(repo, split.ByModule); err != nil {
+				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
+				return exitError
+			}
 			if err := render.SaveFilePages(repo, filePages); err != nil {
 				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 				return exitError
@@ -279,6 +353,14 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 				fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 				return exitError
 			}
+		}
+		// プロダクト概要は、ほかのすべての要約とページを決めた後に書かせる
+		switch code := describeOverview(ctx, f, lo, site, stdout, warn); code {
+		case exitOK:
+		case exitError:
+			failed = true
+		default:
+			return code
 		}
 	}
 
@@ -291,11 +373,50 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 		return exitError
 	}
-	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-1, f.out)
+	// .evidence.json と .diagrams.json はページに数えない
+	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-2, f.out)
 	if failed {
 		return exitError
 	}
 	return exitOK
+}
+
+// coverage は --with-coverage のとき、モジュールごとに解析対象のテストを go test -coverprofile で実行し、パッケージごとの文単位のカバレッジを返す。
+// テストを実行する環境と解析のビルド構成が違うか、テストが失敗したら、警告してカバレッジを載せない。
+func coverage(ctx context.Context, repo string, res *analysis, warn func(string)) map[string]testdesign.Coverage {
+	if res.GOOS != runtime.GOOS || res.GOARCH != runtime.GOARCH {
+		warn(fmt.Sprintf("--with-coverage: the tests cannot run for %s/%s on this %s/%s machine; set --goos and --goarch to the machine to measure the coverage", res.GOOS, res.GOARCH, runtime.GOOS, runtime.GOARCH))
+		return nil
+	}
+	out := map[string]testdesign.Coverage{}
+	for _, m := range res.Graph.NodesOfKind(graph.KindModule) {
+		md, _ := graph.Data[*graph.ModuleData](m)
+		if md == nil {
+			continue
+		}
+		cov, err := tests.RunCoverage(ctx, filepath.Join(repo, filepath.FromSlash(md.Dir)), golang.TestEnv(repo, res.GOOS, res.GOARCH))
+		if err != nil {
+			warn("--with-coverage: the coverage is not shown: " + err.Error())
+			return nil
+		}
+		for p, c := range cov {
+			out[p] = testdesign.Coverage{Statements: c.Statements, Covered: c.Covered}
+		}
+	}
+	return out
+}
+
+// referenceMoves は、機能別リファレンスをモジュールごとに分けたことで URL が変わった機能のページを「前 -> 後」の形で返す。
+func referenceMoves(g *graph.Graph, feats *registry.Registry, split reference.Split) []string {
+	if feats == nil || !split.ByModule {
+		return nil
+	}
+	mods := reference.FeatureModules(g, feats, split)
+	var out []string
+	for _, u := range feats.Units {
+		out = append(out, reference.FeaturePath("", u.Slug)+" -> "+reference.FeaturePath(mods[u.Slug], u.Slug))
+	}
+	return out
 }
 
 // releaseTargetWarnings は、リリース自動化の設定のビルドの対象に、解析に使ったビルド構成が含まれていないときの警告を返す。

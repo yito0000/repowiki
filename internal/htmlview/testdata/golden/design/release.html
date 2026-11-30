@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>構成管理とリリース</title>
+<link rel="stylesheet" href="../assets/viewer.css?v=d001bb0a44">
+</head>
+<body>
+<header class="top"><button type="button" class="nav-toggle" aria-label="ページの一覧" aria-controls="site-nav" aria-expanded="false">☰</button><a class="home" href="../index.html">トップ</a> <span class="path">design/release.md</span></header>
+<div class="layout">
+<nav class="site-nav" id="site-nav" aria-label="ページの一覧">
+<ul>
+<li><a href="../index.html" title="プロダクト概要">プロダクト概要</a> <span class="path">index.md</span></li>
+<li class="dir"><span class="dir-name">design/</span>
+<ul>
+<li><a href="architecture.html" title="アーキテクチャ設計">アーキテクチャ設計</a> <span class="path">design/architecture.md</span></li>
+<li><a href="build-deploy.html" title="ビルドとデプロイ">ビルドとデプロイ</a> <span class="path">design/build-deploy.md</span></li>
+<li class="current" aria-current="page"><a href="release.html" title="構成管理とリリース">構成管理とリリース</a> <span class="path">design/release.md</span></li>
+<li><a href="testing.html" title="テスト設計">テスト設計</a> <span class="path">design/testing.md</span></li>
+</ul>
+</li>
+<li><a href="../modules/example.com/mod/index.html" title="example.com/mod">modules/example.com/mod</a>
+<ul>
+<li><a href="../modules/example.com/mod/pkg/index.html" title="example.com/mod">pkg</a>
+<ul>
+<li><a href="../modules/example.com/mod/pkg/core/index.html" title="example.com/mod/core">core</a>
+</li>
+</ul>
+</li>
+<li><a href="../modules/example.com/mod/tools/index.html" title="example.com/mod/tools">tools</a>
+<ul>
+<li><a href="../modules/example.com/mod/tools/pkg/index.html" title="example.com/mod/tools">pkg</a>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</nav>
+<main>
+<h1 id="構成管理とリリース">構成管理とリリース</h1>
+<p>ブランチの運用、リリースの手順、バージョニングを、CI の定義、git のタグ、リリースの設定から読み取れる事実と、リポジトリ内の文書の記載に分けて示す。ブランチ戦略の名前と手作業の手順は、文書に書かれている場合だけ載せる。</p>
+<h2 id="ブランチの運用">ブランチの運用</h2>
+<div class="table"><table>
+<tr><th>ワークフロー</th><th>イベント</th><th>ブランチ</th><th>デプロイするジョブ</th></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/ci.yml">CI</a></td><td><code>push</code></td><td><code>main</code></td><td><code>release</code>（<code>production</code>）</td></tr>
+</table></div>
+<h2 id="リリースの手順">リリースの手順</h2>
+<div class="table"><table>
+<tr><th>ワークフロー</th><th>きっかけ</th><th>リリースを行うステップ</th></tr>
+<tr><td><a href="https://example.com/src/.github/workflows/release.yml">Release</a></td><td><code>push</code> のタグ <code>v*</code></td><td>ジョブ <code>goreleaser</code> の <code>goreleaser/goreleaser-action</code></td></tr>
+</table></div>
+<ul>
+<li>GoReleaser の設定 <a href="https://example.com/src/.goreleaser.yaml"><code>.goreleaser.yaml</code></a> がリリースの成果物を作る（詳細は<a href="build-deploy.html">ビルドとデプロイ</a>）</li>
+</ul>
+<h2 id="バージョニング">バージョニング</h2>
+<p>クローンにタグが一つもないため、タグの形式を判定できなかった。浅いクローン（<code>actions/checkout</code> の既定）ではタグが取得されないので、<code>fetch-depth: 0</code> で取得してから生成するとタグの形式が載る。</p>
+<ul>
+<li>モジュール <code>example.com/mod</code> のパスはメジャーバージョンの接尾辞（<code>/v2</code> など）を持たない</li>
+<li>モジュール <code>example.com/mod/tools</code> のパスはメジャーバージョンの接尾辞（<code>/v2</code> など）を持たない</li>
+</ul>
+</main>
+<nav class="toc" aria-label="このページの目次">
+<div class="toc-title">このページ</div>
+<ul>
+<li class="toc-h2"><a href="#ブランチの運用">ブランチの運用</a></li>
+<li class="toc-h2"><a href="#リリースの手順">リリースの手順</a></li>
+<li class="toc-h2"><a href="#バージョニング">バージョニング</a></li>
+</ul>
+</nav>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/viewer.js?v=d001bb0a44"></script>
+</body>
+</html>

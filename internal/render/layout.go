@@ -8,6 +8,9 @@ import (
 	"strings"
 )
 
+// IndexPagePath はプロダクト概要のページの、出力先からのパス。出力先の直下に置く。
+const IndexPagePath = "index.md"
+
 // ModulePagePath はモジュールのページの、出力先からのパスを返す。
 func ModulePagePath(modulePath string) string {
 	return path.Join("modules", modulePath, "index.md")

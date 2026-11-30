@@ -71,6 +71,8 @@ type Result struct {
 	Files    map[string][]llm.Block
 	Packages map[string][]llm.Block
 	Modules  map[string][]llm.Block
+	// ModuleKeys はモジュールのノード ID ごとの、モジュール要約のキャッシュキー。
+	ModuleKeys map[string]string
 	// Missing は要約が欠けたノード ID。
 	Missing map[string]bool
 	// Failed は失敗が確定した呼び出しの説明。
@@ -349,7 +351,7 @@ func (r *Runner) Plan() Plan {
 
 // Run は要約を実行する。
 func (r *Runner) Run(ctx context.Context) *Result {
-	r.res = &Result{Files: map[string][]llm.Block{}, Packages: map[string][]llm.Block{}, Modules: map[string][]llm.Block{}, Missing: map[string]bool{}}
+	r.res = &Result{Files: map[string][]llm.Block{}, Packages: map[string][]llm.Block{}, Modules: map[string][]llm.Block{}, ModuleKeys: map[string]string{}, Missing: map[string]bool{}}
 	for _, t := range r.tasks {
 		t.done = make(chan struct{})
 	}
@@ -549,6 +551,7 @@ func (r *Runner) load(t *task) error {
 			r.res.Packages[id] = b
 		default:
 			r.res.Modules[id] = b
+			r.res.ModuleKeys[id] = t.key
 		}
 	}
 	return nil
