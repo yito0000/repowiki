@@ -86,6 +86,104 @@ func TestEntry_HTTP(t *testing.T) {
 	}
 }
 
+func TestEntry_UnlistedRouter(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	const api = "example.com/entry/api"
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		if strings.Contains(n.ID, "ServeHTTP") {
+			t.Errorf("a call of a mock must not be a registration: %s", n.ID)
+		}
+	}
+	endpoint(t, g, "http:"+api+"#Unlisted GET /reports")
+	endpoint(t, g, "http:"+api+"#Unlisted ANY /plain")
+}
+
+func TestEntry_GorillaRoutes(t *testing.T) {
+	var warns []string
+	g := analyzeFixture(t, "entry", Options{Warn: func(s string) { warns = append(warns, s) }}).Graph
+	const api = "example.com/entry/api"
+	want := map[string]string{
+		"ANY /static/*":   "#fileHandler",
+		"ANY /assets*":    "#fileHandler",
+		"POST /orders":    "#health",
+		"GET /ping":       "#health",
+		"GET /files/*":    "#fileHandler",
+		"GET /files/list": "#health",
+		"HEAD /docs/*":    "#fileHandler",
+		"ANY /hosted":     "#fileHandler",
+		"ANY /inline/x":   "#health",
+		"PUT /*":          "#fileHandler",
+		"ANY /*":          "#fileHandler",
+	}
+	prefix := "http:" + api + "#GorillaRoutes "
+	for ep, h := range want {
+		d := endpoint(t, g, prefix+ep)
+		if got := outgoing(g, prefix+ep, graph.EdgeHandles); !slices.Equal(got, []string{api + h}) {
+			t.Errorf("%s handles %v", ep, got)
+		}
+		if d.PrefixUnknown != (ep == "ANY /*") {
+			t.Errorf("%s: PrefixUnknown = %v", ep, d.PrefixUnknown)
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		if ep, ok := strings.CutPrefix(n.ID, prefix); ok && want[ep] == "" {
+			t.Errorf("unexpected endpoint %s", n.ID)
+		}
+	}
+	if !slices.ContainsFunc(warns, func(s string) bool { return strings.Contains(s, "/files/conflict") }) {
+		t.Errorf("conflicting methods must be warned: %v", warns)
+	}
+}
+
+func TestEntry_InterfaceHandler(t *testing.T) {
+	const mod = "example.com/ifacehandler"
+	const api = mod + "/api"
+	for _, mode := range []CallGraphMode{CallGraphVTA, CallGraphCHA} {
+		t.Run(string(mode), func(t *testing.T) {
+			g := analyzeFixture(t, "ifacehandler", Options{CallGraph: mode}).Graph
+			edge := func(reg, ep string) graph.Edge {
+				t.Helper()
+				id := "http:" + mod + "#" + reg + " " + ep
+				endpoint(t, g, id)
+				es := g.Outgoing(id, graph.EdgeHandles)
+				if len(es) != 1 {
+					t.Fatalf("%s handles %v", id, es)
+				}
+				return es[0]
+			}
+			// 生成コードのモックも渡されているが、実装は一つに決まる
+			e := edge("setupOne", "POST /one")
+			if _, ok := graph.EdgeAttr[graph.HandlesData](e); ok || e.To != api+"#one.Post" {
+				t.Errorf("one = %+v", e)
+			}
+			// 実装の中の r.Method の分岐
+			for _, m := range []string{"GET", "POST"} {
+				if e := edge("setupOne", m+" /items"); e.To != api+"#list" {
+					t.Errorf("items = %+v", e)
+				}
+			}
+			unresolved := func(reg, ep, to, iface string, cands ...string) {
+				t.Helper()
+				e := edge(reg, ep)
+				d, ok := graph.EdgeAttr[graph.HandlesData](e)
+				if !ok || e.To != to || d.Interface != iface || !slices.Equal(d.Candidates, cands) {
+					t.Errorf("%s: edge = %+v", ep, e)
+				}
+			}
+			e = edge("setupExternal", "ANY /external")
+			if _, ok := graph.EdgeAttr[graph.HandlesData](e); ok || e.To != "net/http#Handler.ServeHTTP" {
+				t.Errorf("external = %+v", e)
+			}
+			if mode == CallGraphCHA {
+				return // CHA は、シグネチャの同じ Post を持つ型をすべて候補にする
+			}
+			unresolved("setupTwo", "POST /two", api+"#Two.Post", api+"#Two", api+"#TwoA.Post", api+"#TwoB.Post")
+			unresolved("setupMocked", "POST /mocked", api+"#Mocked.Post", api+"#Mocked")
+			unresolved("setupUncalled", "POST /uncalled", api+"#Uncalled.Post", api+"#Uncalled")
+		})
+	}
+}
+
 func TestEntry_TransitivePprof(t *testing.T) {
 	g := analyzeFixture(t, "transitive", Options{}).Graph
 	d := endpoint(t, g, "http:net/http/pprof#init ANY /debug/pprof/")

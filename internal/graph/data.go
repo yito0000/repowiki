@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
+	"strings"
 )
 
 // NodeData はノードの種類ごとの属性。
@@ -580,7 +581,9 @@ type TableData struct {
 	Origin string `json:"origin"`
 	Schema string `json:"schema"`
 	Name   string `json:"name"`
-	// Comment は COMMENT ON TABLE のコメント。
+	// Dialect は SQL の方言。PostgreSQL では空で、MySQL では DialectMySQL。
+	Dialect string `json:"dialect,omitempty"`
+	// Comment は DDL に書かれたテーブルのコメント。
 	Comment string `json:"comment,omitempty"`
 	// PrimaryKey は主キーの列。定義の順に持つ。
 	PrimaryKey  []string     `json:"primaryKey,omitempty"`
@@ -602,6 +605,21 @@ type Constraint struct {
 
 // QualifiedName は <スキーマ>.<テーブル> を返す。
 func (d *TableData) QualifiedName() string { return d.Schema + "." + d.Name }
+
+// DialectMySQL は MySQL の方言。
+const DialectMySQL = "mysql"
+
+// DisplayName はページに書くテーブルの名前を返す。
+func (d *TableData) DisplayName() string { return d.DisplayRef(d.QualifiedName()) }
+
+// DisplayRef は、同じ出どころのテーブルの修飾した名前を、ページに書く名前にする。
+// MySQL には public というスキーマがないので、スキーマ名を書いていないテーブルに付けた public を外す。
+func (d *TableData) DisplayRef(qualified string) string {
+	if d.Dialect == DialectMySQL {
+		return strings.TrimPrefix(qualified, "public.")
+	}
+	return qualified
+}
 
 func (d *TableData) HashInput() []byte { return jsonHash(d) }
 
@@ -639,6 +657,17 @@ type ForeignKeyData struct {
 }
 
 func (ForeignKeyData) edgeData() {}
+
+// HandlesData は、実装を一つに決められないインターフェースのメソッドへの handles の辺の属性。
+// このとき、辺の先（インターフェースのメソッド）のノードはない。
+type HandlesData struct {
+	// Interface はメソッドを宣言したインターフェースの ID。
+	Interface string `json:"interface"`
+	// Candidates は実装の候補のメソッドの ID。求められなければ空。
+	Candidates []string `json:"candidates,omitempty"`
+}
+
+func (HandlesData) edgeData() {}
 
 // MapsToData は maps-to の辺の属性。
 type MapsToData struct {

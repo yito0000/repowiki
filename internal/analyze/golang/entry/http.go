@@ -33,6 +33,10 @@ type RouterDef struct {
 	PathPrefix, Subrouter string
 	// MethodsChain は、登録の戻り値に HTTP メソッドを付けるメソッド名（gorilla/mux の Methods）。
 	MethodsChain string
+	// Path は、登録の途中の値にパスを付けるメソッド名（gorilla/mux の Route.Path）。
+	Path string
+	// Terminal は、パスを受け手に持ち、ハンドラだけを受け取る登録のメソッド名（gorilla/mux の Route.Handler）。
+	Terminal []string
 }
 
 var httpMethods = map[string]string{"Get": "GET", "Post": "POST", "Put": "PUT", "Patch": "PATCH", "Delete": "DELETE", "Head": "HEAD", "Options": "OPTIONS", "Connect": "CONNECT", "Trace": "TRACE"}
@@ -43,7 +47,8 @@ var chiDef = RouterDef{Methods: httpMethods, Any: []string{"Handle", "HandleFunc
 var Routers = []RouterDef{
 	withPkg(chiDef, "github.com/go-chi/chi/v5"),
 	withPkg(chiDef, "github.com/go-chi/chi"),
-	{Pkg: "github.com/gorilla/mux", Any: []string{"Handle", "HandleFunc"}, PathPrefix: "PathPrefix", Subrouter: "Subrouter", MethodsChain: "Methods"},
+	{Pkg: "github.com/gorilla/mux", Any: []string{"Handle", "HandleFunc"}, PathPrefix: "PathPrefix", Subrouter: "Subrouter", MethodsChain: "Methods",
+		Path: "Path", Terminal: []string{"Handler", "HandlerFunc"}},
 }
 
 func withPkg(d RouterDef, pkg string) RouterDef { d.Pkg = pkg; return d }
@@ -90,10 +95,33 @@ func (x *extractor) resolveNestedMounts() {
 	}
 }
 
-// prefix は変数のルータに付いたパスの前置き。
+// prefix は変数のルータ（gorilla/mux では登録の途中の Route も）に付いたパスの前置きと HTTP メソッド。
 type prefix struct {
 	path    string
 	unknown bool
+	// methods は付いている HTTP メソッド。noMethod は、重ねて付けたメソッドに共通するものがないことを示す。
+	methods  []string
+	noMethod bool
+	// exact は、Route に Path でパスが付いていて、前置きではないことを示す。
+	exact bool
+}
+
+// restrict は、すでに付いているメソッドと ms に共通するものだけを残す。どちらかが空なら、もう一方を使う。
+func (p prefix) restrict(ms []string) prefix {
+	switch {
+	case len(ms) == 0 || p.noMethod:
+	case len(p.methods) == 0:
+		p.methods = ms
+	default:
+		var both []string
+		for _, m := range p.methods {
+			if contains(ms, m) {
+				both = append(both, m)
+			}
+		}
+		p.methods, p.noMethod = both, len(both) == 0
+	}
+	return p
 }
 
 // walker は一つの関数の本体を辿る。
@@ -174,26 +202,16 @@ func (w *walker) walk(body ast.Node) {
 	if w.methods == nil {
 		w.methods = map[*ast.CallExpr][]string{}
 		w.flagSets = map[types.Object]string{}
-		// gorilla/mux の r.HandleFunc(...).Methods("GET") を先に集める
+		// gorilla/mux の r.HandleFunc(...).Methods("GET") を先に集める。間に Name などを挟んでもよい
 		ast.Inspect(body, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return true
-			}
-			inner, ok := sel.X.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
 			fn := callee(w.info, call)
 			if d := routerOf(fn); d != nil && d.MethodsChain != "" && fn.Name() == d.MethodsChain {
-				for _, a := range call.Args {
-					if s, ok := constString(w.info, a); ok {
-						w.methods[inner] = append(w.methods[inner], strings.ToUpper(s))
-					}
+				if reg := w.registrationIn(call); reg != nil {
+					w.methods[reg] = append(w.methods[reg], w.constMethods(call)...)
 				}
 			}
 			return true
@@ -240,18 +258,9 @@ func (w *walker) bind(obj types.Object, rhs ast.Expr) {
 	call, ok := rhs.(*ast.CallExpr)
 	if ok {
 		fn := callee(w.info, call)
-		// gorilla/mux：s := r.PathPrefix("/api").Subrouter()
-		if d := routerOf(fn); d != nil && d.Subrouter != "" && fn.Name() == d.Subrouter {
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
-				if inner, ok := sel.X.(*ast.CallExpr); ok {
-					if ifn := callee(w.info, inner); ifn != nil && ifn.Name() == d.PathPrefix && len(inner.Args) == 1 {
-						if s, ok := constString(w.info, inner.Args[0]); ok {
-							base := w.prefixOf(inner.Fun)
-							w.env[obj] = prefix{path: joinPath(base.path, s), unknown: base.unknown}
-						}
-					}
-				}
-			}
+		// gorilla/mux：s := r.PathPrefix("/api").Subrouter()、t := r.Methods("GET")
+		if d := routerOf(fn); d != nil && d.Subrouter != "" && isMethod(fn) {
+			w.env[obj] = w.chain(call)
 		}
 		if isFunc(fn, "flag", "NewFlagSet") && len(call.Args) > 0 {
 			if s, ok := constString(w.info, call.Args[0]); ok {
@@ -275,10 +284,80 @@ func (w *walker) prefixOf(fun ast.Expr) prefix {
 	if !ok {
 		return prefix{}
 	}
-	if id, ok := sel.X.(*ast.Ident); ok {
-		return w.env[w.info.Uses[id]]
+	return w.chain(sel.X)
+}
+
+func isMethod(fn *types.Func) bool {
+	sig, _ := fn.Type().(*types.Signature)
+	return sig != nil && sig.Recv() != nil
+}
+
+// chain は、ルータか Route の式を根元の変数まで辿り、前置きとメソッドを合成する。
+// パスとメソッド以外の条件（Host など）は読み飛ばす。
+func (w *walker) chain(e ast.Expr) prefix {
+	switch e := e.(type) {
+	case *ast.ParenExpr:
+		return w.chain(e.X)
+	case *ast.Ident:
+		return w.env[w.info.Uses[e]]
+	case *ast.CallExpr:
+		fn := callee(w.info, e)
+		d := routerOf(fn)
+		sel, ok := e.Fun.(*ast.SelectorExpr)
+		if d == nil || d.Subrouter == "" || !ok || !isMethod(fn) {
+			return prefix{}
+		}
+		p := w.chain(sel.X)
+		switch fn.Name() {
+		case d.PathPrefix, d.Path:
+			if len(e.Args) != 1 {
+				break
+			}
+			if s, ok := constString(w.info, e.Args[0]); ok {
+				p.path, p.exact = joinPath(p.path, s), fn.Name() == d.Path
+			} else {
+				p.unknown = true
+			}
+		case d.MethodsChain:
+			p = p.restrict(w.constMethods(e))
+		case d.Subrouter:
+			p.exact = false
+		}
+		return p
 	}
 	return prefix{}
+}
+
+// constMethods は、Methods の呼び出しの引数のうち、文字列定数の HTTP メソッドを返す。
+func (w *walker) constMethods(call *ast.CallExpr) []string {
+	var out []string
+	for _, a := range call.Args {
+		if s, ok := constString(w.info, a); ok {
+			out = append(out, strings.ToUpper(s))
+		}
+	}
+	return out
+}
+
+// registrationIn は、Methods の呼び出しの受け手を辿り、ハンドラを渡している登録の呼び出しを返す。なければ nil。
+func (w *walker) registrationIn(call *ast.CallExpr) *ast.CallExpr {
+	for {
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return nil
+		}
+		if call, ok = sel.X.(*ast.CallExpr); !ok {
+			return nil
+		}
+		fn := callee(w.info, call)
+		d := routerOf(fn)
+		if d == nil {
+			return nil
+		}
+		if contains(d.Any, fn.Name()) || contains(d.Terminal, fn.Name()) {
+			return call
+		}
+	}
 }
 
 func (w *walker) call(call *ast.CallExpr) bool {
@@ -377,6 +456,7 @@ func isHandlerType(t types.Type) bool {
 func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	var method, pattern, router string
 	var handler ast.Expr
+	onRoute := false // gorilla/mux の Route への登録。パスは受け手の式にある
 	sig, _ := fn.Type().(*types.Signature)
 	switch {
 	case isFunc(fn, "net/http", "Handle", "HandleFunc") && len(call.Args) == 2:
@@ -387,6 +467,10 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 		pattern, handler, router = s, call.Args[1], "net/http"
 	case sig != nil && sig.Recv() != nil && fn.Pkg() != nil && fn.Pkg().Path() != "net/http":
 		d := routerOf(fn)
+		if d != nil && contains(d.Terminal, fn.Name()) && len(call.Args) == 1 {
+			handler, router, onRoute = call.Args[0], d.Pkg, true
+			break
+		}
 		if d != nil && contains(d.MethodArg, fn.Name()) && len(call.Args) == 3 {
 			m, ok1 := constString(w.info, call.Args[0])
 			s, ok2 := constString(w.info, call.Args[1])
@@ -396,13 +480,19 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 			method, pattern, handler, router = strings.ToUpper(m), s, call.Args[2], d.Pkg
 			break
 		}
-		// ハンドラ型の引数と文字列定数の引数を持つメソッド呼び出し
+		// ハンドラ型の引数と文字列定数の引数を持つメソッド呼び出し。
+		// 定義表にないルータでは、モックの Call(m, "ServeHTTP", w, r) などを拾わないように、/ を含む文字列定数だけをパスとみなす
 		hi, si := -1, -1
+		argMethod := ""
 		for i, a := range call.Args {
 			if hi < 0 && isHandlerType(w.info.TypeOf(a)) {
 				hi = i
-			} else if _, ok := constString(w.info, a); ok && si < 0 {
-				si = i
+			} else if s, ok := constString(w.info, a); ok && si < 0 {
+				if d != nil || strings.Contains(s, "/") {
+					si = i
+				} else if httpMethodName(s) {
+					argMethod = s
+				}
 			}
 		}
 		if hi < 0 || si < 0 {
@@ -417,6 +507,8 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 			}
 		} else if m, ok := httpMethods[fn.Name()]; ok {
 			method = m
+		} else {
+			method = argMethod
 		}
 	default:
 		return
@@ -432,8 +524,28 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	if router == "net/http" {
 		pre = prefix{}
 	}
-	methods := w.methods[call]
-	if method == "" && len(methods) == 0 {
+	path := joinPath(pre.path, pattern)
+	if pre.path == "" {
+		path = pattern
+	}
+	if onRoute {
+		path = pre.path
+		if !pre.exact {
+			path += "*"
+		}
+		if path == "*" {
+			path = "/*"
+		}
+	}
+	// 受け手のルータや Route に付いたメソッドと、登録の後ろの Methods のどちらも満たすもの
+	pre = pre.restrict(w.methods[call])
+	if pre.noMethod {
+		w.x.in.Warn(fmt.Sprintf("%s registers %s with methods that its router does not accept; the endpoint is skipped", w.fn, path))
+		return
+	}
+	explicit := len(pre.methods) > 0
+	methods := pre.methods
+	if method == "" && !explicit {
 		methods = w.branches(handler)
 	}
 	if method != "" {
@@ -446,7 +558,7 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	}
 	var eps []ep
 	var fallback int
-	if br := w.branchDetail(handler); method == "" && len(w.methods[call]) == 0 && br != nil {
+	if br := w.branchDetail(handler); method == "" && !explicit && br != nil {
 		fallback = br.fallback
 		for _, m := range br.order {
 			t := br.calls[m]
@@ -462,10 +574,6 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	} else {
 		eps = append(eps, ep{"ANY", targets})
 	}
-	path := joinPath(pre.path, pattern)
-	if pre.path == "" {
-		path = pattern
-	}
 	for _, e := range eps {
 		id := graph.EndpointID(w.fn, e.method, path)
 		d := &graph.EndpointData{Method: e.method, Path: path, Registrar: w.fn, Router: router, PrefixUnknown: pre.unknown, FallbackStatus: fallback}
@@ -473,9 +581,66 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 			w.x.in.Warn(fmt.Sprintf("%s registers %s %s more than once (for example on different ServeMux values); they are merged into one endpoint", w.fn, e.method, path))
 		}
 		for _, t := range e.targets {
-			w.x.g.AddEdge(graph.Edge{From: id, To: t, Kind: graph.EdgeHandles})
+			edge := graph.Edge{From: id, To: t, Kind: graph.EdgeHandles}
+			if iface := w.x.interfaceOf(t); iface != "" {
+				edge.Data = graph.HandlesData{Interface: iface, Candidates: w.x.implementations(t)}
+			}
+			w.x.g.AddEdge(edge)
 		}
 	}
+}
+
+func httpMethodName(s string) bool {
+	for _, m := range httpMethods {
+		if m == s {
+			return true
+		}
+	}
+	return false
+}
+
+// interfaceOf は、id がリポジトリのインターフェースのメソッドなら、そのインターフェースの ID を返す。違えば空。
+func (x *extractor) interfaceOf(id string) string {
+	if _, ok := x.g.Node(id); ok {
+		return "" // ノードを持つのは、インターフェースのメソッドではない宣言である
+	}
+	i := strings.LastIndex(id, ".")
+	if i <= strings.Index(id, "#") {
+		return ""
+	}
+	if n, ok := x.g.Node(id[:i]); ok && n.Kind == graph.KindInterface {
+		return id[:i]
+	}
+	return ""
+}
+
+// implementations は、インターフェースのメソッドの実装の候補から、生成コードのものを除いて返す。
+func (x *extractor) implementations(id string) []string {
+	var out []string
+	for _, c := range x.in.Impls[id] {
+		if n, ok := x.g.Node(c); ok {
+			if f, ok := x.g.Node(graph.FileID(n.Location.File)); ok {
+				if fd, ok := graph.Data[*graph.FileData](f); ok && fd.Generated {
+					continue
+				}
+			}
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// implementation は、リポジトリのインターフェースのメソッドの実装が一つに決まれば、その ID を返す。決まらなければ id のまま返す。
+func (x *extractor) implementation(id string) string {
+	if x.interfaceOf(id) == "" {
+		return id
+	}
+	if c := x.implementations(id); len(c) == 1 {
+		if _, ok := x.g.Node(c[0]); ok {
+			return c[0]
+		}
+	}
+	return id
 }
 
 // handlerTargets はハンドラの式から、処理する関数か型の ID を返す。
@@ -513,7 +678,7 @@ func (w *walker) handlerTargets(e ast.Expr) []string {
 		switch o := obj.(type) {
 		case *types.Func:
 			if id := objID(o); id != "" {
-				return []string{id}
+				return []string{w.x.implementation(id)}
 			}
 		case *types.Var:
 			if id := typeID(o.Type()); id != "" {

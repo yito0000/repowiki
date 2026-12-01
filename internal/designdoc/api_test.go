@@ -66,6 +66,38 @@ func apiPage(t *testing.T, desc map[string][]llm.Block) (string, *Page) {
 	return block.Write(p.Blocks), p
 }
 
+func TestAPI_InterfaceHandler(t *testing.T) {
+	const pkg = "example.com/mod/api"
+	for _, c := range []struct {
+		name  string
+		cands []string
+		want  string
+	}{
+		{"候補が二つ", []string{pkg + "#A.PostItem", pkg + "#B.PostItem"}, "ハンドラの実装を一つに決められなかった（候補：[`api.A.PostItem`](api/a.go)、[`api.B.PostItem`](api/a.go)） |"},
+		{"候補なし", nil, "ハンドラの実装を一つに決められなかった |"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := graph.New()
+			g.AddNode(graph.Node{ID: pkg + "#Handler", Kind: graph.KindInterface, Name: "Handler", Location: graph.Location{File: "api/a.go", StartLine: 3}})
+			for _, m := range []string{"A", "B"} {
+				g.AddNode(graph.Node{ID: pkg + "#" + m + ".PostItem", Kind: graph.KindMethod, Name: m + ".PostItem", Location: graph.Location{File: "api/a.go", StartLine: 9}})
+			}
+			id := graph.EndpointID(pkg+"#Routes", "POST", "/items")
+			g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "POST", Path: "/items"}})
+			g.AddEdge(graph.Edge{From: id, To: pkg + "#Handler.PostItem", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: pkg + "#Handler", Candidates: c.cands}})
+			// 説明が渡されても、実装の決まらないハンドラの行には書かない
+			desc := map[string][]llm.Block{id: {{Text: "説明", Evidence: []string{id}}}}
+			text := block.Write(API(APIInput{Graph: g, Links: nopLinks{}, Descriptions: desc}).Blocks)
+			if !strings.Contains(text, "[`api.Handler.PostItem`](api/a.go)（インターフェース）") || !strings.Contains(text, c.want) {
+				t.Errorf("page:\n%s", text)
+			}
+			if strings.Contains(text, "外部の") || strings.Contains(text, "| 説明 |") {
+				t.Errorf("the handler must not be external nor described:\n%s", text)
+			}
+		})
+	}
+}
+
 func TestAPI_NoEndpoints(t *testing.T) {
 	if p := API(APIInput{Graph: graph.New(), Links: nopLinks{}}); p != nil {
 		t.Errorf("page = %+v", p)

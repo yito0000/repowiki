@@ -37,6 +37,9 @@ repowiki --version
 
 ### 基本の流れ
 
+環境変数 `GOROOT` が指すツールチェーンと、PATH で見つかる `go` の版が違うと、解析を始めずにエラーで終わる。
+`GOROOT` を外すか、`$GOROOT/bin` を PATH の先頭に置く。
+
 repowiki は依存モジュールをダウンロードしないので、先に対象のリポジトリで `go mod download` を実行する。
 
 ```bash
@@ -228,6 +231,8 @@ LLM に関わるフラグは「[LLM のフラグ](#llm-のフラグ)」に示す
 #### モジュールごとの分割
 
 モジュールが複数あり、モジュールごとに独立したバージョンのタグでリリースされていれば、`wiki/reference/<モジュールパス>/` に分ける。
+判定に使うのは、Go のモジュールのバージョンのタグ（ルートのモジュールは `vX.Y.Z`、サブディレクトリのモジュールは `<ディレクトリ>/vX.Y.Z`）だけである。
+`app/1.0.0` のような、モジュールと対応しない接頭辞のタグは、分割には使わず `design/release.md` に載せる。
 初めて分けた回は、URL が変わったページの一覧をログに出す。
 
 ## 設定
@@ -423,7 +428,7 @@ go tool gitleaks git --no-banner --redact --config .gitleaks.toml
 | `internal/analyze/docs` | リポジトリ内の Markdown を見出しごとの節として構造グラフに入れる |
 | `internal/analyze/infra` | Terraform、Kubernetes のマニフェスト（Kustomize の overlay を含む）、Compose、Helm のチャートのリソースと参照を構造グラフに入れる。外部のモジュールは展開せず、Helm のテンプレートは描画しない |
 | `internal/analyze/apidef` | リポジトリ内の OpenAPI 定義（OpenAPI 3 と Swagger 2）と `.proto` のオペレーションとメソッドを構造グラフに入れ、コードから検出したエンドポイントと gRPC のサービスに結ぶ。外部の `$ref` は辿らない |
-| `internal/analyze/sql` | PostgreSQL のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる |
+| `internal/analyze/sql` | PostgreSQL と MySQL（MariaDB を含む）のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる |
 | `internal/designdoc` | 設計書（`design/` の下）のページを組み立てる |
 | `internal/testdesign` | パッケージのページのテスト設計の節と、設計書「テスト設計」（`design/testing.md`）を組み立てる |
 | `internal/reference` | 入口、設定のキー、公開 API を束ねた機能ごとの機能別リファレンス（`reference/` の下）のページを組み立てる |

@@ -131,8 +131,32 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 
 	var handlers []string
 	external := false
+	var unresolved []string
 	for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
 		h, ok := g.Node(e.To)
+		if hd, isIface := graph.EdgeAttr[graph.HandlesData](e); !ok && isIface {
+			name := code(shortDecl(e.To))
+			if decl, ok := g.Node(hd.Interface); ok {
+				name = mdLink(name, in.Links.Source(p.Path, decl.Location.File, decl.Location.StartLine))
+				ev = append(ev, decl.ID)
+			}
+			handlers = append(handlers, name+"（インターフェース）")
+			note := "ハンドラの実装を一つに決められなかった"
+			var cands []string
+			for _, c := range hd.Candidates {
+				label := code(shortDecl(c))
+				if cn, ok := g.Node(c); ok {
+					label = mdLink(label, in.Links.Source(p.Path, cn.Location.File, cn.Location.StartLine))
+					ev = append(ev, c)
+				}
+				cands = append(cands, label)
+			}
+			if len(cands) > 0 {
+				note += "（候補：" + strings.Join(cands, "、") + "）"
+			}
+			unresolved = append(unresolved, note)
+			continue
+		}
 		if !ok {
 			// 構造グラフにない外部の宣言は名前だけを書く
 			external = true
@@ -186,13 +210,14 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 	if d.ViaImport && d.Exposure == graph.ExposureUnknown {
 		notes = append(notes, "公開されるかを静的に判定できなかった")
 	}
+	notes = append(notes, unresolved...)
 	if external {
 		notes = append(notes, "外部のハンドラの振る舞いは書かない")
 	}
 	cells := []string{d.Method, code(d.Path), reg, strings.Join(handlers, "、"), strings.Join(io, " "), strings.Join(notes, "。")}
 
-	// 定義と結ばれず、外部のハンドラでもないものは、LLM の説明を判断の行にする
-	if len(io) == 0 && !external && in.Descriptions != nil {
+	// 定義と結ばれず、外部のハンドラでも実装の決まらないハンドラでもないものは、LLM の説明を判断の行にする
+	if len(io) == 0 && !external && len(unresolved) == 0 && in.Descriptions != nil {
 		if bs := in.Descriptions[n.ID]; len(bs) > 0 {
 			var texts []string
 			for _, b := range bs {

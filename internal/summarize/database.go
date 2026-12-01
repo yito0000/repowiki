@@ -127,7 +127,7 @@ func databasePrompt(r *Runner, g *graph.Graph, source string, tables []graph.Nod
 		allowed = append(allowed, t.ID)
 		keyParts = append(keyParts, t.ID, graph.ContentHash(t))
 		var tb strings.Builder
-		fmt.Fprintf(&tb, "table %s\n", td.QualifiedName())
+		fmt.Fprintf(&tb, "table %s\n", td.DisplayName())
 		if td.Comment == "" {
 			targets = append(targets, t.ID)
 		}

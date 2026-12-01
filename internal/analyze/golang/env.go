@@ -80,6 +80,27 @@ func isMissingDependency(msg string) bool {
 	return false
 }
 
+// checkGOROOT は、環境変数 GOROOT のツールチェーンの版（$GOROOT/VERSION の一行め）が go コマンドの版と同じかを確かめる。
+// 違うまま読み込むと、標準ライブラリのパッケージごとにコンパイルのエラーが出て、原因が分からない。
+// GOROOT がないか、版を読み取れなければ（開発版のツリーなど）比べない。
+func checkGOROOT(goroot, goVersion string) error {
+	if goroot == "" {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(goroot, "VERSION"))
+	if err != nil {
+		return nil
+	}
+	// 実験の指定（go1.27.0 X:...）や VERSION の二行め以降は版に含めない
+	line, _, _ := strings.Cut(string(data), "\n")
+	root, _, _ := strings.Cut(strings.TrimSpace(line), " ")
+	local, _, _ := strings.Cut(goVersion, " ")
+	if !version.IsValid(root) || !version.IsValid(local) || root == local {
+		return nil
+	}
+	return fmt.Errorf("GOROOT (%s: %s) does not match the go command on PATH (%s); unset GOROOT or put $GOROOT/bin first on PATH", goroot, root, local)
+}
+
 // checkToolchain は go.mod の go 行と toolchain 行が手元の go より新しくないかを確かめる。
 // GOTOOLCHAIN=local では toolchain 行は無視されるが、別の版を取得せずに必要な版を示して止める。
 func checkToolchain(gomodPath string, f *modfile.File, local string) error {

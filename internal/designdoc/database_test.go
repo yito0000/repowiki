@@ -53,6 +53,51 @@ func paths(pages []*Page) []string {
 	return out
 }
 
+func TestDatabase_MySQLNames(t *testing.T) {
+	page := func(split []string) []*Page {
+		g := graph.New()
+		res := sqlanalyze.Result{Sources: []sqlanalyze.Source{{ID: "schema.sql", Origin: graph.SchemaFile}}}
+		add := func(schema, name string, cons ...graph.Constraint) {
+			id := graph.TableID("schema.sql", schema, name)
+			g.AddNode(graph.Node{ID: id, Kind: graph.KindTable, Name: schema + "." + name, Data: &graph.TableData{Source: "schema.sql", Origin: graph.SchemaFile, Schema: schema, Name: name, Dialect: graph.DialectMySQL, Constraints: cons}})
+			cid := graph.ColumnID("schema.sql", schema, name, "id")
+			g.AddNode(graph.Node{ID: cid, Kind: graph.KindColumn, Name: "id", Data: &graph.ColumnData{Table: id, Name: "id", Type: "bigint unsigned", Default: "AUTO_INCREMENT", Comment: "番号", PrimaryKey: true, NotNull: true}})
+			g.AddEdge(graph.Edge{From: id, To: cid, Kind: graph.EdgeContains})
+		}
+		add("public", "customers")
+		add("public", "orders", graph.Constraint{Kind: "foreign-key", Columns: []string{"id"}, RefTable: "public.customers", RefColumns: []string{"id"}})
+		add("shop", "items")
+		g.AddEdge(graph.Edge{From: graph.ColumnID("schema.sql", "public", "orders", "id"), To: graph.ColumnID("schema.sql", "public", "customers", "id"), Kind: graph.EdgeForeignKey})
+		pages, _ := Database(DatabaseInput{Graph: g, Links: nopLinks{}, Sources: res.Sources, Split: split})
+		return pages
+	}
+	pages := page(nil)
+	if len(pages) != 1 {
+		t.Fatalf("pages = %d", len(pages))
+	}
+	text := block.Write(pages[0].Blocks)
+	if strings.Contains(text, "public") {
+		t.Errorf("public must not appear:\n%s", text)
+	}
+	for _, w := range []string{"### orders", "### shop.items", "FK → `customers.id`", "→ `customers`", "`AUTO_INCREMENT`", "番号"} {
+		if !strings.Contains(text, w) {
+			t.Errorf("missing %q:\n%s", w, text)
+		}
+	}
+	found := false
+	for _, p := range page([]string{"schema.sql"}) {
+		if p.Path == "design/database/public.orders.md" {
+			found = true
+			if text := block.Write(p.Blocks); !strings.HasPrefix(text, "# orders\n") {
+				t.Errorf("heading:\n%s", text)
+			}
+		}
+	}
+	if !found {
+		t.Error("the split page must be design/database/public.orders.md")
+	}
+}
+
 func TestDatabase_NoTables(t *testing.T) {
 	g, res := schemaRepo(t, map[string]string{"README.md": "x"})
 	if pages, _ := Database(DatabaseInput{Graph: g, Links: nopLinks{}, Sources: res.Sources}); pages != nil {

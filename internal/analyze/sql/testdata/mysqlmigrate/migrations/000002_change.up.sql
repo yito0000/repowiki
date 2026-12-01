@@ -1,0 +1,3 @@
+ALTER TABLE orders ADD COLUMN status INT AFTER id;
+ALTER TABLE orders CHANGE note memo VARCHAR(255) NOT NULL COMMENT 'メモ', CHANGE id order_id INT NOT NULL FIRST, COMMENT='注文';
+RENAME TABLE orders TO purchases;

@@ -40,6 +40,8 @@ type Input struct {
 	Graph *graph.Graph
 	// Deps は go list -deps の結果。nil なら import による登録と外部の宣言の doc コメントは取り出さない。
 	Deps map[string]*Dep
+	// Impls は、インターフェースのメソッドの ID ごとの、メソッド値を通して呼ばれうる実装の ID。ID の順に並ぶ。
+	Impls map[string][]string
 	// GoVersion は標準ライブラリの宣言の版にする Go の版。
 	GoVersion string
 	// Rel は絶対パスをリポジトリのルートからの相対パスにする。

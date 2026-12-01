@@ -80,6 +80,7 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		if e.Site == nil || e.Caller == nil || e.Callee == nil {
 			return nil
 		}
+		a.addImpl(e.Caller.Func, e.Callee.Func)
 		from := a.funcID(e.Caller.Func, inRepo, true)
 		to := a.funcID(e.Callee.Func, nil, false)
 		if from == "" || to == "" || from == to {
@@ -106,6 +107,65 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		a.g.AddEdge(graph.Edge{From: k.from, To: k.to, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: !direct[k]}})
 	}
 	return used, nil
+}
+
+// addImpl は、caller がインターフェースのメソッドのメソッド値（h.PostItem）のラッパーなら、
+// その呼び出し先を、インターフェースのメソッドの実装の候補として覚える。
+func (a *analyzer) addImpl(caller, callee *ssa.Function) {
+	if !strings.HasPrefix(caller.Synthetic, "bound method wrapper") {
+		return
+	}
+	m, ok := caller.Object().(*types.Func)
+	if !ok {
+		return
+	}
+	recv := m.Type().(*types.Signature).Recv()
+	if recv == nil || !types.IsInterface(recv.Type()) {
+		return
+	}
+	iface := methodID(m)
+	impl := ""
+	// 値レシーバのメソッドから作られたポインタ用のラッパーも、元のメソッドとして数える
+	if o, ok := callee.Object().(*types.Func); ok {
+		impl = methodID(o)
+	}
+	if iface == "" || impl == "" {
+		return
+	}
+	if a.impls[iface] == nil {
+		a.impls[iface] = map[string]bool{}
+	}
+	a.impls[iface][impl] = true
+}
+
+// methodID は、名前付きの型のメソッドの構造グラフの ID を返す。決まらなければ空。
+func methodID(m *types.Func) string {
+	m = m.Origin()
+	sig, _ := m.Type().(*types.Signature)
+	if sig == nil || sig.Recv() == nil || m.Pkg() == nil {
+		return ""
+	}
+	t := sig.Recv().Type()
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	named, ok := t.(*types.Named)
+	if !ok {
+		return ""
+	}
+	return graph.MethodID(m.Pkg().Path(), named.Obj().Name(), m.Name())
+}
+
+// implLists は、集めた実装の候補を ID の順に並べて返す。
+func (a *analyzer) implLists() map[string][]string {
+	out := map[string][]string{}
+	for m, set := range a.impls {
+		for id := range set {
+			out[m] = append(out[m], id)
+		}
+		sort.Strings(out[m])
+	}
+	return out
 }
 
 // buildProgram は roots を SSA に変換したプログラムと、リポジトリのパッケージのパスの集合を返す。

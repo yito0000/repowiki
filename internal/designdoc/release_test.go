@@ -126,6 +126,45 @@ func TestRelease_Versioning(t *testing.T) {
 	}
 }
 
+func TestRelease_TagForms(t *testing.T) {
+	for _, c := range []struct {
+		name          string
+		tags          []string
+		want, notWant []string
+	}{
+		{"成果物の名前の接頭辞", []string{"app/1.0.0", "worker/1.0.0", "app/1.1.0-RC.1", "v0.1.0"},
+			[]string{"タグは 4 件あり、そのうち 1 件が `v1.2.3` の形（semver）である。ほかに、接頭辞付きの形が 3 件ある。接頭辞のないタグは、新しい順に `v0.1.0`。",
+				"`app` | 2 | `app/1.1.0-RC.1` | \n", "`worker` | 1 | `worker/1.0.0` | \n"}, nil},
+		{"v のないタグと省略した版", []string{"v1.0.0", "1.1.0", "v1", "nightly"},
+			[]string{"そのうち 1 件が `v1.2.3`", "`v` のない `1.2.3` の形が 1 件、そのほかが 2 件ある。"}, []string{"接頭辞"}},
+		{"プレリリースとビルドの情報", []string{"v1.0.0+build", "v1.0.0-rc.1"}, []string{"タグは 2 件あり、そのうち 2 件が"}, []string{"ほかに"}},
+		{"モジュールのタグ", []string{"tools/v1.2.0", "a/b/v1.0.0"},
+			[]string{"`tools` | 1 | `tools/v1.2.0` | `example.com/mod/tools`", "`a/b` | 1 | `a/b/v1.0.0` | \n"}, []string{"新しい順"}},
+		{"モジュールのディレクトリに v のないタグ", []string{"tools/1.2.0"}, []string{"`tools` | 1 | `tools/1.2.0` | \n"}, nil},
+		{"版でないタグ", []string{"release/summer", "v1.0.0"}, []string{"そのうち 1 件が", "`release/summer`"}, []string{"接頭辞", "ほかに"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := graph.New()
+			addModule(g, "example.com/mod")
+			g.AddNode(graph.Node{ID: graph.ModuleID("example.com/mod/tools"), Kind: graph.KindModule, Name: "example.com/mod/tools", Data: &graph.ModuleData{Path: "example.com/mod/tools", Dir: "tools"}})
+			for _, tag := range c.tags {
+				g.AddNode(graph.Node{ID: graph.TagID(tag), Kind: graph.KindTag, Name: tag, Data: &graph.TagData{Name: tag, Commit: "c"}})
+			}
+			text := pageText(Release(g, nopLinks{}))
+			for _, w := range c.want {
+				if !strings.Contains(text, w) {
+					t.Errorf("missing %q:\n%s", w, text)
+				}
+			}
+			for _, w := range c.notWant {
+				if strings.Contains(text, w) {
+					t.Errorf("unexpected %q:\n%s", w, text)
+				}
+			}
+		})
+	}
+}
+
 func TestRelease_NoTags(t *testing.T) {
 	g := graph.New()
 	addModule(g, "example.com/mod")

@@ -21,11 +21,23 @@ Go 1.22 以降のパターン（`GET /orders/{id}`）は、メソッドとパス
 
 引数の一つが `http.Handler` を実装する型か `func(http.ResponseWriter, *http.Request)` 型で、別の引数が文字列定数であるメソッド呼び出しを、エンドポイントの登録として扱わなければならない（SHALL）。
 ルータの定義表に載っているメソッド名（chi の `Get` など）は、対応する HTTP メソッドのエンドポイントにしなければならない（SHALL）。
+定義表にないルータでは、`/` を含む最初の文字列定数をパスにし、そのような文字列定数がなければ登録として扱ってはならない（MUST NOT）。
+パスより前に HTTP のメソッド名の文字列定数があれば、そのメソッドのエンドポイントにしなければならない（SHALL）。
 
 #### Scenario: chi の Get
 
 - **WHEN** `r.Get("/health", health)` があり、`r` が chi のルータである
 - **THEN** メソッド `GET`、パス `/health` のエンドポイントのノードができる
+
+#### Scenario: モックの呼び出し
+
+- **WHEN** 定義表にない型のメソッド呼び出し `m.ctrl.Call(m, "ServeHTTP", w, r)` があり、`m` が `http.Handler` を実装する
+- **THEN** この呼び出しからエンドポイントのノードはできない
+
+#### Scenario: 第一引数でメソッドを受け取るルータ
+
+- **WHEN** 定義表にないルータへの登録 `r.Handler("GET", "/reports", h)` があり、`h` が `http.Handler` を実装する
+- **THEN** メソッド `GET`、パス `/reports` のエンドポイントのノードができる
 
 ### Requirement: パスの前置き
 
@@ -112,3 +124,82 @@ ID は `cli:<コマンドのパス>` と `cli:<コマンドのパス> --<フラ�
 
 - **WHEN** `pb.RegisterOrderServiceServer(s, &orderServer{})` がある
 - **THEN** `OrderService` のサービスのノードができ、`orderServer` への辺を持つ
+
+### Requirement: gorilla/mux の Route の登録
+
+gorilla/mux の `Route` の `Handler` と `HandlerFunc` の呼び出しを、エンドポイントの登録として扱わなければならない（SHALL）。
+パスとメソッドは、同じ式の中の `Path`、`PathPrefix`、`Methods` と、受け手の変数に入れた `Route` から決めなければならない（SHALL）。
+`Host` や `Queries` などの、パスとメソッド以外の条件は読み飛ばさなければならない（SHALL）。
+
+#### Scenario: PathPrefix と Handler
+
+- **WHEN** `r.PathPrefix("/static/").Handler(fileHandler{})` がある
+- **THEN** メソッド `ANY`、パス `/static/*` のエンドポイントができ、`fileHandler` への辺を持つ
+
+#### Scenario: Path と Methods と HandlerFunc
+
+- **WHEN** `r.Methods("POST").Path("/orders").HandlerFunc(create)` がある
+- **THEN** メソッド `POST`、パス `/orders` のエンドポイントができ、`create` への辺を持つ
+
+#### Scenario: 登録の後ろの Methods
+
+- **WHEN** `r.HandleFunc("/ping", ping).Name("ping").Methods("GET")` がある
+- **THEN** メソッド `GET`、パス `/ping` のエンドポイントができる
+
+### Requirement: gorilla/mux の Subrouter の合成
+
+`Subrouter` を作る式の `PathPrefix` と `Methods` は、そのルータへの登録に合成しなければならない（SHALL）。
+`Subrouter` から作った `Subrouter` にも、一つの関数の中で同じ合成を繰り返さなければならない（SHALL）。
+登録とルータの両方にメソッドがあれば共通するものだけを使い、共通するものがなければ警告してエンドポイントを作ってはならない（MUST NOT）。
+
+#### Scenario: 前置きの下のメソッドだけの Subrouter
+
+- **WHEN** `files := r.PathPrefix("/files").Subrouter()` と `get := files.Methods("GET").Subrouter()` があり、`get.PathPrefix("/").Handler(h)` がある
+- **THEN** メソッド `GET`、パス `/files/*` のエンドポイントができる
+
+#### Scenario: 一致しないメソッド
+
+- **WHEN** `GET` だけの `Subrouter` に `HandleFunc("/x", f).Methods("POST")` を登録している
+- **THEN** 警告が出て、この登録からエンドポイントはできない
+
+### Requirement: 前置きによる登録の表記
+
+前置きで登録したエンドポイントのパスは、前置きの直後に `*` を付けて表さなければならない（SHALL）。
+パスも前置きも指定しない `Route` の登録は、ルータの前置きに `*` を付けたパスにし、前置きがなければ `/*` にしなければならない（SHALL）。
+前置きが文字列定数でない場合は、その部分を除いたパスに「前置きを特定できない」属性を付けなければならない（SHALL）。
+
+#### Scenario: 末尾に区切りのない前置き
+
+- **WHEN** `r.PathPrefix("/static").Handler(h)` がある
+- **THEN** パスは `/static*` になる
+
+#### Scenario: 実行時に決まる前置き
+
+- **WHEN** `r.PathPrefix(base).Handler(h)` があり、`base` が文字列定数でない
+- **THEN** パス `/*` のエンドポイントができ、前置きを特定できない属性を持つ
+
+### Requirement: インターフェースのメソッドのハンドラ
+
+リポジトリのインターフェースの値のメソッドをハンドラとして登録している場合は、呼び出しグラフからそのメソッドの実装の候補を求め、生成コードとテストの実装を除かなければならない（SHALL）。
+候補がリポジトリの一つの実装だけであれば、その実装への辺を張らなければならない（SHALL）。
+それ以外の場合は、インターフェースのメソッドへの辺を張り、インターフェースと候補を辺の属性に持たせなければならない（SHALL）。
+
+#### Scenario: 実装が一つ
+
+- **WHEN** `mux.HandleFunc("POST /items", h.PostItem)` の `h` がインターフェース `Handler` の値で、渡される実装が `handler` だけである
+- **THEN** `POST /items` のエンドポイントは `handler.PostItem` への辺を持つ
+
+#### Scenario: 生成コードのモックがある
+
+- **WHEN** `handler` と、生成コードの `MockHandler` の両方が `Handler` の値として渡されている
+- **THEN** `POST /items` のエンドポイントは `handler.PostItem` への辺を持つ
+
+#### Scenario: 実装が二つ
+
+- **WHEN** 生成コードでない二つの実装が `Handler` の値として渡されている
+- **THEN** `POST /items` のエンドポイントはインターフェースのメソッドへの辺を持ち、二つの実装が候補として辺の属性に入る
+
+#### Scenario: 実装のメソッドの中で分岐する
+
+- **WHEN** `mux.HandleFunc("/items", h.Items)` の実装が一つに決まり、その `Items` が `r.Method` で `GET` と `POST` に分岐する
+- **THEN** `GET /items` と `POST /items` の二つのエンドポイントができる
