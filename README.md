@@ -428,7 +428,7 @@ go tool gitleaks git --no-banner --redact --config .gitleaks.toml
 | `internal/analyze/docs` | リポジトリ内の Markdown を見出しごとの節として構造グラフに入れる |
 | `internal/analyze/infra` | Terraform、Kubernetes のマニフェスト（Kustomize の overlay を含む）、Compose、Helm のチャートのリソースと参照を構造グラフに入れる。外部のモジュールは展開せず、Helm のテンプレートは描画しない |
 | `internal/analyze/apidef` | リポジトリ内の OpenAPI 定義（OpenAPI 3 と Swagger 2）と `.proto` のオペレーションとメソッドを構造グラフに入れ、コードから検出したエンドポイントと gRPC のサービスに結ぶ。外部の `$ref` は辿らない |
-| `internal/analyze/sql` | PostgreSQL のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる |
+| `internal/analyze/sql` | PostgreSQL と MySQL（MariaDB を含む）のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる |
 | `internal/designdoc` | 設計書（`design/` の下）のページを組み立てる |
 | `internal/testdesign` | パッケージのページのテスト設計の節と、設計書「テスト設計」（`design/testing.md`）を組み立てる |
 | `internal/reference` | 入口、設定のキー、公開 API を束ねた機能ごとの機能別リファレンス（`reference/` の下）のページを組み立てる |

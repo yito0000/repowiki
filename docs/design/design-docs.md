@@ -23,7 +23,8 @@ ER 図は Mermaid の `erDiagram` で書き、関係は外部キー制約から�
 
 ## DB 設計の対応範囲
 
-SQL は PostgreSQL から対応する。
+SQL は PostgreSQL から対応し、次に MySQL（MariaDB を含む）に対応する。
+方言は、スキーマの出どころごとに SQL の書き方（バッククォート、`AUTO_INCREMENT` など）から判定する。
 パーサは DDL（`CREATE TABLE`、`ALTER TABLE`、`CREATE INDEX` など）に絞って自前で書く。
 設計書に必要なのは DDL だけで、DDL であれば方言の差は小さい。
 本格的な PostgreSQL のパーサである `pg_query_go` は cgo を必要とし、単一バイナリで配布する前提と合わない。

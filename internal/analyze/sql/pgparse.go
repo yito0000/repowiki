@@ -219,6 +219,8 @@ type stmt struct {
 	p    int
 	// partial は、文の一部の操作を解釈できなかったことを示す（ALTER TABLE の未知の操作など）。
 	partial bool
+	// keepCase は、引用のない識別子の大文字と小文字を保つことを示す（MySQL）。
+	keepCase bool
 }
 
 func (s *stmt) head() string {
@@ -262,6 +264,9 @@ func (s *stmt) name() (string, bool) {
 		return "", false
 	}
 	s.p++
+	if s.keepCase && t.kind == tIdent {
+		return s.src[t.start:t.end], true
+	}
 	return t.text, true
 }
 
@@ -325,7 +330,7 @@ func rawText(src string, toks []token) string {
 	return strings.Join(strings.Fields(src[toks[0].start:toks[len(toks)-1].end]), " ")
 }
 
-func (s *stmt) sub(toks []token) *stmt { return &stmt{src: s.src, toks: toks} }
+func (s *stmt) sub(toks []token) *stmt { return &stmt{src: s.src, toks: toks, keepCase: s.keepCase} }
 
 // rest は今の位置から最後までのトークンを返す。
 func (s *stmt) rest() []token { return s.toks[s.p:] }
@@ -573,7 +578,9 @@ func (s *stmt) names() ([]string, bool) {
 		if len(e) == 0 {
 			return nil, false
 		}
-		if len(e) == 1 && (e[0].kind == tIdent || e[0].kind == tQIdent) {
+		if s.keepCase {
+			out = append(out, s.myIndexColumn(e))
+		} else if len(e) == 1 && (e[0].kind == tIdent || e[0].kind == tQIdent) {
 			out = append(out, e[0].text)
 		} else {
 			out = append(out, rawText(s.src, e))

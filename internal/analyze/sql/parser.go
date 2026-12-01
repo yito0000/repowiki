@@ -31,6 +31,19 @@ type ColumnDef struct {
 	// References は列の制約の REFERENCES。
 	References *Reference
 	Check      string
+	// Comment は列の定義に書かれたコメント（MySQL）。
+	Comment string
+	// First と After は、ALTER TABLE で足すか変える列の位置（MySQL）。
+	First bool
+	After string
+}
+
+// IndexDef はテーブル定義の中のインデックス（MySQL の KEY）。
+type IndexDef struct {
+	Name    string
+	Columns []string
+	Unique  bool
+	Method  string
 }
 
 // Reference は外部キーの参照先。
@@ -56,6 +69,9 @@ type CreateTable struct {
 	IfNotExists bool
 	Columns     []ColumnDef
 	Constraints []Constraint
+	// Indexes と Comment は、テーブル定義の中のインデックスとテーブルのコメント（MySQL）。
+	Indexes []IndexDef
+	Comment string
 }
 
 // AlterKind は ALTER TABLE の操作の種類。
@@ -73,18 +89,26 @@ const (
 	DropConstraint
 	RenameColumn
 	RenameTable
+	// 以下は MySQL の操作。
+	ModifyColumn
+	AddTableIndex
+	DropTableIndex
+	RenameTableIndex
+	DropPrimaryKey
+	SetTableComment
 )
 
 // AlterAction は ALTER TABLE の一つの操作。
 type AlterAction struct {
 	Kind AlterKind
-	// Column は AddColumn の列の定義。
+	// Column は AddColumn と ModifyColumn の列の定義。
 	Column ColumnDef
 	// Name は対象の列か制約の名前。NewName は RENAME の新しい名前。
 	Name, NewName string
-	// Value は SetDefault の式と SetType の型。
+	// Value は SetDefault の式、SetType の型、SetTableComment の文言。
 	Value      string
 	Constraint Constraint
+	Index      IndexDef
 }
 
 // AlterTable は ALTER TABLE。

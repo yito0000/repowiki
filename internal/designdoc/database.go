@@ -242,10 +242,10 @@ func sourcePages(in DatabaseInput, s *dbSource, multi bool) []*Page {
 	for _, t := range s.tables {
 		td, _ := graph.Data[*graph.TableData](t)
 		tp := &Page{Path: s.tablePagePath(t)}
-		tp.heading(1, td.QualifiedName())
+		tp.heading(1, td.DisplayName())
 		tableSection(tp, in, t, 0)
 		pages = append(pages, tp)
-		p.row([]string{mdLink(code(td.QualifiedName()), l.Page(p.Path, tp.Path)), strconv.Itoa(len(columnsOf(g, t.ID))), td.Comment}, t.ID)
+		p.row([]string{mdLink(code(td.DisplayName()), l.Page(p.Path, tp.Path)), strconv.Itoa(len(columnsOf(g, t.ID))), td.Comment}, t.ID)
 	}
 	return pages
 }
@@ -337,7 +337,7 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph
 	for _, t := range shown {
 		inShown[t.ID] = true
 		td, _ := graph.Data[*graph.TableData](t)
-		e := mermaid.Entity{ID: t.ID, Label: td.QualifiedName(), Page: pageOf(t)}
+		e := mermaid.Entity{ID: t.ID, Label: td.DisplayName(), Page: pageOf(t)}
 		for _, c := range columnsOf(g, t.ID) {
 			cd, _ := graph.Data[*graph.ColumnData](c)
 			key := ""
@@ -375,7 +375,7 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph
 		var names, rev []string
 		for _, t := range rest {
 			td, _ := graph.Data[*graph.TableData](t)
-			names = append(names, code(td.QualifiedName()))
+			names = append(names, code(td.DisplayName()))
 			rev = append(rev, t.ID)
 		}
 		p.para("図に載せていないテーブル（外部キーの参照の少ない "+strconv.Itoa(len(rest))+"）："+strings.Join(names, "、"), rev...)
@@ -390,7 +390,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 	if level == 0 {
 		sub = 2
 	} else {
-		p.heading(level, td.QualifiedName())
+		p.heading(level, td.DisplayName())
 	}
 	p.para("定義："+mdLink(code(t.Location.File), l.Source(p.Path, t.Location.File, t.Location.StartLine)), t.ID)
 	if td.Comment != "" {
@@ -446,7 +446,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 			rd, _ := graph.Data[*graph.ColumnData](to)
 			rt, _ := g.Node(rd.Table)
 			rtd, _ := graph.Data[*graph.TableData](rt)
-			label := "FK → " + code(rtd.QualifiedName()+"."+rd.Name)
+			label := "FK → " + code(rtd.DisplayName()+"."+rd.Name)
 			if d, _ := graph.EdgeAttr[graph.ForeignKeyData](e); d.Inferred {
 				label += "（推定）"
 			}
@@ -484,7 +484,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 			kind, def = "チェック制約", code(con.Expr)
 		case "foreign-key":
 			kind = "外部キー"
-			def = "→ " + code(con.RefTable)
+			def = "→ " + code(td.DisplayRef(con.RefTable))
 			if len(con.RefColumns) > 0 {
 				def += " (" + codes(con.RefColumns) + ")"
 			}

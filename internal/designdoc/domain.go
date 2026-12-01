@@ -268,7 +268,7 @@ func Domain(in DomainInput) *Page {
 				if !ok || td == nil || page == "" {
 					continue
 				}
-				p.item("対応するテーブル："+mdLink(code(td.QualifiedName()), in.Links.Page(p.Path, page)), id, e.To)
+				p.item("対応するテーブル："+mdLink(code(td.DisplayName()), in.Links.Page(p.Path, page)), id, e.To)
 			}
 		}
 	}
