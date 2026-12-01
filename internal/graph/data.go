@@ -640,6 +640,17 @@ type ForeignKeyData struct {
 
 func (ForeignKeyData) edgeData() {}
 
+// HandlesData は、実装を一つに決められないインターフェースのメソッドへの handles の辺の属性。
+// このとき、辺の先（インターフェースのメソッド）のノードはない。
+type HandlesData struct {
+	// Interface はメソッドを宣言したインターフェースの ID。
+	Interface string `json:"interface"`
+	// Candidates は実装の候補のメソッドの ID。求められなければ空。
+	Candidates []string `json:"candidates,omitempty"`
+}
+
+func (HandlesData) edgeData() {}
+
 // MapsToData は maps-to の辺の属性。
 type MapsToData struct {
 	// Via は対応を決めた手がかり（gorm、db、TableName、sqlc）。

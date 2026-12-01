@@ -11,6 +11,18 @@ import (
 	"github.com/yito0000/repowiki/internal/graph"
 )
 
+func TestUndefinedEndpoints_InterfaceHandler(t *testing.T) {
+	g := graph.New()
+	const pkg = "example.com/mod/api"
+	g.AddNode(graph.Node{ID: pkg + "#Handler", Kind: graph.KindInterface, Name: "Handler", Data: &graph.DeclData{Package: pkg}})
+	id := graph.EndpointID(pkg+"#Routes", "POST", "/items")
+	g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "POST", Path: "/items", Registrar: pkg + "#Routes"}})
+	g.AddEdge(graph.Edge{From: id, To: pkg + "#Handler.Post", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: pkg + "#Handler"}})
+	if got := UndefinedEndpoints(g); len(got) != 0 {
+		t.Errorf("an endpoint without a single implementation must not be described: %v", got)
+	}
+}
+
 func TestDescribeEndpoints(t *testing.T) {
 	g := graph.New()
 	h := "example.com/mod/api#createOrder"

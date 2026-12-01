@@ -97,7 +97,7 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 		}
 	}
 
-	a := &analyzer{root: root, ex: ex, g: graph.New(), fset: token.NewFileSet(), seenFiles: map[string]bool{}}
+	a := &analyzer{root: root, ex: ex, g: graph.New(), fset: token.NewFileSet(), seenFiles: map[string]bool{}, impls: map[string]map[string]bool{}}
 	for _, m := range mods {
 		if err := a.addModule(m); err != nil {
 			return nil, err
@@ -140,7 +140,9 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 			used = CallGraphCHA
 		}
 	}
+	impls := a.implLists()
 	for _, in := range extracts {
+		in.Impls = impls
 		entry.Extract(in)
 	}
 	// テストの構造は、本体の宣言とファイルのノードがそろってから取り出す
@@ -215,7 +217,9 @@ func dedup(s []string) []string {
 }
 
 type analyzer struct {
-	root      string
+	root string
+	// impls は、インターフェースのメソッドの ID ごとの、メソッド値を通して呼ばれうる実装の ID（addImpl）。
+	impls     map[string]map[string]bool
 	ex        excluder
 	g         *graph.Graph
 	fset      *token.FileSet
