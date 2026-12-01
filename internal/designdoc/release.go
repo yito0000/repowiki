@@ -159,26 +159,7 @@ func Release(g *graph.Graph, l Links) *Page {
 		p.para("クローンにタグが一つもないため、タグの形式を判定できなかった。"+
 			"浅いクローン（"+code("actions/checkout")+" の既定）ではタグが取得されないので、"+code("fetch-depth: 0")+" で取得してから生成するとタグの形式が載る。", modIDs...)
 	} else {
-		var names []string
-		semverCount := 0
-		for _, t := range tags {
-			names = append(names, t.Name)
-			if semver.IsValid(tagVersion(t.Name)) {
-				semverCount++
-			}
-		}
-		sort.SliceStable(names, func(i, j int) bool { return compareTags(names[i], names[j]) > 0 })
-		listed := names[:min(maxListed, len(names))]
-		var ev []string
-		for _, n := range listed {
-			ev = append(ev, graph.TagID(n))
-		}
-		text := "タグは " + strconv.Itoa(len(tags)) + " 件あり、そのうち " + strconv.Itoa(semverCount) + " 件が " + code("v1.2.3") + " の形（semver）である。"
-		text += "新しい順に " + codes(listed)
-		if len(names) > len(listed) {
-			text += " ほか " + strconv.Itoa(len(names)-len(listed)) + " 件"
-		}
-		p.para(text+"。", ev...)
+		tagForms(p, tags, modules)
 	}
 	for _, m := range modules {
 		md, _ := graph.Data[*graph.ModuleData](m)
@@ -383,6 +364,118 @@ func isPolicyDoc(file string) bool {
 		}
 	}
 	return false
+}
+
+// tagForm はタグの形。
+type tagForm int
+
+const (
+	tagOther    tagForm = iota
+	tagSemver           // v1.2.3
+	tagBare             // 1.2.3
+	tagPrefixed         // <接頭辞>/1.2.3 か <接頭辞>/v1.2.3
+)
+
+// fullVersion は、三つの番号がそろった版（v は任意。プレリリースとビルドの情報が続いてもよい）。
+var fullVersion = regexp.MustCompile(`^v?\d+\.\d+\.\d+(?:[-+].*)?$`)
+
+// classifyTag はタグの形と、接頭辞付きのタグの接頭辞を返す。
+func classifyTag(name string) (tagForm, string) {
+	i := strings.LastIndex(name, "/")
+	version := name[i+1:]
+	switch {
+	case !fullVersion.MatchString(version) || !semver.IsValid(tagVersion(name)):
+		return tagOther, ""
+	case i > 0:
+		return tagPrefixed, name[:i]
+	case strings.HasPrefix(version, "v"):
+		return tagSemver, ""
+	}
+	return tagBare, ""
+}
+
+// tagForms は、タグの形ごとの件数、接頭辞のないタグの新しい順の一覧、接頭辞ごとの表を書く。
+func tagForms(p *Page, tags, modules []graph.Node) {
+	count := map[tagForm]int{}
+	byPrefix := map[string][]string{}
+	var plain []string
+	for _, t := range tags {
+		form, prefix := classifyTag(t.Name)
+		count[form]++
+		if form == tagPrefixed {
+			byPrefix[prefix] = append(byPrefix[prefix], t.Name)
+		} else {
+			plain = append(plain, t.Name)
+		}
+	}
+	newest := func(names []string) {
+		sort.SliceStable(names, func(i, j int) bool { return compareTags(names[i], names[j]) > 0 })
+	}
+	newest(plain)
+	listed := plain[:min(maxListed, len(plain))]
+	var ev []string
+	for _, n := range listed {
+		ev = append(ev, graph.TagID(n))
+	}
+	text := "タグは " + strconv.Itoa(len(tags)) + " 件あり、そのうち " + strconv.Itoa(count[tagSemver]) + " 件が " + code("v1.2.3") + " の形（semver）である。"
+	if count[tagBare] > 0 || count[tagPrefixed] > 0 {
+		var rest []string
+		for _, f := range []struct {
+			form  tagForm
+			label string
+		}{{tagBare, code("v") + " のない " + code("1.2.3") + " の形が "}, {tagPrefixed, "接頭辞付きの形が "}, {tagOther, "そのほかが "}} {
+			if count[f.form] > 0 {
+				rest = append(rest, f.label+strconv.Itoa(count[f.form])+" 件")
+			}
+		}
+		text += "ほかに、" + strings.Join(rest, "、") + "ある。"
+	}
+	if len(listed) > 0 {
+		if len(byPrefix) > 0 {
+			text += "接頭辞のないタグは、"
+		}
+		text += "新しい順に " + codes(listed)
+		if len(plain) > len(listed) {
+			text += " ほか " + strconv.Itoa(len(plain)-len(listed)) + " 件"
+		}
+		text += "。"
+	}
+
+	var prefixes []string
+	for pre := range byPrefix {
+		prefixes = append(prefixes, pre)
+		newest(byPrefix[pre])
+	}
+	sort.Strings(prefixes)
+	if len(ev) == 0 {
+		for _, pre := range prefixes {
+			ev = append(ev, graph.TagID(byPrefix[pre][0]))
+		}
+	}
+	p.para(text, ev...)
+	if len(prefixes) == 0 {
+		return
+	}
+	p.header("接頭辞", "件数", "最新のタグ", "モジュール")
+	for _, pre := range prefixes {
+		names := byPrefix[pre]
+		rev := []string{graph.TagID(names[0])}
+		module := ""
+		for _, m := range modules {
+			md, _ := graph.Data[*graph.ModuleData](m)
+			if md == nil || md.Dir != pre {
+				continue
+			}
+			for _, n := range names {
+				if strings.HasPrefix(n[len(pre)+1:], "v") {
+					module = code(md.Path)
+					rev = append(rev, m.ID)
+					break
+				}
+			}
+		}
+		p.row([]string{code(pre), strconv.Itoa(len(names)), code(names[0]), module}, rev...)
+	}
 }
 
 // tagVersion はタグを semver として読める形にする（v の付かないタグにも v を付けて試す）。
