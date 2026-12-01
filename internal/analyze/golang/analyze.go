@@ -91,6 +91,9 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkGOROOT(os.Getenv("GOROOT"), goVersion); err != nil {
+		return nil, err
+	}
 	for _, m := range mods {
 		if err := checkToolchain(m.GoMod, m.File, goVersion); err != nil {
 			return nil, err

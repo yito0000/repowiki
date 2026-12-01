@@ -37,6 +37,9 @@ repowiki --version
 
 ### 基本の流れ
 
+環境変数 `GOROOT` が指すツールチェーンと、PATH で見つかる `go` の版が違うと、解析を始めずにエラーで終わる。
+`GOROOT` を外すか、`$GOROOT/bin` を PATH の先頭に置く。
+
 repowiki は依存モジュールをダウンロードしないので、先に対象のリポジトリで `go mod download` を実行する。
 
 ```bash
