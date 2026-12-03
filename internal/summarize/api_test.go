@@ -23,6 +23,24 @@ func TestUndefinedEndpoints_InterfaceHandler(t *testing.T) {
 	}
 }
 
+func TestRepoHandlers_TypeHandler(t *testing.T) {
+	g := graph.New()
+	const pkg = "example.com/mod/api"
+	typ, method := pkg+"#files", pkg+"#files.ServeHTTP"
+	g.AddNode(graph.Node{ID: typ, Kind: graph.KindType, Name: "files", Data: &graph.DeclData{Package: pkg, Source: "type files struct{}"}})
+	g.AddNode(graph.Node{ID: method, Kind: graph.KindMethod, Name: "files.ServeHTTP", Data: &graph.DeclData{Package: pkg, Source: "func (files) ServeHTTP(w http.ResponseWriter, r *http.Request) {}"}})
+	plain := pkg + "#plain"
+	g.AddNode(graph.Node{ID: plain, Kind: graph.KindType, Name: "plain", Data: &graph.DeclData{Package: pkg, Source: "type plain struct{}"}})
+	for to, want := range map[string]string{typ: method, plain: plain} {
+		id := graph.EndpointID(pkg+"#Routes", "GET", "/"+to)
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "GET", Path: "/" + to, Registrar: pkg + "#Routes"}})
+		g.AddEdge(graph.Edge{From: id, To: to, Kind: graph.EdgeHandles})
+		if hs := repoHandlers(g, id); len(hs) != 1 || hs[0].ID != want {
+			t.Errorf("%s: handlers = %v, want %s", to, hs, want)
+		}
+	}
+}
+
 func TestDescribeEndpoints(t *testing.T) {
 	g := graph.New()
 	h := "example.com/mod/api#createOrder"

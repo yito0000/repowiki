@@ -563,7 +563,7 @@ func (m *model) emit(g *graph.Graph, source, origin string) (int, error) {
 		if t.mysql {
 			td.Dialect = graph.DialectMySQL
 		}
-		if err := g.AddNode(graph.Node{ID: tid, Kind: graph.KindTable, Name: t.schema + "." + t.name, Location: graph.Location{File: t.file, StartLine: t.line}, Data: td}); err != nil {
+		if err := g.AddNode(graph.Node{ID: tid, Kind: graph.KindTable, Name: td.DisplayName(), Location: graph.Location{File: t.file, StartLine: t.line}, Data: td}); err != nil {
 			return n, err
 		}
 		n++

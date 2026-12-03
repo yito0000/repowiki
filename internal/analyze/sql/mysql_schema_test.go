@@ -51,6 +51,10 @@ func TestAnalyze_MySQLSchema(t *testing.T) {
 	g, _ := analyzeMySQL(t, "mysql")
 	orders := graph.TableID("schema.sql", "public", "orders")
 	td := tableOf(t, g, orders)
+	// 根拠のリンクにはノードの名前が出るので、表示名と同じく public を付けない
+	if n, _ := g.Node(orders); n.Name != "orders" {
+		t.Errorf("node name = %q", n.Name)
+	}
 	if td.Dialect != graph.DialectMySQL || td.DisplayName() != "orders" || td.Comment != "orders placed by customers" || !reflect.DeepEqual(td.PrimaryKey, []string{"id"}) {
 		t.Errorf("table = %+v", td)
 	}

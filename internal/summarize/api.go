@@ -61,6 +61,12 @@ func repoHandlers(g *graph.Graph, endpoint string) []graph.Node {
 		if _, ok := graph.Data[*graph.DeclData](h); !ok {
 			return nil
 		}
+		// 型の値を登録したハンドラは、型の宣言ではなく ServeHTTP のメソッドが入出力を決める
+		if h.Kind == graph.KindType {
+			if m, ok := g.Node(h.ID + ".ServeHTTP"); ok {
+				h = m
+			}
+		}
 		out = append(out, h)
 	}
 	return out
