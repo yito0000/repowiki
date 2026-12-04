@@ -1,0 +1,45 @@
+# GoReleaser の設定。v タグの push で .github/workflows/release.yml から動く。
+# 手元での確認は goreleaser release --snapshot --clean。
+version: 2
+
+project_name: repowiki
+
+builds:
+  - id: repowiki
+    main: ./cmd/repowiki
+    binary: repowiki
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: repowiki
+    # v1.1.1 までの手作業の名前（repowiki_1.1.1_linux_amd64.tar.gz）に合わせる。
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+# リリースノートは手で書く。GoReleaser は下書きを作り、公開は人が行う。
+changelog:
+  disable: true
+
+release:
+  draft: true
+  replace_existing_draft: true
