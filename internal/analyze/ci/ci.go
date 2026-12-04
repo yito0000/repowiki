@@ -14,6 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // GitHubActions は GitHub Actions を表す WorkflowData.System の値。
@@ -59,7 +60,10 @@ func analyzeWorkflows(repoRoot string, g *graph.Graph, warn func(string)) error 
 	sort.Strings(names)
 	for _, name := range names {
 		rel := path.Join(WorkflowsDir, name)
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		data, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return err
 		}

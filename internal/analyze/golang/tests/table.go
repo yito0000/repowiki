@@ -4,11 +4,12 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // maxCaseLiteral は一つのケースのリテラルとして持つソースの長さの上限（バイト）。
@@ -20,14 +21,19 @@ var (
 )
 
 // fileSource はファイルの中身を返す。同じファイルは一度だけ読む。
-func fileSource(fset *token.FileSet, f *ast.File) []byte {
+// 実体がリポジトリのルート root の外にあるファイル（外を指すリンク）は読まず、nil を返す。
+func fileSource(root string, fset *token.FileSet, f *ast.File) []byte {
 	name := fset.Position(f.Pos()).Filename
 	srcMu.Lock()
 	defer srcMu.Unlock()
 	if b, ok := srcCache[name]; ok {
 		return b
 	}
-	b, err := os.ReadFile(name)
+	rel, err := filepath.Rel(root, name)
+	if err != nil {
+		return nil
+	}
+	b, err := repofs.ReadFile(root, rel)
 	if err != nil {
 		return nil
 	}
@@ -76,7 +82,7 @@ func pkgTables(fset *token.FileSet, files []*ast.File, info *types.Info) map[typ
 // テーブル駆動テストとし、ケースの数と各ケースのソースを d に入れる。リテラルを変数に入れた場合は、同じ関数の中の代入と、
 // テストファイルのパッケージの変数の初期値（pkgVars）を辿る。
 // ヘルパー関数にケースを渡す書き方は、ここでは見つからないのでテーブル駆動にしない（ケースの数を推測しない）。
-func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.FuncDecl, d *graph.TestFuncData, pkgVars map[types.Object]tableLit) {
+func detectTable(root string, fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.FuncDecl, d *graph.TestFuncData, pkgVars map[types.Object]tableLit) {
 	assigned := map[types.Object]*ast.CompositeLit{}
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
 		switch x := n.(type) {
@@ -129,7 +135,7 @@ func detectTable(fset *token.FileSet, f *ast.File, info *types.Info, fd *ast.Fun
 		d.Table = true
 		d.Cases = len(lit.Elts)
 		for _, e := range lit.Elts {
-			s := source(fset, litFile, e)
+			s := source(root, fset, litFile, e)
 			if len(s) > maxCaseLiteral {
 				s = s[:maxCaseLiteral] + "…"
 			}

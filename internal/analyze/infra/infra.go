@@ -7,13 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // skipDirs は降りないディレクトリ。.terraform は terraform init が取得したモジュールとプロバイダを置く。
@@ -60,7 +60,7 @@ func Analyze(repoRoot, outDir string, g *graph.Graph, warn func(string)) error {
 	if err != nil {
 		return err
 	}
-	read := func(rel string) ([]byte, error) { return os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel))) }
+	read := func(rel string) ([]byte, error) { return repofs.ReadFile(repoRoot, rel) }
 	var nodes []graph.Node
 	var edges []graph.Edge
 
@@ -141,6 +141,9 @@ func Analyze(repoRoot, outDir string, g *graph.Graph, warn func(string)) error {
 		}
 		base := path.Base(f)
 		data, err := read(f)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return err
 		}
@@ -178,6 +181,9 @@ func Analyze(repoRoot, outDir string, g *graph.Graph, warn func(string)) error {
 			continue
 		}
 		data, err := read(f)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue
+		}
 		if err != nil {
 			return err
 		}

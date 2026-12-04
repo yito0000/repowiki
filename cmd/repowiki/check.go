@@ -19,6 +19,7 @@ import (
 	"github.com/yito0000/repowiki/internal/config"
 	"github.com/yito0000/repowiki/internal/reference"
 	"github.com/yito0000/repowiki/internal/render"
+	"github.com/yito0000/repowiki/internal/repofs"
 	"github.com/yito0000/repowiki/internal/vcs"
 	"github.com/yito0000/repowiki/internal/verify"
 )
@@ -32,6 +33,15 @@ type analysis struct {
 
 // analyzeRepo は generate と check で共通の規則でリポジトリを解析する。
 func analyzeRepo(ctx context.Context, repo, out string, cfg config.Config, cg golang.CallGraphMode, warn func(string)) (*analysis, error) {
+	// 実体がリポジトリの外にあるファイルは、どの解析も読まない（repofs.ReadFile）。ここで一度だけ警告する。
+	// リンク先は利用者の手元のパスなので、警告には含めない
+	links, err := repofs.OutsideLinks(repo, []string{out})
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range links {
+		warn(l + " is a symbolic link to outside the repository; it is not read")
+	}
 	gres, err := golang.Analyze(ctx, golang.Options{RepoRoot: repo, OutDir: out, GOOS: cfg.GOOS, GOARCH: cfg.GOARCH, Warn: warn, CallGraph: cg})
 	if err != nil {
 		return nil, err

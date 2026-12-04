@@ -104,6 +104,29 @@ func TestLink(t *testing.T) {
 	}
 }
 
+func TestLink_Schemes(t *testing.T) {
+	o := Options{RepoRoot: "/r", WikiDir: "/r/wiki", DestDir: "/r/site"}
+	// http、https、mailto 以外のスキームは空になる。大文字と小文字、前後の空白、途中のタブと改行で判定をすり抜けない
+	for _, target := range []string{
+		"javascript:alert(1)",
+		" JavaScript:alert(1)",
+		"java\tscript:alert(1)",
+		"java\nscript:alert(1)",
+		"\x01javascript:alert(1)",
+		"data:text/html,x",
+		"vbscript:x",
+	} {
+		if got := o.Link("index.md", target); got != "" {
+			t.Errorf("Link(%q) = %q, want empty", target, got)
+		}
+	}
+	for _, target := range []string{"https://example.com", "HTTP://example.com", "mailto:a@example.com"} {
+		if got := o.Link("index.md", target); got != target {
+			t.Errorf("Link(%q) = %q, want unchanged", target, got)
+		}
+	}
+}
+
 // buildFrom は wiki から HTML を組み立てる。dest はリポジトリ直下の site/。
 func buildFrom(t *testing.T, repo, wiki string) *Result {
 	t.Helper()

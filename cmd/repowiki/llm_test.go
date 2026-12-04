@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -314,5 +315,35 @@ func TestRun_LLMVersionChange(t *testing.T) {
 	code, _, stderr := runCLI("generate", repo, "--out", out)
 	if code != 0 || calls.Load() != 0 {
 		t.Errorf("after the version change: exit %d, calls %d: %s", code, calls.Load(), stderr)
+	}
+}
+
+func TestRun_LLMOutsideSymlink(t *testing.T) {
+	var mu sync.Mutex
+	var prompts []string
+	fakeLLM(t, func(_ *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		mu.Lock()
+		prompts = append(prompts, r.Prompt)
+		mu.Unlock()
+		return llm.Response{}, nil
+	})
+	repo, secret := outsideLinkRepo(t)
+	// 要約のプロンプトにはソースの本文が入る。関数の中のコメントは解析のグラフには入らず、本文を読んだときだけ現れる
+	src := filepath.Join(filepath.Dir(secret), "secret.go")
+	os.WriteFile(src, []byte("package core\n\nfunc secret() int {\n\treturn 1 /* SECRET-TOKEN */\n}\n"), 0o644)
+	if err := os.Symlink(src, filepath.Join(repo, "core", "secret.go")); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr := runCLI("generate", repo, "--out", filepath.Join(repo, "wiki"))
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if len(prompts) == 0 {
+		t.Fatal("the fake LLM was not called")
+	}
+	for _, p := range prompts {
+		if strings.Contains(p, "SECRET-TOKEN") {
+			t.Errorf("a prompt contains the content of the file outside the repository:\n%s", p)
+		}
 	}
 }

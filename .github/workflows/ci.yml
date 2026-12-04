@@ -3,21 +3,72 @@ on:
   push:
     branches: [main]
   pull_request:
+  # 脆弱性はコードを変えなくても後から公表されるので、週に一度（月曜 0:00 UTC）検査する
+  schedule:
+    - cron: "0 0 * * 1"
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+
+  # 依存と標準ライブラリの既知の脆弱性のうち、実際に呼んでいるものを報告する。
+  # 配布するバイナリと同じく、Go は go.mod の go 行ではなく 1.27 系の最新を使う
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+      - run: go tool govulncheck ./...
+
+  # コミットに入ったシークレットを、pre-commit フックと同じ版と設定（.gitleaks.toml）で検査する。
+  # 検査するのは PR または push で増えたコミットだけ。新しいブランチの push では全履歴を検査する
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+      - name: gitleaks
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          range=""
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE..$HEAD_SHA"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="$BEFORE..$HEAD_SHA"
+          fi
+          if [ -n "$range" ]; then
+            go tool gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts "$range"
+          else
+            go tool gitleaks git --no-banner --redact --config .gitleaks.toml
+          fi

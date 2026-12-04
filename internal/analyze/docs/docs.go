@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // skipDirs は降りないディレクトリ。.github は CONTRIBUTING.md などを置く場所なので降りる。
@@ -56,7 +57,10 @@ func Analyze(repoRoot, outDir string, g *graph.Graph) error {
 	}
 	sort.Strings(rels)
 	for _, rel := range rels {
-		data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+		data, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return err
 		}

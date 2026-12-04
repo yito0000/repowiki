@@ -1,10 +1,9 @@
 package infra
 
 import (
+	"errors"
 	"fmt"
-	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	ctyjson "github.com/zclconf/go-cty/cty/json"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // tfModule は一つのディレクトリ（Terraform のモジュール）から読んだもの。
@@ -47,7 +47,10 @@ func readTerraform(repoRoot, dir string, tfFiles, tfvarsFiles []string, warn fun
 	m := &tfModule{dir: dir, vars: map[string]cty.Value{}, envs: map[string]map[string]cty.Value{}, base: map[string]cty.Value{}}
 	p := hclparse.NewParser()
 	for _, rel := range tfFiles {
-		src, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+		src, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -117,7 +120,10 @@ func readTerraform(repoRoot, dir string, tfFiles, tfvarsFiles []string, warn fun
 		}
 	}
 	for _, rel := range tfvarsFiles {
-		src, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+		src, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

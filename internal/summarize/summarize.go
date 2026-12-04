@@ -9,8 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,6 +17,7 @@ import (
 	"github.com/yito0000/repowiki/internal/cache"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // 節の識別子。ページの種類ごとに決め、応答のスキーマの enum で縛る。
@@ -645,8 +644,12 @@ func (r *Runner) fileAllowed(t *task) []string {
 	return ids
 }
 
+// readSource はソースファイルを読む。実体がリポジトリの外にあるファイル（外を指すリンク）は、中身を空として扱う。
 func readSource(root, rel string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	data, err := repofs.ReadFile(root, rel)
+	if errors.Is(err, repofs.ErrOutside) {
+		return "", nil
+	}
 	if err != nil {
 		return "", err
 	}

@@ -7,7 +7,8 @@ import (
 
 // Inline は、render が書く範囲のインラインの構文（リンク、コードスパン、強調、バックスラッシュのエスケープ）を HTML にする。
 // 範囲外の構文（画像など）と、HTML として意味を持つ文字は、文字としてエスケープして出す。
-// link はリンクの宛先を書き換える関数。nil ならそのまま使う。
+// link はリンクの宛先を書き換える関数。nil ならそのまま使う（安全でないスキームは除く）。
+// link が空の文字列を返した宛先はリンクにせず、文字として出す。
 func Inline(s string, link func(string) string) string {
 	var sb strings.Builder
 	inline(&sb, s, link)
@@ -48,6 +49,14 @@ func inline(sb *strings.Builder, s string, link func(string) string) {
 				href := target
 				if link != nil {
 					href = link(target)
+				} else if unsafeScheme(target) {
+					href = ""
+				}
+				if href == "" && target != "" {
+					// 安全でないスキームなどでリンクにできない宛先は、元の書き方のまま文字として出す
+					sb.WriteString(html.EscapeString("[" + text + "](" + target + ")"))
+					i = end
+					continue
 				}
 				sb.WriteString(`<a href="` + html.EscapeString(href) + `">`)
 				inline(sb, text, link)
