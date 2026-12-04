@@ -6,7 +6,6 @@ package apidef
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // skipDirs は降りないディレクトリ。
@@ -59,9 +59,12 @@ func Analyze(repoRoot, outDir string, g *graph.Graph, warn func(string)) error {
 	}
 	sort.Strings(specs)
 	sort.Strings(protos)
-	read := func(rel string) ([]byte, error) { return os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel))) }
+	read := func(rel string) ([]byte, error) { return repofs.ReadFile(repoRoot, rel) }
 	for _, rel := range specs {
 		data, err := read(rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return err
 		}
@@ -73,6 +76,9 @@ func Analyze(repoRoot, outDir string, g *graph.Graph, warn func(string)) error {
 	}
 	for _, rel := range protos {
 		data, err := read(rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue
+		}
 		if err != nil {
 			return err
 		}

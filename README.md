@@ -24,6 +24,12 @@ repowiki --version
 ```
 
 [Releases](https://github.com/yito0000/repowiki/releases) には、linux、darwin、windows のバイナリもある。
+v1.1.1 より後のアーカイブには build provenance の attestation を付けている。次のコマンドで、このリポジトリのリリースのワークフローで作られたことを確かめられる。
+
+```bash
+gh attestation verify <アーカイブ> --repo yito0000/repowiki
+```
+
 実行時に要るものは、コマンドによって異なる。
 
 | コマンド | Go のツールチェーン | Claude Code |
@@ -383,6 +389,8 @@ jobs:
 - `language` は LLM が書く本文にだけ反映される。見出しと表の列名は日本語に固定している
 - CI で API キーや長期トークンを使って `generate` を動かす構成は確かめていない。CI では `check` と `html` を使う
 - 質問応答（埋め込み検索とグラフ探索の併用）は作らない
+- 実体がリポジトリの外にあるファイル（外を指すシンボリックリンク）は、文書、SQL、IaC、CI の定義、要約に渡すソースのどれとしても読まない。見つけたリンクはパスを示して警告する。リポジトリの中を指すリンクは読む
+- 閲覧用の HTML では、`http`、`https`、`mailto` 以外のスキームのリンク（`javascript:` など）はリンクにせず、文字として出す
 
 ## 開発
 
@@ -410,6 +418,19 @@ go tool gitleaks git --no-banner --redact --config .gitleaks.toml
 - 共有ルールは [.gitleaks.toml](.gitleaks.toml) に置く。中身は gitleaks の既定ルール（API キー、トークン、秘密鍵など）にメールアドレスの検出を足したもの
 - 氏名や住所など個人固有の文字列は、書くこと自体が漏洩になる。gitignore 済みの `.gitleaks.local.toml` に書く。雛形は [.gitleaks.local.toml.example](.gitleaks.local.toml.example)。このファイルがあると、pre-commit は `.gitleaks.toml` の代わりにこちらを使う。全履歴の検査では `--config .gitleaks.local.toml` を指定する
 - 誤検知は該当行に `gitleaks:allow` コメントを付けて回避する
+- CI（`.github/workflows/ci.yml` の `secrets`）も、push と PR のたびに増えたコミットを `.gitleaks.toml` で検査する。フックを入れていない環境からのコミットもここで止まる。`.gitleaks.local.toml` は CI にないので、個人固有のルールは手元のフックで守る
+
+### 脆弱性の検査
+
+[govulncheck](https://go.dev/doc/security/vuln/) も `go tool` でピン留めしている。依存と標準ライブラリの既知の脆弱性のうち、実際に呼んでいるものを報告する。
+
+```bash
+go tool govulncheck ./...
+```
+
+CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これを実行する。脆弱性はコードを変えなくても後から公表されるからである。
+あわせて、CodeQL（`.github/workflows/codeql.yml`）が Go のコードとワークフローを解析し、Dependabot（`.github/dependabot.yml`）が依存と action の更新を週に一度提案する。
+ワークフローの action はコミットの SHA で固定し、行末のコメントに版を書いている。
 
 ### コードの構成
 

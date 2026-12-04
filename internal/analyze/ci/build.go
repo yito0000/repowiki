@@ -4,13 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // skipDirs は、ビルドの設定と文書を探すときに降りないディレクトリ。
@@ -59,7 +59,10 @@ func analyzeBuild(repoRoot string, g *graph.Graph, warn func(string)) (*buildFil
 	}
 	sort.Strings(rels)
 	for _, rel := range rels {
-		data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+		data, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			continue // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return nil, err
 		}

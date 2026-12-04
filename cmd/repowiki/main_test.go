@@ -198,3 +198,40 @@ func TestRun_GoReleaserTargetWarning(t *testing.T) {
 		})
 	}
 }
+
+// outsideLinkRepo は、CHANGELOG.md がリポジトリの外の SECRET-TOKEN を含むファイルを指すリポジトリを作る。
+// CHANGELOG の見出しはリリースのページにそのまま載るので、読んでしまえば wiki に現れる。
+// シンボリックリンクを作れない環境ではテストを飛ばす。リポジトリとリンク先のパスを返す。
+func outsideLinkRepo(t *testing.T) (repo, secret string) {
+	t.Helper()
+	base := t.TempDir()
+	repo = filepath.Join(base, "repo")
+	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	secret = filepath.Join(base, "outside", "credentials")
+	os.MkdirAll(filepath.Dir(secret), 0o755)
+	os.WriteFile(secret, []byte("# Changelog\n\n## SECRET-TOKEN\n\n- SECRET-TOKEN\n"), 0o644)
+	if err := os.Symlink(secret, filepath.Join(repo, "CHANGELOG.md")); err != nil {
+		t.Skipf("symbolic links are not available: %v", err)
+	}
+	return repo, secret
+}
+
+func TestRun_OutsideSymlink(t *testing.T) {
+	repo, secret := outsideLinkRepo(t)
+	out := filepath.Join(repo, "wiki")
+	code, _, stderr := runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 0 {
+		t.Fatalf("exit code = %d, stderr = %s", code, stderr)
+	}
+	for p, content := range snapshot(t, out) {
+		if strings.Contains(content, "SECRET-TOKEN") {
+			t.Errorf("%s contains the content of the file outside the repository", p)
+		}
+	}
+	if !strings.Contains(stderr, "CHANGELOG.md") {
+		t.Errorf("stderr does not warn about CHANGELOG.md: %s", stderr)
+	}
+	if strings.Contains(stderr, secret) || strings.Contains(stderr, filepath.ToSlash(secret)) || strings.Contains(stderr, "credentials") {
+		t.Errorf("stderr must not contain the link target: %s", stderr)
+	}
+}

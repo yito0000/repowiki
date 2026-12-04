@@ -27,6 +27,8 @@ type Input struct {
 	Graph *graph.Graph
 	// Rel は絶対パスをリポジトリのルートからの相対パスにする。
 	Rel func(string) string
+	// Root はリポジトリのルートの絶対パス。テストのソースは、実体がこの中にあるときだけ読む。
+	Root string
 }
 
 // Extract はテストの構造を構造グラフに入れる。
@@ -83,7 +85,7 @@ func addTestFunc(in Input, p *packages.Package, f *ast.File, fd *ast.FuncDecl, k
 	pkgPath := p.PkgPath
 	file := in.Rel(in.Fset.Position(f.Pos()).Filename)
 	start, end := in.Fset.Position(fd.Pos()).Line, in.Fset.Position(fd.End()).Line
-	d := &graph.TestFuncData{Package: pkgPath, Decl: graph.DeclID(pkgPath, fd.Name.Name), Kind: kind, Source: source(in.Fset, f, fd)}
+	d := &graph.TestFuncData{Package: pkgPath, Decl: graph.DeclID(pkgPath, fd.Name.Name), Kind: kind, Source: source(in.Root, in.Fset, f, fd)}
 	targets := map[string]bool{}
 	testdata := map[string]bool{}
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
@@ -112,7 +114,7 @@ func addTestFunc(in Input, p *packages.Package, f *ast.File, fd *ast.FuncDecl, k
 	for s := range testdata {
 		d.Testdata = append(d.Testdata, s)
 	}
-	detectTable(in.Fset, f, p.TypesInfo, fd, d, tables)
+	detectTable(in.Root, in.Fset, f, p.TypesInfo, fd, d, tables)
 	id := graph.TestFuncID(pkgPath, fd.Name.Name)
 	if err := g.AddNode(graph.Node{ID: id, Kind: graph.KindTestFunc, Name: fd.Name.Name, Location: graph.Location{File: file, StartLine: start, EndLine: end}, Data: d}); err != nil {
 		return
@@ -206,13 +208,13 @@ func joinedTestdata(call *ast.CallExpr) string {
 	return path.Join(parts...)
 }
 
-func source(fset *token.FileSet, f *ast.File, n ast.Node) string {
+func source(root string, fset *token.FileSet, f *ast.File, n ast.Node) string {
 	tf := fset.File(f.Pos())
 	if tf == nil {
 		return ""
 	}
 	start, end := tf.Offset(n.Pos()), tf.Offset(n.End())
-	src := fileSource(fset, f)
+	src := fileSource(root, fset, f)
 	if src == nil || end > len(src) {
 		return ""
 	}
