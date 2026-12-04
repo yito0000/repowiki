@@ -3,7 +3,7 @@ module github.com/yito0000/repowiki
 go 1.27.0
 
 require (
-	github.com/emicklei/proto v1.14.0
+	github.com/emicklei/proto v1.14.3
 	github.com/hashicorp/hcl/v2 v2.25.0
 	github.com/zclconf/go-cty v1.19.0
 	golang.org/x/mod v0.43.0
