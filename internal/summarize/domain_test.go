@@ -80,6 +80,7 @@ func TestDescribeDomain_Key(t *testing.T) {
 	if res := DescribeDomain(context.Background(), opts, Glossary{}, types); res.Calls != 1 || len(res.Types["m/shop#Order"]) != 1 {
 		t.Fatalf("first = %+v", res)
 	}
+	checkPromptGolden(t, "domain", fake.calls[0].Prompt)
 	if res := DescribeDomain(context.Background(), opts, Glossary{}, types); res.Calls != 0 {
 		t.Errorf("second = %+v", res)
 	}

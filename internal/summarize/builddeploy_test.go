@@ -79,6 +79,9 @@ func TestDescribeBuildDeploy(t *testing.T) {
 		if slices.Contains(req.Targets, job) && !strings.Contains(req.Prompt, "goreleaser release --clean") {
 			t.Errorf("the prompt must contain the run of the step:\n%s", req.Prompt)
 		}
+		if slices.Contains(req.Targets, job) {
+			checkPromptGolden(t, "build-deploy", req.Prompt)
+		}
 	}
 
 	// 二回目：キャッシュから読み、呼ばない

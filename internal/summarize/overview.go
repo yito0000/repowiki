@@ -85,7 +85,7 @@ func overviewEntries(g *graph.Graph) [][2]any {
 // 共通の部品、モジュール要約のキー、機能の一覧（slug と title）、作られるページ（パス、題、キー）から作る。
 // 設計書の本文ではなくキーを使うので、内容の変わらない再生成では作り直さない。
 func OverviewKey(opts Options, in OverviewInput) string {
-	parts := []string{"overview", TemplateVersion, opts.Models.Page}
+	parts := []string{KindOverview, templateVersion(KindOverview), opts.Models.Page}
 	parts = append(parts, opts.Common...)
 	var mods []string
 	for id := range in.Modules {

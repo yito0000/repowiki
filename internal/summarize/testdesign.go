@@ -41,7 +41,7 @@ func TestDesignPrompt(opts Options, pkg string, funcs []graph.Node) (string, []s
 		"whether some cases aim at boundary values, whether error paths and abnormal inputs are tested, and which branches look unreached by any case. "+
 		"Base the judgment only on the case literals and the function sources given below. Write one or two short blocks for each test with `target` set to its id, "+
 		"and list both the test and the functions in `evidence`. Do not suggest new tests.", TestDesignSections))
-	keyParts := []string{"testdesign", TemplateVersion, opts.Models.Summary}
+	keyParts := []string{KindTestDesign, templateVersion(KindTestDesign), opts.Models.Summary}
 	keyParts = append(keyParts, opts.Common...)
 	var targets, allowed []string
 	fmt.Fprintf(&sb, "\nPackage: %s\n", pkg)

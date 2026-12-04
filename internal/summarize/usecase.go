@@ -122,7 +122,7 @@ func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, d
 		"For a candidate call, never state which implementation is called; say that one of the candidates is called. "+
 		"Write a few short blocks for each use case with `target` set to its id, and list in `evidence` the functions the block is about.", UseCaseSections))
 	sb.WriteString(glossary.Text())
-	keyParts := []string{"usecase", TemplateVersion, opts.Models.Page}
+	keyParts := []string{KindUseCase, templateVersion(KindUseCase), opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
 	keyParts = append(keyParts, "depth="+strconv.Itoa(depth), glossary.Key())
 	var targets, allowed []string
@@ -219,7 +219,7 @@ func SelectRules(ctx context.Context, opts Options, glossary Glossary, candidate
 		sb.WriteString(r.header("Among the candidate functions below, choose the ones that implement a business rule or an invariant of the domain (for example, a validation of an order or a condition for a state change), "+
 			"and for each chosen function write one or two short blocks that state the rule, with `target` set to its id. Write nothing for a function that is only technical. Choosing none is a correct answer.", RuleSections))
 		sb.WriteString(glossary.Text())
-		keyParts := []string{"rules", TemplateVersion, opts.Models.Page}
+		keyParts := []string{KindRules, templateVersion(KindRules), opts.Models.Page}
 		keyParts = append(keyParts, opts.Common...)
 		keyParts = append(keyParts, glossary.Key())
 		for _, id := range group {

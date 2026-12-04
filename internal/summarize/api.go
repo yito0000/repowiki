@@ -91,7 +91,7 @@ func DescribeEndpoints(ctx context.Context, opts Options, g *graph.Graph) APIRes
 			var sb strings.Builder
 			sb.WriteString(r.header("Describe the input and output of each HTTP endpoint below: what the request carries (path parameters, query parameters, and body) and what the response returns, with its main status codes. "+
 				"Base the description only on the handler source given below. Write one short block for each endpoint with `target` set to its id, and list the handler in `evidence`.", APISections))
-			keyParts := []string{"api", TemplateVersion, opts.Models.Page}
+			keyParts := []string{KindAPI, templateVersion(KindAPI), opts.Models.Page}
 			keyParts = append(keyParts, opts.Common...)
 			var targets, allowed []string
 			handlersOf := map[string][]string{}

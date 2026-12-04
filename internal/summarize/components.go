@@ -107,7 +107,7 @@ func GroupPackages(ctx context.Context, opts Options, reg *registry.Registry, ne
 // ComponentsKey はコンポーネントの説明のキャッシュキー。
 // 共通の部品、用語集、コンポーネント（slug、title）と、その members のパッケージの要約から作る。
 func ComponentsKey(opts Options, units []registry.Unit, summaries map[string][]llm.Block, glossary Glossary) string {
-	keyParts := []string{"components", TemplateVersion, opts.Models.Page}
+	keyParts := []string{KindComponents, templateVersion(KindComponents), opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
 	keyParts = append(keyParts, glossary.Key())
 	sorted := slices.Clone(units)

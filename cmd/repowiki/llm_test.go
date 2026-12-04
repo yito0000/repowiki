@@ -283,3 +283,36 @@ func TestRun_LLMUsageLimitAtOverview(t *testing.T) {
 		t.Error("the pages must not be written")
 	}
 }
+
+func TestGoMinorVersion(t *testing.T) {
+	for in, want := range map[string]string{
+		"go1.27.3":            "go1.27",
+		"go1.27":              "go1.27",
+		"go1.28rc1":           "go1.28",
+		"go1.27.3 X:jsonv2":   "go1.27",
+		"devel go1.28-abcdef": "devel go1.28-abcdef",
+		"":                    "",
+	} {
+		if got := goMinorVersion(in); got != want {
+			t.Errorf("goMinorVersion(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestRun_LLMVersionChange は、repowiki の版だけが変わった生成で LLM を呼ばないことを確かめる。
+func TestRun_LLMVersionChange(t *testing.T) {
+	calls := fakeLLM(t, nil)
+	repo, out := fixtureRepo(t)
+	saved := version
+	t.Cleanup(func() { version = saved })
+	version = "v1.1.1"
+	if code, _, stderr := runCLI("generate", repo, "--out", out); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	calls.Store(0)
+	version = "v1.1.2"
+	code, _, stderr := runCLI("generate", repo, "--out", out)
+	if code != 0 || calls.Load() != 0 {
+		t.Errorf("after the version change: exit %d, calls %d: %s", code, calls.Load(), stderr)
+	}
+}
