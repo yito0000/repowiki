@@ -24,6 +24,7 @@ func TestDescribeInfrastructure(t *testing.T) {
 	if res.Calls != 1 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)
 	}
+	checkPromptGolden(t, "infrastructure", fake.calls[0].Prompt)
 	api := "docker-compose.yml#services.api"
 	if b := res.Resources[api]; len(b) != 1 || !slices.Equal(b[0].Evidence, []string{api}) {
 		t.Errorf("api blocks = %+v (the evidence must be the resource node)", b)

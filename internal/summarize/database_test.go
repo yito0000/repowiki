@@ -41,6 +41,9 @@ func TestDescribeTables(t *testing.T) {
 	}
 	orders := "db:db/migrations#public.orders"
 	for _, req := range fake.calls {
+		if slices.Contains(req.Targets, orders) {
+			checkPromptGolden(t, "database", req.Prompt)
+		}
 		if slices.Contains(req.Targets, orders+".status") || strings.Contains(req.Prompt, "注文の状態") {
 			t.Errorf("a commented column must not be passed to the LLM:\n%s", req.Prompt)
 		}

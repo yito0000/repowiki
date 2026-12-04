@@ -170,7 +170,7 @@ func DescribeDomain(ctx context.Context, opts Options, glossary Glossary, types 
 	sb.WriteString(r.header("Describe each domain type below: which concept of the business domain it represents, and how it relates to the other domain types. "+
 		"Write one or two short blocks for each type with `target` set to its id. Do not list its fields.", DomainSections))
 	sb.WriteString(glossary.Text())
-	keyParts := []string{"domain", TemplateVersion, opts.Models.Page}
+	keyParts := []string{KindDomain, templateVersion(KindDomain), opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
 	keyParts = append(keyParts, glossary.Key())
 	allowed := slices.Clone(types)

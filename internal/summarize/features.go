@@ -255,7 +255,7 @@ type FeatureResult struct {
 // 共通の部品、用語集、その機能の項目（slug、title、members）、members のノードの内容、例のコード、関係する要約から作る。
 func FeatureKey(opts Options, glossary Glossary, in FeatureInput, packages map[string][]llm.Block) string {
 	g := opts.Graph
-	parts := []string{"feature", TemplateVersion, opts.Models.Page}
+	parts := []string{KindFeature, templateVersion(KindFeature), opts.Models.Page}
 	parts = append(parts, opts.Common...)
 	parts = append(parts, glossary.Key(), in.Unit.Slug, in.Unit.Title)
 	for _, id := range in.Members {

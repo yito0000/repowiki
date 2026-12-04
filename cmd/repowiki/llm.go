@@ -92,8 +92,8 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	opts := summarize.Options{
 		Graph: res.Graph, RepoRoot: repo, Client: client, Store: store,
 		Models: summarize.Models{Summary: cfg.Models.Summary, Page: cfg.Models.Page},
-		// 認証の環境変数はキーに入れない
-		Common:       []string{version, res.GOOS + "/" + res.GOARCH, res.GoVersion, cfg.Instructions, cfg.Language, strconv.FormatBool(f.userSettings), "callgraph=" + string(res.CallGraph)},
+		// 認証の環境変数はキーに入れない。repowiki の版も入れず、プロンプトの変更は種類ごとのテンプレートの版で判定する
+		Common:       []string{res.GOOS + "/" + res.GOARCH, goMinorVersion(res.GoVersion), cfg.Instructions, cfg.Language, strconv.FormatBool(f.userSettings), "callgraph=" + string(res.CallGraph)},
 		Language:     cfg.Language,
 		Instructions: cfg.Instructions,
 		Concurrency:  f.concurrency,
@@ -117,7 +117,7 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, describing the infrastructure up to 1 more, grouping and describing the features up to %d more, and describing the endpoints up to %d more",
 		plan.Misses, plan.Total, plan.Tokens, workflows, len(dbSources), len(feats.Units)+1, summarize.APICalls(res.Graph))
 	if plan.Invalidated > 0 {
-		logf("%d of them were cached before but cannot be reused because the repowiki version, prompt template, models, build configuration, Go version, language, or instructions changed", plan.Invalidated)
+		logf("%d of them were cached before but cannot be reused because the prompt template, models, build configuration, Go minor version, language, or instructions changed", plan.Invalidated)
 	}
 	result := runner.Run(ctx)
 	logf("made %d LLM calls; total cost $%.4f", result.Calls, result.Cost)
@@ -398,4 +398,22 @@ func usageStopMessage(mon *llm.UsageMonitor, limit int, stage string, left int) 
 		}
 	}
 	return msg + fmt.Sprintf("; %d calls are left. Finished summaries are cached; run generate again later to continue. The pages were not written.", left)
+}
+
+// goMinorVersion は go env GOVERSION の値から、キャッシュキーに入れる Go のメジャー版とマイナー版（go1.27）を取り出す。
+// パッチ版の更新で標準ライブラリの公開 API は変わらないので、パッチ版では要約を作り直さない。
+// go1.N の形で始まらない値（devel の版など）はそのまま返す。
+func goMinorVersion(v string) string {
+	rest, ok := strings.CutPrefix(v, "go1.")
+	if !ok {
+		return v
+	}
+	n := 0
+	for n < len(rest) && rest[n] >= '0' && rest[n] <= '9' {
+		n++
+	}
+	if n == 0 {
+		return v
+	}
+	return "go1." + rest[:n]
 }

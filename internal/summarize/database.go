@@ -118,7 +118,7 @@ func databasePrompt(r *Runner, g *graph.Graph, source string, tables []graph.Nod
 	sb.WriteString(r.header("Describe the purpose of the database tables and columns below: what each table records and what each column means. "+
 		"Base the description on the names, the types, the constraints, and the Go types that read or write the table; do not guess business rules that are not visible there. "+
 		"Write one short block for each given target, with `target` set to that target. Skip a target only when nothing can be said about it.", DatabaseSections))
-	keyParts := []string{"database", TemplateVersion, r.opts.Models.Page}
+	keyParts := []string{KindDatabase, templateVersion(KindDatabase), r.opts.Models.Page}
 	keyParts = append(keyParts, r.opts.Common...)
 	keyParts = append(keyParts, source)
 	var targets, allowed []string

@@ -38,6 +38,11 @@ func TestJudgeTests(t *testing.T) {
 	if res.Calls != 2 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)
 	}
+	for _, c := range fake.calls {
+		if slices.Contains(c.Targets, graph.TestFuncID("m/calc", "TestParse")) {
+			checkPromptGolden(t, "testdesign", c.Prompt)
+		}
+	}
 	t.Run("空の文字列のケースと len(s) == 0 の分岐で、判断の根拠が TestParse と Parse になる", func(t *testing.T) {
 		var req = fake.calls[0]
 		for _, c := range fake.calls {

@@ -67,6 +67,7 @@ func TestDescribeOverview_CommandAndLibrary(t *testing.T) {
 		t.Fatalf("result = %+v", res)
 	}
 	req := fake.calls[0]
+	checkPromptGolden(t, "overview", req.Prompt)
 	if req.Stage != llm.StagePage || req.Model != "opus" || !slices.Equal(req.Sections, OverviewSections) {
 		t.Errorf("request = stage %v, model %q, sections %v", req.Stage, req.Model, req.Sections)
 	}

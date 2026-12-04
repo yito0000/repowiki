@@ -21,9 +21,6 @@ import (
 	"github.com/yito0000/repowiki/internal/llm"
 )
 
-// TemplateVersion はプロンプトのテンプレートの版。テンプレートを変えたら上げる。キャッシュキーに入る。
-const TemplateVersion = "1"
-
 // 節の識別子。ページの種類ごとに決め、応答のスキーマの enum で縛る。
 var (
 	FileSections    = []string{"overview", "details"}
@@ -51,7 +48,8 @@ type Options struct {
 	Client llm.Client
 	Store  *cache.Store
 	Models Models
-	// Common はすべてのキーに入れる部品（repowiki の版、ビルド構成、Go の版、生成の指示、言語、--user-settings の有無）。
+	// Common はすべてのキーに入れる部品（ビルド構成、Go のマイナー版、生成の指示、言語、--user-settings の有無など）。
+	// repowiki の版は入れない。プロンプトの変更は種類ごとのテンプレートの版（templates.go）で判定する。
 	Common []string
 	// Language は出力の言語（en、ja など）。
 	Language string
@@ -101,6 +99,18 @@ const (
 	packageTask
 	moduleTask
 )
+
+// name は呼び出しの種類の名前（templates.go の表の見出し）を返す。
+func (k taskKind) name() string {
+	switch k {
+	case fileTask:
+		return KindFile
+	case packageTask:
+		return KindPackage
+	default:
+		return KindModule
+	}
+}
 
 type task struct {
 	id    string
@@ -156,7 +166,7 @@ func (r *Runner) model(s llm.Stage) string {
 }
 
 func (r *Runner) keyOf(t *task, input string) string {
-	parts := append([]string{"repowiki-summary", TemplateVersion, string(t.stage), r.model(t.stage)}, r.opts.Common...)
+	parts := append([]string{"repowiki-summary", templateVersion(t.kind.name()), string(t.stage), r.model(t.stage)}, r.opts.Common...)
 	return cache.Key(append(parts, input)...)
 }
 

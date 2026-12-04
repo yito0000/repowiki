@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,14 +40,7 @@ func TestUseCasePrompt(t *testing.T) {
 	post := useCase(t, designdoc.UseCases(g, 5), "POST /orders")
 	got, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, 5)
 	got = strings.ReplaceAll(got, "\r\n", "\n")
-	golden := filepath.Join("testdata", "usecase_prompt.golden")
-	if *update {
-		os.WriteFile(golden, []byte(got), 0o644)
-	}
-	want, _ := os.ReadFile(golden)
-	if got != strings.ReplaceAll(string(want), "\r\n", "\n") {
-		t.Errorf("prompt differs from golden (run go test -update):\n%s", got)
-	}
+	checkPromptGolden(t, "usecase", got)
 	t.Run("memStore と sqlStore への辺が候補として示される", func(t *testing.T) {
 		for _, s := range []string{"memStore.Save (candidate", "sqlStore.Save (candidate"} {
 			if !strings.Contains(got, s) {

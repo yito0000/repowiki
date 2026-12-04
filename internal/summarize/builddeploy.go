@@ -82,7 +82,7 @@ func buildDeployPrompt(r *Runner, g *graph.Graph, w graph.Node) (string, []strin
 	sb.WriteString(r.header("Describe, for each job of the CI workflow below, what the job builds or checks and where it ships the result (registries, release pages, environments). "+
 		"Base the description only on the steps, the Makefile targets, the Dockerfile stages, and the release configuration given below; when a job only checks the code, say so. "+
 		"Write the blocks of each job with `target` set to the given target of that job, and list the job, its steps, and the build configuration nodes you rely on in `evidence`.", BuildDeploySections))
-	keyParts := []string{"build-deploy", TemplateVersion, r.opts.Models.Page}
+	keyParts := []string{KindBuildDeploy, templateVersion(KindBuildDeploy), r.opts.Models.Page}
 	keyParts = append(keyParts, r.opts.Common...)
 	allowed := []string{w.ID}
 	keyParts = append(keyParts, w.ID, graph.ContentHash(w))

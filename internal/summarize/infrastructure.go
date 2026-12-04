@@ -39,7 +39,7 @@ func DescribeInfrastructure(ctx context.Context, opts Options, g *graph.Graph) I
 	sb.WriteString(r.header("Describe the role of the main infrastructure resources below, defined as infrastructure as code: what each one provides in the system and how it relates to the others. "+
 		"Base the description only on the definitions and the references given below; this is the intended configuration, not the live state. "+
 		"Write at most one short block for each resource that plays a visible role, with `target` set to its id; skip trivial resources.", InfrastructureSections))
-	keyParts := []string{"infrastructure", TemplateVersion, opts.Models.Page}
+	keyParts := []string{KindInfrastructure, templateVersion(KindInfrastructure), opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
 	var targets []string
 	for _, n := range nodes {

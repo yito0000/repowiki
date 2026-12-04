@@ -62,6 +62,7 @@ func TestDescribeEndpoints(t *testing.T) {
 	if res.Calls != 1 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)
 	}
+	checkPromptGolden(t, "api", fake.calls[0].Prompt)
 	t.Run("OpenAPI のない POST /orders の説明の根拠がハンドラになる", func(t *testing.T) {
 		if b := res.Endpoints[post]; len(b) != 1 || !slices.Contains(b[0].Evidence, h) {
 			t.Errorf("blocks = %+v", b)
