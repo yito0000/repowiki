@@ -176,7 +176,8 @@ func TestRun_LLMFailure(t *testing.T) {
 	})
 	repo, out := fixtureRepo(t)
 	code, _, stderr := runCLI("generate", repo, "--out", out)
-	if code != 1 || !strings.Contains(stderr, "LLM calls failed") || !strings.Contains(stderr, "files:core/core.go") {
+	// ページは書いたので、部分的な失敗の終了コード 4 になる
+	if code != exitPartial || !strings.Contains(stderr, "LLM calls failed") || !strings.Contains(stderr, "files:core/core.go") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	if page := snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]; !strings.Contains(page, "欠けている") {
@@ -345,5 +346,71 @@ func TestRun_LLMOutsideSymlink(t *testing.T) {
 		if strings.Contains(p, "SECRET-TOKEN") {
 			t.Errorf("a prompt contains the content of the file outside the repository:\n%s", p)
 		}
+	}
+}
+
+// modTimes は dir の下のファイルの内容と更新日時を返す。
+func modTimes(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	m := map[string]string{}
+	filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
+		if err == nil && !info.IsDir() {
+			data, _ := os.ReadFile(p)
+			m[p] = info.ModTime().String() + "\n" + string(data)
+		}
+		return nil
+	})
+	return m
+}
+
+func TestRun_DryRun(t *testing.T) {
+	calls := fakeLLM(t, nil)
+	repo, out := fixtureRepo(t)
+
+	// .repowiki/ のないリポジトリ：何も呼ばず、何も書かない
+	code, stdout, stderr := runCLI("generate", repo, "--out", out, "--dry-run")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if calls.Load() != 0 {
+		t.Errorf("the LLM was called %d times", calls.Load())
+	}
+	for _, p := range []string{filepath.Join(repo, ".repowiki"), out} {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Errorf("%s must not be created", p)
+		}
+	}
+	if !strings.Contains(stdout, "not in the cache") || !strings.Contains(stdout, "use cases") || !strings.Contains(stdout, "dry run: no LLM calls were made and nothing was written") {
+		t.Errorf("stdout = %s", stdout)
+	}
+
+	// 一度生成した後：すべてキャッシュにあり、.repowiki/ の下は内容も更新日時も変わらない
+	if code, _, stderr := runCLI("generate", repo, "--out", out); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	before := modTimes(t, filepath.Join(repo, ".repowiki"))
+	n := calls.Load()
+	code, stdout, stderr = runCLI("generate", repo, "--out", out, "--dry-run")
+	if code != 0 || calls.Load() != n {
+		t.Fatalf("exit %d, calls %d -> %d: %s", code, n, calls.Load(), stderr)
+	}
+	if !strings.Contains(stdout, "repowiki: 0 of ") {
+		t.Errorf("stdout = %s", stdout)
+	}
+	after := modTimes(t, filepath.Join(repo, ".repowiki"))
+	if len(before) != len(after) {
+		t.Errorf("files under .repowiki changed: %d -> %d", len(before), len(after))
+	}
+	for p, v := range before {
+		if after[p] != v {
+			t.Errorf("%s changed", p)
+		}
+	}
+}
+
+func TestRun_DryRunWithNoLLM(t *testing.T) {
+	code, _, stderr := runCLI("generate", ".", "--out", "wiki", "--dry-run", "--no-llm")
+	if code != 2 || !strings.Contains(stderr, "--dry-run") || !strings.Contains(stderr, "--no-llm") {
+		t.Errorf("exit %d: %s", code, stderr)
 	}
 }
