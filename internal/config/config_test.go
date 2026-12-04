@@ -140,3 +140,44 @@ func TestLoad_InferForeignKeys(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestLoad_GenerateSettings(t *testing.T) {
+	cfg, warns, err := Load(writeConfig(t, "callgraph: cha\nconcurrency: 8\nusage_limit: 30\n"))
+	if err != nil || len(warns) != 0 {
+		t.Fatalf("warns=%v err=%v", warns, err)
+	}
+	if cfg.CallGraph != "cha" || cfg.Concurrency != 8 || cfg.UsageLimit != 30 {
+		t.Errorf("cfg = %+v", cfg)
+	}
+	for body, want := range map[string][]string{
+		"callgraph: rta\n":    {RelPath, "callgraph", "vta, cha"},
+		"concurrency: 0\n":    {"concurrency", "1 or more"},
+		"usage_limit: 150\n":  {"usage_limit", "between 1 and 100"},
+		"usage_limit: many\n": {"usage_limit", "integer"},
+	} {
+		_, _, err := Load(writeConfig(t, body))
+		if err == nil {
+			t.Errorf("%q: no error", body)
+			continue
+		}
+		for _, w := range want {
+			if !strings.Contains(err.Error(), w) {
+				t.Errorf("%q: error %q does not contain %q", body, err, w)
+			}
+		}
+	}
+}
+
+func TestLoad_NotAllowedInFile(t *testing.T) {
+	// 実行する人が決める設定は、書かれていても読まない
+	cfg, warns, err := Load(writeConfig(t, "allow_credits: true\nuser_settings: true\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg != (Config{}) {
+		t.Errorf("cfg = %+v", cfg)
+	}
+	if len(warns) != 2 || !strings.Contains(warns[0], "--allow-credits") || !strings.Contains(warns[1], `unknown key "user_settings"`) {
+		t.Errorf("warns = %v", warns)
+	}
+}

@@ -69,6 +69,65 @@ type llmOutput struct {
 	mon  *llm.UsageMonitor
 }
 
+// llmOptions は LLM の段階に共通の設定を組み立てる。通常の実行と --dry-run で同じものを使い、キャッシュキーをそろえる。
+func llmOptions(f generateFlags, cfg config.Config, repo string, an *analysis, mon *llm.UsageMonitor, store *cache.Store, logf func(string, ...any)) summarize.Options {
+	res := an.Result
+	client := &llm.Retrying{Client: newClient(f.userSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute, OnAuthFailure: mon.StopForAuth}
+	return summarize.Options{
+		Graph: res.Graph, RepoRoot: repo, Client: client, Store: store,
+		Models: summarize.Models{Summary: cfg.Models.Summary, Page: cfg.Models.Page},
+		// 認証の環境変数はキーに入れない。repowiki の版も入れず、プロンプトの変更は種類ごとのテンプレートの版で判定する
+		Common:       []string{res.GOOS + "/" + res.GOARCH, goMinorVersion(res.GoVersion), cfg.Instructions, cfg.Language, strconv.FormatBool(f.userSettings), "callgraph=" + string(res.CallGraph)},
+		Language:     cfg.Language,
+		Instructions: cfg.Instructions,
+		Concurrency:  f.concurrency,
+		Monitor:      mon,
+		Budget:       callBudget,
+		Log:          func(s string) { logf("%s", s) },
+	}
+}
+
+// describedDatabases は、テーブルを説明させるデータベース（テーブルを一つ以上持つ出どころ）の ID を返す。
+func describedDatabases(an *analysis) []string {
+	var ids []string
+	for _, s := range an.Schema.Sources {
+		if s.Tables > 0 {
+			ids = append(ids, s.ID)
+		}
+	}
+	return ids
+}
+
+// logEstimate は要約の段階の前に出す見積もりのログを書く。通常の実行と --dry-run で同じ文言にする。
+func logEstimate(logf func(string, ...any), plan summarize.Plan, an *analysis, feats *registry.Registry) {
+	g := an.Graph
+	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, describing the infrastructure up to 1 more, grouping and describing the features up to %d more, and describing the endpoints up to %d more",
+		plan.Misses, plan.Total, plan.Tokens, len(g.NodesOfKind(graph.KindWorkflow)), len(describedDatabases(an)), len(feats.Units)+1, summarize.APICalls(g))
+	if plan.Invalidated > 0 {
+		logf("%d of them were cached before but cannot be reused because the prompt template, models, build configuration, Go minor version, language, or instructions changed", plan.Invalidated)
+	}
+}
+
+// estimateLLM は --dry-run の見積もりを出す。LLM を呼ばず、.repowiki/ にも何も書かない。
+// ユースケースと規則の数は、今ある一覧から作った用語集で数える。束ねで一覧が増えると実際の数は変わりうるので、上限として出す。
+func estimateLLM(f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps, feats, domain *registry.Registry) int {
+	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "repowiki: "+format+"\n", a...) }
+	mon := &llm.UsageMonitor{Limit: float64(f.usageLimit) / 100, AllowCredits: f.allowCredits}
+	opts := llmOptions(f, cfg, repo, an, mon, &cache.Store{Root: filepath.Join(repo, ".repowiki")}, logf)
+	runner, err := summarize.New(opts)
+	if err != nil {
+		warn(err.Error())
+		return exitError
+	}
+	logEstimate(logf, runner.Plan(), an, feats)
+	glossary := summarize.NewGlossary(feats.Units, comps.Units).Add("domain", domain.Units)
+	ucs := designdoc.UseCases(an.Graph, cfg.SequenceMaxDepth)
+	ruleCands := designdoc.RuleCandidates(an.Graph, designdoc.DomainTypes(an.Graph, domain))
+	logf("describing the use cases takes up to %d LLM calls and choosing the business rules up to %d", summarize.UseCaseCalls(opts, glossary, ucs, cfg.SequenceMaxDepth), summarize.RuleCalls(an.Graph, ruleCands))
+	logf("dry run: no LLM calls were made and nothing was written")
+	return exitOK
+}
+
 // summarizeRepo は要約とコンポーネントの束ねと説明を作る。利用上限で止まったら exitUsageLimit を、失敗した呼び出しがあれば exitError を返す。
 // 要約を使ってページを書けない場合は nil を返す。
 func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps, feats, domain *registry.Registry) (*llmOutput, int) {
@@ -84,41 +143,18 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	}
 
 	mon := &llm.UsageMonitor{Limit: float64(f.usageLimit) / 100, AllowCredits: f.allowCredits}
-	client := &llm.Retrying{Client: newClient(f.userSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute, OnAuthFailure: mon.StopForAuth}
 	store := &cache.Store{Root: filepath.Join(repo, ".repowiki")}
 	if err := cache.EnsureGitignore(store.Root); err != nil {
 		warn(fmt.Sprintf("cannot write .repowiki/.gitignore: %v", err))
 	}
-	opts := summarize.Options{
-		Graph: res.Graph, RepoRoot: repo, Client: client, Store: store,
-		Models: summarize.Models{Summary: cfg.Models.Summary, Page: cfg.Models.Page},
-		// 認証の環境変数はキーに入れない。repowiki の版も入れず、プロンプトの変更は種類ごとのテンプレートの版で判定する
-		Common:       []string{res.GOOS + "/" + res.GOARCH, goMinorVersion(res.GoVersion), cfg.Instructions, cfg.Language, strconv.FormatBool(f.userSettings), "callgraph=" + string(res.CallGraph)},
-		Language:     cfg.Language,
-		Instructions: cfg.Instructions,
-		Concurrency:  f.concurrency,
-		Monitor:      mon,
-		Budget:       callBudget,
-		Log:          func(s string) { logf("%s", s) },
-	}
+	opts := llmOptions(f, cfg, repo, an, mon, store, logf)
 	runner, err := summarize.New(opts)
 	if err != nil {
 		warn(err.Error())
 		return nil, exitError
 	}
-	plan := runner.Plan()
-	workflows := len(res.Graph.NodesOfKind(graph.KindWorkflow))
-	var dbSources []string
-	for _, s := range an.Schema.Sources {
-		if s.Tables > 0 {
-			dbSources = append(dbSources, s.ID)
-		}
-	}
-	logf("%d of %d LLM calls are not in the cache (about %d input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to %d more, describing the tables at least %d more, describing the infrastructure up to 1 more, grouping and describing the features up to %d more, and describing the endpoints up to %d more",
-		plan.Misses, plan.Total, plan.Tokens, workflows, len(dbSources), len(feats.Units)+1, summarize.APICalls(res.Graph))
-	if plan.Invalidated > 0 {
-		logf("%d of them were cached before but cannot be reused because the prompt template, models, build configuration, Go minor version, language, or instructions changed", plan.Invalidated)
-	}
+	dbSources := describedDatabases(an)
+	logEstimate(logf, runner.Plan(), an, feats)
 	result := runner.Run(ctx)
 	logf("made %d LLM calls; total cost $%.4f", result.Calls, result.Cost)
 

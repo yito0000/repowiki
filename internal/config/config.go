@@ -35,6 +35,12 @@ type Config struct {
 	SequenceMaxDepth int
 	// InferForeignKeys は、列名から推定した外部キーを ER 図に点線で描くことを示す。
 	InferForeignKeys bool
+	// CallGraph は呼び出しグラフのアルゴリズム（vta か cha）。空なら --callgraph の既定値。
+	CallGraph string
+	// Concurrency は同時に走らせる LLM の呼び出しの数。0 なら --concurrency の既定値。
+	Concurrency int
+	// UsageLimit は新しい呼び出しを止める利用率（1〜100）。0 なら --usage-limit の既定値。
+	UsageLimit int
 }
 
 // Models は段階ごとのモデル名。Summary はファイル要約とパッケージ要約、Page はそれ以外に使う。
@@ -134,6 +140,30 @@ func ValidatePkgsite(v string) error {
 	return fmt.Errorf("invalid pkgsite %q; accepted values: auto, always, never, or an http(s) URL of a pkgsite instance", v)
 }
 
+// ValidateCallGraph は呼び出しグラフのアルゴリズムの値（vta か cha）を確かめる。
+func ValidateCallGraph(v string) error {
+	if v != "vta" && v != "cha" {
+		return fmt.Errorf("invalid value %q; accepted values: vta, cha", v)
+	}
+	return nil
+}
+
+// ValidateConcurrency は同時に走らせる呼び出しの数（1 以上）を確かめる。
+func ValidateConcurrency(n int) error {
+	if n < 1 {
+		return fmt.Errorf("must be 1 or more, got %d", n)
+	}
+	return nil
+}
+
+// ValidateUsageLimit は利用率の上限（1〜100）を確かめる。
+func ValidateUsageLimit(n int) error {
+	if n < 1 || n > 100 {
+		return fmt.Errorf("must be between 1 and 100, got %d", n)
+	}
+	return nil
+}
+
 // Load はリポジトリの .repowiki/config.yaml を読む。ファイルがなければ空の Config を返す。
 // 未知の項目は警告として返し、既知の項目の値が不正ならエラーを返す。
 func Load(repoRoot string) (Config, []string, error) {
@@ -225,6 +255,30 @@ func Load(repoRoot string) (Config, []string, error) {
 			default:
 				cfg.DiagramMaxNodes = n
 			}
+		case "callgraph":
+			if err := ValidateCallGraph(val.Value); err != nil {
+				return cfg, nil, invalid(err)
+			}
+			cfg.CallGraph = val.Value
+		case "concurrency", "usage_limit":
+			var n int
+			if err := val.Decode(&n); err != nil {
+				return cfg, nil, invalid(fmt.Errorf("must be an integer"))
+			}
+			if key == "concurrency" {
+				if err := ValidateConcurrency(n); err != nil {
+					return cfg, nil, invalid(err)
+				}
+				cfg.Concurrency = n
+			} else {
+				if err := ValidateUsageLimit(n); err != nil {
+					return cfg, nil, invalid(err)
+				}
+				cfg.UsageLimit = n
+			}
+		case "allow_credits":
+			// 従量課金に進むかは、設定ファイルを書いた人ではなく実行する人が決める
+			warns = append(warns, fmt.Sprintf("%s:%d: allow_credits is ignored; pass --allow-credits when you run generate", RelPath, root.Content[i].Line))
 		default:
 			warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q is ignored", RelPath, root.Content[i].Line, key))
 		}

@@ -235,3 +235,29 @@ func TestRun_OutsideSymlink(t *testing.T) {
 		t.Errorf("stderr must not contain the link target: %s", stderr)
 	}
 }
+
+func TestRun_ConfigGenerateSettings(t *testing.T) {
+	repo := t.TempDir()
+	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	os.MkdirAll(filepath.Join(repo, ".repowiki"), 0o755)
+	cfgPath := filepath.Join(repo, ".repowiki", "config.yaml")
+	os.WriteFile(cfgPath, []byte("callgraph: cha\n"), 0o644)
+	out := filepath.Join(repo, "wiki")
+
+	// フラグがなければ設定ファイルの値を使う
+	code, stdout, stderr := runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 0 || !strings.Contains(stdout, "call graph built with CHA") {
+		t.Fatalf("exit %d: stdout = %s, stderr = %s", code, stdout, stderr)
+	}
+	// フラグを指定すれば、設定ファイルより優先する
+	code, stdout, stderr = runCLI("generate", repo, "--out", out, "--no-llm", "--callgraph", "vta")
+	if code != 0 || strings.Contains(stdout, "call graph built with CHA") {
+		t.Fatalf("exit %d: stdout = %s, stderr = %s", code, stdout, stderr)
+	}
+	// 設定ファイルの不正な値は、フラグの不正な値と同じく終了コード 2
+	os.WriteFile(cfgPath, []byte("usage_limit: 150\n"), 0o644)
+	code, _, stderr = runCLI("generate", repo, "--out", out, "--no-llm")
+	if code != 2 || !strings.Contains(stderr, "usage_limit") {
+		t.Errorf("exit %d: %s", code, stderr)
+	}
+}

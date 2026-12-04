@@ -52,6 +52,9 @@ const (
 	exitUsage = 2
 	// exitUsageLimit は利用上限で止まったことを示す。ページは書き出さない。
 	exitUsageLimit = 3
+	// exitPartial は、失敗した LLM の呼び出しがあったが、ページは書き出したことを示す。
+	// 失敗した部分は次の実行で呼び直す。ページを書かなかった失敗は exitError にする
+	exitPartial = 4
 )
 
 const usage = `usage: repowiki <command> [arguments]
@@ -96,6 +99,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 type generateFlags struct {
 	out, goos, goarch, pkgsite string
 	noLLM                      bool
+	dryRun                     bool
 	concurrency                int
 	userSettings               bool
 	usageLimit                 int
@@ -106,7 +110,7 @@ type generateFlags struct {
 	set                        map[string]bool
 }
 
-const generateUsage = "usage: repowiki generate <repository path> --out <dir> [--no-llm] [--goos <os>] [--goarch <arch>] [--pkgsite auto|always|never|<URL>]\n" +
+const generateUsage = "usage: repowiki generate <repository path> --out <dir> [--no-llm] [--dry-run] [--goos <os>] [--goarch <arch>] [--pkgsite auto|always|never|<URL>]\n" +
 	"                         [--concurrency <n>] [--user-settings] [--usage-limit <percent>] [--allow-credits] [--callgraph vta|cha] [--frozen] [--with-coverage]\n"
 
 // parseGenerate はフラグと位置引数を解釈する。フラグは位置引数の前後どちらに置いてもよい。
@@ -120,6 +124,7 @@ func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, er
 	}
 	fs.StringVar(&f.out, "out", "", "output directory of the wiki (required)")
 	fs.BoolVar(&f.noLLM, "no-llm", false, "write only the facts extracted from the code, without calling an LLM")
+	fs.BoolVar(&f.dryRun, "dry-run", false, "analyze the repository and print the estimate of the LLM calls, without calling an LLM or writing anything")
 	fs.StringVar(&f.goos, "goos", "", "GOOS of the build configuration to analyze (default linux)")
 	fs.StringVar(&f.goarch, "goarch", "", "GOARCH of the build configuration to analyze (default amd64)")
 	fs.StringVar(&f.pkgsite, "pkgsite", "", "link to pkg.go.dev: auto, always, never, or the URL of a pkgsite instance (default auto)")
@@ -159,16 +164,20 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprint(stderr, generateUsage)
 		return exitUsage
 	}
-	if f.concurrency < 1 {
-		fmt.Fprintf(stderr, "repowiki generate: --concurrency: must be 1 or more, got %d\n", f.concurrency)
+	if f.dryRun && f.noLLM {
+		fmt.Fprintln(stderr, "repowiki generate: --dry-run and --no-llm cannot be used together; --dry-run estimates the LLM calls, and --no-llm makes none")
 		return exitUsage
 	}
-	if f.usageLimit < 1 || f.usageLimit > 100 {
-		fmt.Fprintf(stderr, "repowiki generate: --usage-limit: must be between 1 and 100, got %d\n", f.usageLimit)
+	if err := config.ValidateConcurrency(f.concurrency); err != nil {
+		fmt.Fprintf(stderr, "repowiki generate: --concurrency: %v\n", err)
 		return exitUsage
 	}
-	if f.callgraph != string(golang.CallGraphVTA) && f.callgraph != string(golang.CallGraphCHA) {
-		fmt.Fprintf(stderr, "repowiki generate: --callgraph: invalid value %q; accepted values: vta, cha\n", f.callgraph)
+	if err := config.ValidateUsageLimit(f.usageLimit); err != nil {
+		fmt.Fprintf(stderr, "repowiki generate: --usage-limit: %v\n", err)
+		return exitUsage
+	}
+	if err := config.ValidateCallGraph(f.callgraph); err != nil {
+		fmt.Fprintf(stderr, "repowiki generate: --callgraph: %v\n", err)
 		return exitUsage
 	}
 	for name, validate := range map[string]func(string) error{"goos": config.ValidateGOOS, "goarch": config.ValidateGOARCH, "pkgsite": config.ValidatePkgsite} {
@@ -216,6 +225,16 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	if f.set["pkgsite"] {
 		cfg.Pkgsite = f.pkgsite
 	}
+	// フラグを指定しなかった項目は、設定ファイルの値を使う。どちらもなければフラグの既定値のまま
+	if !f.set["callgraph"] && cfg.CallGraph != "" {
+		f.callgraph = cfg.CallGraph
+	}
+	if !f.set["concurrency"] && cfg.Concurrency != 0 {
+		f.concurrency = cfg.Concurrency
+	}
+	if !f.set["usage-limit"] && cfg.UsageLimit != 0 {
+		f.usageLimit = cfg.UsageLimit
+	}
 
 	// 単位の一覧は解析の前に読み、予約した slug などの誤りがあれば始めない
 	var comps, feats, domain *registry.Registry
@@ -246,6 +265,10 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintln(stdout, "repowiki: call graph built with CHA (--callgraph=cha)")
 	}
 	llmCfg := cfg.WithDefaults()
+	if f.dryRun {
+		// 見積もりだけを出して戻る。ページの組み立て、一覧と pages.yaml の保存、カバレッジの実行、.repowiki/ の作成はすべてこの後にある
+		return estimateLLM(f, llmCfg, repo, res, stdout, warn, comps, feats, domain)
+	}
 	recorded, err := render.LoadFilePages(repo)
 	if err != nil {
 		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
@@ -376,7 +399,7 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	// .evidence.json と .diagrams.json はページに数えない
 	fmt.Fprintf(stdout, "repowiki: wrote %d pages to %s\n", len(files)-2, f.out)
 	if failed {
-		return exitError
+		return exitPartial
 	}
 	return exitOK
 }
