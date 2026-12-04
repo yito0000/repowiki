@@ -149,7 +149,7 @@ func Analyze(ctx context.Context, opts Options) (*Result, error) {
 		entry.Extract(in)
 	}
 	// テストの構造は、本体の宣言とファイルのノードがそろってから取り出す
-	tests.Extract(tests.Input{Fset: a.fset, Pkgs: testPkgs, Graph: a.g, Rel: a.rel})
+	tests.Extract(tests.Input{Fset: a.fset, Pkgs: testPkgs, Graph: a.g, Rel: a.rel, Root: a.root})
 	a.addImportEdges()
 	a.addTypeRefEdges()
 	return &Result{Graph: a.g, GoVersion: goVersion, GOOS: goos, GOARCH: goarch, CallGraph: used}, nil

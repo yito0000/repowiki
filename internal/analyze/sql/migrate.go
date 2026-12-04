@@ -3,7 +3,6 @@ package sql
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -11,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 var (
@@ -64,7 +64,10 @@ func findSources(repoRoot, outDir string) ([]sourceSpec, map[string][]byte, erro
 		}
 		rel, _ := filepath.Rel(repoRoot, p)
 		rel = filepath.ToSlash(rel)
-		data, err := os.ReadFile(p)
+		data, err := repofs.ReadFile(repoRoot, rel)
+		if errors.Is(err, repofs.ErrOutside) {
+			return nil // 外を指すリンクは読まない。警告は cmd/repowiki がまとめて出す
+		}
 		if err != nil {
 			return err
 		}

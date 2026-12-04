@@ -459,13 +459,37 @@ func (c *converter) diagram(b block.Block, cl, lb string) string {
 
 var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:`)
 
+// safeSchemes はリンクにしてよいスキーム。ほかのスキーム（javascript: や data: など）はリンクにしない。
+var safeSchemes = map[string]bool{"http": true, "https": true, "mailto": true}
+
+// unsafeScheme は target が、リンクにしてはいけないスキームを持つかを返す。
+// ブラウザと同じく、前後の空白と制御文字を除き、途中のタブと改行を無視してからスキームを読む。
+func unsafeScheme(target string) bool {
+	t := strings.TrimFunc(target, func(r rune) bool { return r <= ' ' })
+	t = strings.Map(func(r rune) rune {
+		if r == '\t' || r == '\n' || r == '\r' {
+			return -1
+		}
+		return r
+	}, t)
+	m := scheme.FindString(t)
+	if m == "" {
+		return false
+	}
+	return !safeSchemes[strings.ToLower(strings.TrimSuffix(m, ":"))]
+}
+
 // Link はページの中のリンクの宛先を書き換える。
 //  1. wiki の出力先の中の .md を指せば、対応する HTML のページへの相対リンクにする
 //  2. リポジトリのルートの中を指せば、ソースへのリンクにする（SourceLink と同じ規則）
-//  3. どちらでもない相対リンクと、スキームを持つリンクと、ページの中の見出しへのリンクはそのまま残す
+//  3. どちらでもない相対リンクと、http、https、mailto のリンクと、ページの中の見出しへのリンクはそのまま残す
+//  4. ほかのスキーム（javascript: など）を持つリンクは空の文字列を返す。呼び出し側はリンクにしない
 //
 // # 以降はどの場合もそのまま付け直す。
 func (o Options) Link(page, target string) string {
+	if unsafeScheme(target) {
+		return ""
+	}
 	if target == "" || strings.HasPrefix(target, "#") || scheme.MatchString(target) {
 		return target
 	}

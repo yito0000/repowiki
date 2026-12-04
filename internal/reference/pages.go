@@ -12,6 +12,7 @@ import (
 	"github.com/yito0000/repowiki/internal/llm"
 	"github.com/yito0000/repowiki/internal/registry"
 	"github.com/yito0000/repowiki/internal/render/block"
+	"github.com/yito0000/repowiki/internal/repofs"
 )
 
 // Links はページからほかのページとソースへの相対リンクを作る。render が実装を渡す。
@@ -469,7 +470,7 @@ func Examples(g *graph.Graph, repoRoot string, members []string) []Example {
 				continue
 			}
 			rel := path.Join(dir, e.Name())
-			data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+			data, err := repofs.ReadFile(repoRoot, rel)
 			if err != nil || strings.Count(string(data), "\n") > maxConfigLines {
 				continue
 			}

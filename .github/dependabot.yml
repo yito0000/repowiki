@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # SHA で固定した action も、版のコメントごと更新を提案する
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly

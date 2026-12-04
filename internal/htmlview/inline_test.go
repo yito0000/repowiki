@@ -1,6 +1,9 @@
 package htmlview
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestInline(t *testing.T) {
 	var got []string
@@ -30,5 +33,27 @@ func TestInline(t *testing.T) {
 		if g == "b.png" {
 			t.Error("an image must not be treated as a link")
 		}
+	}
+}
+
+func TestInline_UnsafeLink(t *testing.T) {
+	o := Options{RepoRoot: "/r", WikiDir: "/r/wiki", DestDir: "/r/site"}
+	link := func(target string) string { return o.Link("index.md", target) }
+	cases := []struct{ in, want string }{
+		// リンクにできない宛先は、元の書き方のまま文字として出す
+		{"[x](javascript:alert(1))", "[x](javascript:alert(1))"},
+		{`[x](javascript:alert("a"))`, "[x](javascript:alert(&#34;a&#34;))"},
+		{"[x](data:text/html,x)", "[x](data:text/html,x)"},
+		{"[x](https://example.com)", `<a href="https://example.com">x</a>`},
+		{"[x](#h)", `<a href="#h">x</a>`},
+	}
+	for _, c := range cases {
+		if out := Inline(c.in, link); out != c.want {
+			t.Errorf("Inline(%q) = %q, want %q", c.in, out, c.want)
+		}
+	}
+	// link が nil でも、安全でないスキームはリンクにしない
+	if out := Inline("[x](javascript:alert(1))", nil); strings.Contains(out, "href") {
+		t.Errorf("Inline with nil link = %q", out)
 	}
 }
