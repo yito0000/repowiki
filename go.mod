@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/emicklei/proto v1.14.0
 	github.com/hashicorp/hcl/v2 v2.25.0
-	github.com/zclconf/go-cty v1.19.0
+	github.com/zclconf/go-cty v1.20.0
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
 	gopkg.in/yaml.v3 v3.0.1
