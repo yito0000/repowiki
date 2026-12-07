@@ -135,6 +135,88 @@ func TestEntry_GorillaRoutes(t *testing.T) {
 	}
 }
 
+// checkRoutes は、関数 fn が登録したエンドポイントが want とちょうど一致し、それぞれが want の処理本体への辺だけを持つことを確かめる。
+// 処理本体が空なら辺を持たない。unknown に入れたものだけが、前置きを特定できない属性を持つ。
+func checkRoutes(t *testing.T, g *graph.Graph, fn string, want map[string]string, unknown ...string) {
+	t.Helper()
+	prefix := "http:" + fn + " "
+	for ep, h := range want {
+		d := endpoint(t, g, prefix+ep)
+		got := outgoing(g, prefix+ep, graph.EdgeHandles)
+		if (h == "" && len(got) != 0) || (h != "" && !slices.Equal(got, []string{h})) {
+			t.Errorf("%s handles %v, want %q", ep, got, h)
+		}
+		if d.PrefixUnknown != slices.Contains(unknown, ep) {
+			t.Errorf("%s: PrefixUnknown = %v", ep, d.PrefixUnknown)
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		if ep, ok := strings.CutPrefix(n.ID, prefix); ok {
+			if _, listed := want[ep]; !listed {
+				t.Errorf("unexpected endpoint %s", n.ID)
+			}
+		}
+	}
+}
+
+func TestEntry_GinRoutes(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	const api = "example.com/entry/api"
+	checkRoutes(t, g, api+"#GinRouter", map[string]string{
+		"GET /users/:id":        api + "#ginGetUser",
+		"GET /me":               api + "#ginGetMe", // ミドルウェアの ginRequireLogin には辺を張らない
+		"PUT /items/:id":        api + "#ginPutItem",
+		"GET /search":           api + "#ginSearch",
+		"POST /search":          api + "#ginSearch",
+		"ANY /proxy/*path":      api + "#ginProxy",
+		"GET /api/v1/users":     api + "#ginListUsers",
+		"GET /api/v1":           api + "#ginListUsers", // 空のパスは前置きそのもの
+		"GET /version":          api + "#ginGetMe",     // / で始まらないパス
+		"GET /api/current/user": api + "#ginGetMe",     // ハンドラのない r.OPTIONS("/*any") は登録にならない
+		"GET /x":                api + "#ginGetMe",
+		"GET /admin/lists":      api + "#ginSearch", // path.Join(uriAdmin, "/lists")。定数でない引数を含む path.Join は登録にならない
+		"GET /assets/*":         "",
+		"GET /favicon.ico":      "",
+	}, "GET /x")
+}
+
+func TestEntry_EchoRoutes(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	const api = "example.com/entry/api"
+	checkRoutes(t, g, api+"#EchoRouter", map[string]string{
+		"POST /users":             api + "#echoUsers.CreateUser",
+		"GET /me":                 api + "#echoGetMe", // echoRequireLogin は MiddlewareFunc
+		"PATCH /users/:id":        api + "#echoPatch",
+		"DELETE /admin/users/:id": api + "#echoDelete",
+		"ANY /proxy/*":            api + "#echoProxy",
+		"GET /favicon.ico":        "",
+		"GET /static/*":           "",
+	})
+	checkRoutes(t, g, api+"#Echo5Router", map[string]string{
+		"GET /health":    api + "#echo5Health",
+		"GET /api/lists": api + "#echo5Lists",
+	})
+}
+
+func TestEntry_RouterArgsAndWrappers(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	const api = "example.com/entry/api"
+	// 引数で渡したルータの前置き：一段めは決まり、呼び出し元ごとに違えば付けず、二段めは特定できない
+	checkRoutes(t, g, api+"#registerUsers", map[string]string{"GET /users/:id": api + "#ginGetUser"})
+	checkRoutes(t, g, api+"#registerCRUD", map[string]string{"GET /": api + "#ginSearch"}, "GET /")
+	checkRoutes(t, g, api+"#registerNested", map[string]string{"GET /api/nested": api + "#ginGetMe"})
+	checkRoutes(t, g, api+"#registerDeep", map[string]string{"GET /v2/deep": api + "#ginGetMe"}, "GET /v2/deep")
+	checkRoutes(t, g, api+"#registerChi", map[string]string{"GET /api/ping": api + "#health"})
+	checkRoutes(t, g, api+"#plug.RegisterWebhook", map[string]string{"GET /echo": api + "#ginGetMe"}, "GET /echo") // 呼び出し元が見つからない
+	// ハンドラを包む関数：一つだけ受け取るものは内側へ辿り、ハンドラを作る関数と二つ受け取る関数はその関数にする
+	checkRoutes(t, g, api+"#GinRegistry", map[string]string{
+		"GET /api/lists/:id": api + "#ginListUsers",
+		"GET /login":         api + "#loginHandler",
+		"GET /either":        api + "#pick",
+	})
+	checkRoutes(t, g, api+"#NetWrapped", map[string]string{"ANY /wrapped": api + "#health"})
+}
+
 func TestEntry_InterfaceHandler(t *testing.T) {
 	const mod = "example.com/ifacehandler"
 	const api = mod + "/api"

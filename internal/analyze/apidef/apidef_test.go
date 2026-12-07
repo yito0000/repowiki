@@ -89,7 +89,8 @@ func TestLink(t *testing.T) {
 }
 
 func TestNormalizePath(t *testing.T) {
-	for in, want := range map[string]string{"/orders/{id}": "/orders/{}", "/orders/:id/": "/orders/{}", "/": "/", "/a/{id:[0-9]+}": "/a/{}"} {
+	for in, want := range map[string]string{"/orders/{id}": "/orders/{}", "/orders/:id/": "/orders/{}", "/": "/", "/a/{id:[0-9]+}": "/a/{}",
+		"/static/*filepath": "/static/{}", "/static/{filepath}": "/static/{}", "/static/*": "/static/*"} {
 		if got := NormalizePath(in); got != want {
 			t.Errorf("%s: got %s, want %s", in, got, want)
 		}
