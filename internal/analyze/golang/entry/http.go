@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -37,21 +38,142 @@ type RouterDef struct {
 	Path string
 	// Terminal は、パスを受け手に持ち、ハンドラだけを受け取る登録のメソッド名（gorilla/mux の Route.Handler）。
 	Terminal []string
+
+	// HandlerType は、http.Handler ではない独自のハンドラの型の名前（gin と echo の HandlerFunc）。
+	// 空でなければ、登録の引数のうち、宣言の型がこの型のものをハンドラとする。
+	HandlerType string
+	// ContextType は、独自のハンドラが受け取る値の型の名前（gin と echo の Context）。ハンドラを包む呼び出しの見分けに使う。
+	ContextType string
+	// HandlerPick は、ハンドラの引数が複数あるときに処理本体とする位置（"first" か "last"）。
+	HandlerPick string
+	// MethodList は、第一引数でメソッドの一覧を受け取る登録のメソッド名（Match）。
+	MethodList []string
+	// Group は、第一引数を前置きとして、前置きの付いたルータを返すメソッド名。
+	Group []string
+	// Host は、前置きを変えずにルータを返すメソッド名（echo の Host）。
+	Host []string
+	// Static は前置きとして登録する静的ファイルのメソッド名、File は一つのパスとして登録するメソッド名。
+	Static, File []string
 }
 
 var httpMethods = map[string]string{"Get": "GET", "Post": "POST", "Put": "PUT", "Patch": "PATCH", "Delete": "DELETE", "Head": "HEAD", "Options": "OPTIONS", "Connect": "CONNECT", "Trace": "TRACE"}
 
+// upperMethods は、gin と echo のように大文字のメソッド名で HTTP メソッドを表す対応。
+var upperMethods = map[string]string{"GET": "GET", "POST": "POST", "PUT": "PUT", "PATCH": "PATCH", "DELETE": "DELETE", "HEAD": "HEAD", "OPTIONS": "OPTIONS", "CONNECT": "CONNECT", "TRACE": "TRACE"}
+
 var chiDef = RouterDef{Methods: httpMethods, Any: []string{"Handle", "HandleFunc"}, MethodArg: []string{"Method", "MethodFunc"}, Route: []string{"Route", "Group"}, Mount: []string{"Mount"}}
 
-// Routers はルータの定義表。chi と gorilla/mux から始める。
+var echoDef = RouterDef{Methods: upperMethods, Any: []string{"Any"}, MethodArg: []string{"Add"}, MethodList: []string{"Match"}, Group: []string{"Group"}, Host: []string{"Host"},
+	Static: []string{"Static"}, File: []string{"File"}, HandlerType: "HandlerFunc", ContextType: "Context", HandlerPick: "first"}
+
+// Routers はルータの定義表。
 var Routers = []RouterDef{
 	withPkg(chiDef, "github.com/go-chi/chi/v5"),
 	withPkg(chiDef, "github.com/go-chi/chi"),
 	{Pkg: "github.com/gorilla/mux", Any: []string{"Handle", "HandleFunc"}, PathPrefix: "PathPrefix", Subrouter: "Subrouter", MethodsChain: "Methods",
 		Path: "Path", Terminal: []string{"Handler", "HandlerFunc"}},
+	{Pkg: "github.com/gin-gonic/gin", Methods: upperMethods, Any: []string{"Any"}, MethodArg: []string{"Handle"}, MethodList: []string{"Match"}, Group: []string{"Group"},
+		Static: []string{"Static", "StaticFS"}, File: []string{"StaticFile", "StaticFileFS"}, HandlerType: "HandlerFunc", ContextType: "Context", HandlerPick: "last"},
+	withPkg(echoDef, "github.com/labstack/echo/v4"),
+	withPkg(echoDef, "github.com/labstack/echo/v5"),
+}
+
+// composes は、d のメソッドの戻り値が前置きの付いたルータになりうるか（gorilla/mux の Subrouter、gin と echo の Group）を返す。
+func (d *RouterDef) composes() bool { return d.Subrouter != "" || len(d.Group) > 0 }
+
+// routerOfType は、型 t（ポインタを外す）が定義表のルータのパッケージの名前付きの型なら、その行を返す。
+func routerOfType(t types.Type) *RouterDef {
+	if t == nil {
+		return nil
+	}
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	named, ok := t.(*types.Named)
+	if !ok || named.Obj().Pkg() == nil {
+		return nil
+	}
+	for i := range Routers {
+		if Routers[i].Pkg == named.Obj().Pkg().Path() {
+			return &Routers[i]
+		}
+	}
+	return nil
+}
+
+// isNamed は、t（ポインタを外す）がパッケージ pkg の名前 name の型かを返す。
+func isNamed(t types.Type, pkg, name string) bool {
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	named, ok := t.(*types.Named)
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == pkg && named.Obj().Name() == name
+}
+
+// isFrameworkHandler は、t が定義表の独自のハンドラ（Context を一つ受け取る関数）の形かを返す。
+func isFrameworkHandler(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	sig, ok := t.Underlying().(*types.Signature)
+	if !ok || sig.Params().Len() != 1 {
+		return false
+	}
+	for _, d := range Routers {
+		if d.ContextType != "" && isNamed(sig.Params().At(0).Type(), d.Pkg, d.ContextType) {
+			return true
+		}
+	}
+	return false
+}
+
+// paramType は、シグネチャの i 番めの引数の型を返す。可変長引数なら要素の型を返す。
+func paramType(sig *types.Signature, i int) types.Type {
+	n := sig.Params().Len()
+	if n == 0 {
+		return nil
+	}
+	if sig.Variadic() && i >= n-1 {
+		if s, ok := sig.Params().At(n - 1).Type().(*types.Slice); ok {
+			return s.Elem()
+		}
+		return nil
+	}
+	if i >= n {
+		return nil
+	}
+	return sig.Params().At(i).Type()
 }
 
 func withPkg(d RouterDef, pkg string) RouterDef { d.Pkg = pkg; return d }
+
+// relJoin は、gin と echo の前置きと相対のパスをつなぐ。相対のパスが空なら前置きをそのまま返す。
+func relJoin(prefix, p string) string {
+	if p == "" {
+		return prefix
+	}
+	return joinPath(prefix, p)
+}
+
+// constPath は、登録のパスか前置きの引数を評価する。文字列定数か、文字列定数だけを引数にした path.Join の呼び出しに限る。
+func constPath(info *types.Info, e ast.Expr) (string, bool) {
+	if s, ok := constString(info, e); ok {
+		return s, true
+	}
+	call, ok := ast.Unparen(e).(*ast.CallExpr)
+	if !ok || !isFunc(callee(info, call), "path", "Join") || call.Ellipsis.IsValid() {
+		return "", false
+	}
+	parts := make([]string, 0, len(call.Args))
+	for _, a := range call.Args {
+		s, ok := constString(info, a)
+		if !ok {
+			return "", false
+		}
+		parts = append(parts, s)
+	}
+	return path.Join(parts...), true
+}
 
 func routerOf(fn *types.Func) *RouterDef {
 	if fn == nil || fn.Pkg() == nil {
@@ -104,6 +226,14 @@ type prefix struct {
 	noMethod bool
 	// exact は、Route に Path でパスが付いていて、前置きではないことを示す。
 	exact bool
+	// fromParam は、一回めの走査で、根元が関数の引数のルータであることを示す。引数の前置きの収集で、二段めを見分けるのに使う。
+	fromParam bool
+}
+
+// argPrefix は、リポジトリの関数の引数に渡されたルータの前置き。
+type argPrefix struct {
+	path    string
+	unknown bool
 }
 
 // restrict は、すでに付いているメソッドと ms に共通するものだけを残す。どちらかが空なら、もう一方を使う。
@@ -157,6 +287,7 @@ func (w *walker) enter(fd *ast.FuncDecl) {
 			}
 		}
 	}
+	w.bindParams(fd)
 	if w.pass != 2 {
 		return
 	}
@@ -258,8 +389,8 @@ func (w *walker) bind(obj types.Object, rhs ast.Expr) {
 	call, ok := rhs.(*ast.CallExpr)
 	if ok {
 		fn := callee(w.info, call)
-		// gorilla/mux：s := r.PathPrefix("/api").Subrouter()、t := r.Methods("GET")
-		if d := routerOf(fn); d != nil && d.Subrouter != "" && isMethod(fn) {
+		// gorilla/mux：s := r.PathPrefix("/api").Subrouter()、t := r.Methods("GET")。gin と echo：g := r.Group("/api")
+		if d := routerOf(fn); d != nil && d.composes() && isMethod(fn) {
 			w.env[obj] = w.chain(call)
 		}
 		if isFunc(fn, "flag", "NewFlagSet") && len(call.Args) > 0 {
@@ -304,16 +435,27 @@ func (w *walker) chain(e ast.Expr) prefix {
 		fn := callee(w.info, e)
 		d := routerOf(fn)
 		sel, ok := e.Fun.(*ast.SelectorExpr)
-		if d == nil || d.Subrouter == "" || !ok || !isMethod(fn) {
+		if d == nil || !d.composes() || !ok || !isMethod(fn) {
 			return prefix{}
 		}
 		p := w.chain(sel.X)
+		if contains(d.Group, fn.Name()) && len(e.Args) >= 1 {
+			if s, ok := constPath(w.info, e.Args[0]); ok {
+				p.path = relJoin(p.path, s)
+			} else {
+				p.unknown = true
+			}
+			return p
+		}
+		if contains(d.Host, fn.Name()) {
+			return p
+		}
 		switch fn.Name() {
 		case d.PathPrefix, d.Path:
 			if len(e.Args) != 1 {
 				break
 			}
-			if s, ok := constString(w.info, e.Args[0]); ok {
+			if s, ok := constPath(w.info, e.Args[0]); ok {
 				p.path, p.exact = joinPath(p.path, s), fn.Name() == d.Path
 			} else {
 				p.unknown = true
@@ -367,13 +509,14 @@ func (w *walker) call(call *ast.CallExpr) bool {
 	}
 	if w.pass == 1 {
 		w.collectMount(call, fn)
-		return true
+		w.collectArgs(call, fn)
+	} else {
+		w.flag(call, fn)
+		w.cobraCall(call, fn)
+		w.grpc(call, fn)
+		w.config(call, fn)
+		w.server(call, fn)
 	}
-	w.flag(call, fn)
-	w.cobraCall(call, fn)
-	w.grpc(call, fn)
-	w.config(call, fn)
-	w.server(call, fn)
 
 	// chi の Route：関数リテラルの引数のルータに前置きを付けて、その本体を辿る
 	if d := routerOf(fn); d != nil && contains(d.Route, fn.Name()) && len(call.Args) >= 1 {
@@ -381,7 +524,7 @@ func (w *walker) call(call *ast.CallExpr) bool {
 		pattern := ""
 		lit, _ := call.Args[len(call.Args)-1].(*ast.FuncLit)
 		if len(call.Args) == 2 {
-			s, ok := constString(w.info, call.Args[0])
+			s, ok := constPath(w.info, call.Args[0])
 			if !ok {
 				base.unknown = true
 			}
@@ -389,10 +532,13 @@ func (w *walker) call(call *ast.CallExpr) bool {
 		}
 		if lit != nil && len(lit.Type.Params.List) > 0 && len(lit.Type.Params.List[0].Names) > 0 {
 			param := w.info.Defs[lit.Type.Params.List[0].Names[0]]
-			w.env[param] = prefix{path: joinPath(base.path, pattern), unknown: base.unknown}
+			w.env[param] = prefix{path: joinPath(base.path, pattern), unknown: base.unknown, fromParam: base.fromParam}
 			w.walk(lit.Body)
 			return false
 		}
+		return true
+	}
+	if w.pass == 1 {
 		return true
 	}
 	if d := routerOf(fn); d != nil && contains(d.Mount, fn.Name()) {
@@ -402,12 +548,80 @@ func (w *walker) call(call *ast.CallExpr) bool {
 	return true
 }
 
+// bindParams は、定義表のルータの型の引数に前置きを付ける。一回めの走査では、根元が引数であることだけを印す。
+// 二回めの走査では、一回めに集めた、呼び出し元から渡された前置きを付ける。呼び出し元が見つからなければ前置きを特定できないものとする。
+func (w *walker) bindParams(fd *ast.FuncDecl) {
+	i := 0
+	for _, f := range fd.Type.Params.List {
+		names := f.Names
+		if len(names) == 0 {
+			i++
+			continue
+		}
+		for _, n := range names {
+			v, ok := w.info.Defs[n].(*types.Var)
+			switch {
+			case !ok || routerOfType(v.Type()) == nil:
+			case w.pass == 1:
+				w.env[v] = prefix{fromParam: true}
+			default:
+				// 呼び出し元が見つからない（インターフェースを通して呼ばれるなど）引数のルータは、前置きを特定できない
+				a, ok := w.x.argPrefixes[w.fn][i]
+				w.env[v] = prefix{path: a.path, unknown: a.unknown || !ok}
+			}
+			i++
+		}
+	}
+}
+
+// collectArgs は、リポジトリの関数に引数で渡した、定義表のルータの型の値の前置きを集める。
+// 渡した値の根元が呼び出し元の引数なら（二段め）前置きを特定できないものとし、
+// 同じ関数の同じ引数に呼び出し元ごとに違う前置きが渡されていれば、前置きを付けずに特定できないものとする。
+func (w *walker) collectArgs(call *ast.CallExpr, fn *types.Func) {
+	if fn.Pkg() == nil || !w.x.inRepo[fn.Pkg().Path()] {
+		return
+	}
+	id := objID(fn)
+	if _, ok := w.x.funcs[id]; !ok || id == "" {
+		return
+	}
+	sig, _ := fn.Type().(*types.Signature)
+	if sig == nil {
+		return
+	}
+	for i, a := range call.Args {
+		if i >= sig.Params().Len() || (sig.Variadic() && i == sig.Params().Len()-1) {
+			break
+		}
+		if routerOfType(w.info.TypeOf(a)) == nil {
+			continue
+		}
+		var np argPrefix
+		switch ast.Unparen(a).(type) {
+		case *ast.Ident, *ast.CallExpr:
+			p := w.chain(a)
+			np = argPrefix{path: p.path, unknown: p.unknown || p.fromParam}
+		default:
+			np = argPrefix{unknown: true} // 構造体のフィールドなどは追わない
+		}
+		m := w.x.argPrefixes[id]
+		if m == nil {
+			m = map[int]argPrefix{}
+			w.x.argPrefixes[id] = m
+		}
+		if old, ok := m[i]; ok && old != np {
+			np = argPrefix{unknown: true}
+		}
+		m[i] = np
+	}
+}
+
 func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
 	d := routerOf(fn)
 	if d == nil || !contains(d.Mount, fn.Name()) || len(call.Args) != 2 {
 		return
 	}
-	pattern, ok := constString(w.info, call.Args[0])
+	pattern, ok := constPath(w.info, call.Args[0])
 	if !ok {
 		return
 	}
@@ -457,8 +671,19 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	var method, pattern, router string
 	var handler ast.Expr
 	onRoute := false // gorilla/mux の Route への登録。パスは受け手の式にある
+	var listed []string // Match のメソッドの一覧
+	static := false     // 前置きとして登録する静的ファイル
+	framework := false  // gin や echo のように、パスを前置きからの相対で書くルータ
 	sig, _ := fn.Type().(*types.Signature)
 	switch {
+	case sig != nil && sig.Recv() != nil && routerOf(fn) != nil && routerOf(fn).HandlerType != "":
+		d := routerOf(fn)
+		reg, ok := w.frameworkRegistration(call, fn, d)
+		if !ok {
+			return
+		}
+		method, pattern, handler, listed, static, router = reg.method, reg.pattern, reg.handler, reg.listed, reg.static, d.Pkg
+		framework = true
 	case isFunc(fn, "net/http", "Handle", "HandleFunc") && len(call.Args) == 2:
 		s, ok := constString(w.info, call.Args[0])
 		if !ok {
@@ -514,10 +739,10 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 		return
 	}
 	// Go 1.22 のパターン："GET /orders/{id}"、ホスト名付きの "example.com/path"
-	if m, rest, ok := strings.Cut(pattern, " "); ok && method == "" {
+	if m, rest, ok := strings.Cut(pattern, " "); ok && method == "" && !framework {
 		method, pattern = strings.ToUpper(m), strings.TrimSpace(rest)
 	}
-	if i := strings.Index(pattern, "/"); i > 0 {
+	if i := strings.Index(pattern, "/"); i > 0 && !framework {
 		pattern = pattern[i:]
 	}
 	pre := w.prefixOf(call.Fun)
@@ -528,6 +753,13 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	if pre.path == "" {
 		path = pattern
 	}
+	if framework {
+		// gin と echo は、空のパスを前置きそのものとし、/ で始まらないパスの先頭に / を付ける
+		path = relJoin(pre.path, pattern)
+		if !strings.HasPrefix(path, "/") {
+			path = "/" + path
+		}
+	}
 	if onRoute {
 		path = pre.path
 		if !pre.exact {
@@ -536,6 +768,15 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 		if path == "*" {
 			path = "/*"
 		}
+	}
+	if static {
+		if !strings.HasSuffix(path, "/") {
+			path += "/"
+		}
+		path += "*"
+	}
+	if path == "" {
+		path = "/"
 	}
 	// 受け手のルータや Route に付いたメソッドと、登録の後ろの Methods のどちらも満たすもの
 	pre = pre.restrict(w.methods[call])
@@ -551,6 +792,9 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	if method != "" {
 		methods = []string{method}
 	}
+	if len(listed) > 0 {
+		methods = listed
+	}
 	targets := w.handlerTargets(handler)
 	type ep struct {
 		method  string
@@ -558,7 +802,7 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 	}
 	var eps []ep
 	var fallback int
-	if br := w.branchDetail(handler); method == "" && !explicit && br != nil {
+	if br := w.branchDetail(handler); method == "" && len(listed) == 0 && !explicit && br != nil {
 		fallback = br.fallback
 		for _, m := range br.order {
 			t := br.calls[m]
@@ -588,6 +832,89 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 			w.x.g.AddEdge(edge)
 		}
 	}
+}
+
+// frameworkReg は、独自のハンドラの型を持つルータへの登録から読み取ったもの。
+type frameworkReg struct {
+	method, pattern string
+	handler         ast.Expr
+	listed          []string
+	static          bool
+}
+
+// frameworkRegistration は、gin や echo のように独自のハンドラの型を持つルータへの登録を読む。
+// ハンドラの引数は、呼び出し先のシグネチャで宣言の型が d.HandlerType のものとし、d.HandlerPick の位置の一つを処理本体とする。
+func (w *walker) frameworkRegistration(call *ast.CallExpr, fn *types.Func, d *RouterDef) (frameworkReg, bool) {
+	var r frameworkReg
+	name := fn.Name()
+	pathArg := 0
+	switch {
+	case d.Methods[name] != "":
+		r.method = d.Methods[name]
+	case contains(d.Any, name):
+	case contains(d.MethodArg, name):
+		if len(call.Args) < 2 {
+			return r, false
+		}
+		m, ok := constString(w.info, call.Args[0])
+		if !ok {
+			return r, false
+		}
+		r.method, pathArg = strings.ToUpper(m), 1
+	case contains(d.MethodList, name):
+		if len(call.Args) < 2 {
+			return r, false
+		}
+		lit, ok := ast.Unparen(call.Args[0]).(*ast.CompositeLit)
+		if !ok || len(lit.Elts) == 0 {
+			return r, false
+		}
+		for _, el := range lit.Elts {
+			m, ok := constString(w.info, el)
+			if !ok {
+				return r, false
+			}
+			if m = strings.ToUpper(m); !contains(r.listed, m) {
+				r.listed = append(r.listed, m)
+			}
+		}
+		pathArg = 1
+	case contains(d.Static, name):
+		r.method, r.static = "GET", true
+	case contains(d.File, name):
+		r.method = "GET"
+	default:
+		return r, false
+	}
+	if pathArg >= len(call.Args) {
+		return r, false
+	}
+	p, ok := constPath(w.info, call.Args[pathArg])
+	if !ok {
+		return r, false
+	}
+	r.pattern = p
+	if r.static || contains(d.File, name) {
+		return r, true // ハンドラはフレームワークの中で作られる
+	}
+	sig := fn.Type().(*types.Signature)
+	if call.Ellipsis.IsValid() {
+		return r, true // ハンドラの一覧をスライスで渡しているので、処理本体は決まらない
+	}
+	var hs []ast.Expr
+	for i, a := range call.Args {
+		if t := paramType(sig, i); t != nil && isNamed(t, d.Pkg, d.HandlerType) {
+			hs = append(hs, a)
+		}
+	}
+	if len(hs) == 0 {
+		return r, false
+	}
+	r.handler = hs[0]
+	if d.HandlerPick == "last" {
+		r.handler = hs[len(hs)-1]
+	}
+	return r, true
 }
 
 func httpMethodName(s string) bool {
@@ -657,6 +984,16 @@ func (w *walker) handlerTargets(e ast.Expr) []string {
 	case *ast.CallExpr:
 		if tv, ok := w.info.Types[h.Fun]; ok && tv.IsType() && len(h.Args) == 1 {
 			return w.handlerTargets(h.Args[0]) // http.HandlerFunc(f) のような変換
+		}
+		// ハンドラを一つだけ受け取る呼び出し（pm(hasID(a.GetList), perm) など）は、包まれたハンドラを処理本体とする
+		var inner []ast.Expr
+		for _, a := range h.Args {
+			if t := w.info.TypeOf(a); isHandlerType(t) || isFrameworkHandler(t) {
+				inner = append(inner, a)
+			}
+		}
+		if len(inner) == 1 {
+			return w.handlerTargets(inner[0])
 		}
 		if fn := callee(w.info, h); fn != nil {
 			if id := objID(fn); id != "" {

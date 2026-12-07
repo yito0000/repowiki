@@ -7,8 +7,9 @@ import (
 	"github.com/yito0000/repowiki/internal/graph"
 )
 
-// paramRe はパスのパラメータ（{id}、:id、{id...}、chi の {id:[0-9]+}）。
-var paramRe = regexp.MustCompile(`\{[^}]*\}|:[A-Za-z_][A-Za-z0-9_]*`)
+// paramRe はパスのパラメータ（{id}、:id、{id...}、chi の {id:[0-9]+}、gin と echo のワイルドカード *filepath）。
+// 名前のない *（前置きによる登録の表記）はパラメータとみなさない。
+var paramRe = regexp.MustCompile(`\{[^}]*\}|:[A-Za-z_][A-Za-z0-9_]*|\*[A-Za-z_][A-Za-z0-9_]*`)
 
 // NormalizePath はパスのパラメータの名前と末尾の / の違いを無視して比べられる形にする。
 func NormalizePath(p string) string {
