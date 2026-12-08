@@ -26,7 +26,7 @@ const (
 
 // VTAFunctionLimit は、VTA を使う SSA の関数の数の上限。超えたら CHA で止める。
 // 関数 18,320 個で VTA は 0.24 秒だった。伸び方を延ばすと 200,000 個でも数十秒に収まる見込みで、
-// その規模では読み込みのほうが長くかかる（add-architecture-design の design.md）。
+// その規模では読み込みのほうが長くかかる（コミット dab4aed の openspec/changes/archive/2026-11-18-add-architecture-design/design.md）。
 const VTAFunctionLimit = 200000
 
 // addCalls はモジュールの、テストを含まない版のパッケージを SSA に変換し、呼び出しの辺を入れる。
