@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -30,6 +31,10 @@ func TestMain(m *testing.M) {
 // probeTouchArg は、テストのバイナリをフックや MCP サーバとして起動させるときの第一引数。
 const probeTouchArg = "repowiki-probe-touch"
 
+// fakeClaude は FAKE_MODE の出力を流す。
+// 本物の claude で起こせる場面は、testdata/streams/ の記録（record_test.go の TestRecordStreams で作る）を replay で流す。
+// claude の出力の形を手で書かない。手で書いた形は本物と食い違ってきた（unifiedWindows、本文中の credits_required、空の stderr）。
+// 手で書いた行が残っている nostructured、ratelimit、credits、crash は、本物で起こせていない場面である。
 func fakeClaude() int {
 	prompt, _ := readAll(os.Stdin)
 	wd, _ := os.Getwd()
@@ -41,12 +46,9 @@ func fakeClaude() int {
 		})
 		os.WriteFile(log, rec, 0o644)
 	}
-	blocks := `{"blocks":[{"kind":"paragraph","section":"overview","text":"runs","basis":"judgment","evidence":["p#Run"]}]}`
 	switch os.Getenv("FAKE_MODE") {
 	case "ok":
-		fmt.Println(`{"type":"system","subtype":"init"}`)
-		fmt.Println(`{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","utilization":0.42,"resetsAt":1800000000,"rateLimitType":"five_hour"}}`)
-		fmt.Println(`{"type":"result","subtype":"success","is_error":false,"structured_output":` + blocks + `,"total_cost_usd":0.25}`)
+		return replay("ok-subscription")
 	case "nostructured":
 		fmt.Println(`{"type":"result","subtype":"success","is_error":false,"result":"text","total_cost_usd":0.1}`)
 	case "ratelimit":
@@ -56,14 +58,28 @@ func fakeClaude() int {
 		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rejected","errorCode":"credits_required"}`)
 	case "notloggedin":
 		// ログインしていない claude（2.1.317）は、stderr に何も出さず、エラーの result を流して終了コード 1 で終わる
-		fmt.Println(`{"type":"assistant","message":{"content":[{"type":"text","text":"Not logged in · Please run /login"}]},"error":"authentication_failed","is_api_error_message":true}`)
-		fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","total_cost_usd":0}`)
-		return 1
+		return replay("not-logged-in")
 	case "crash":
 		fmt.Fprintln(os.Stderr, "boom")
 		return 1
 	}
 	return 0
+}
+
+// replay は記録した stdout、stderr を流し、記録した終了コードを返す。
+func replay(name string) int {
+	base := filepath.Join(os.Getenv("FAKE_STREAMS"), name)
+	stdout, err := os.ReadFile(base + ".jsonl")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	stderr, _ := os.ReadFile(base + ".stderr")
+	exit, _ := os.ReadFile(base + ".exit")
+	os.Stdout.Write(stdout)
+	os.Stderr.Write(stderr)
+	code, _ := strconv.Atoi(strings.TrimSpace(string(exit)))
+	return code
 }
 
 func readAll(f *os.File) (string, error) {
@@ -88,6 +104,11 @@ func fake(t *testing.T, mode string) (*Client, string) {
 	t.Setenv("REPOWIKI_FAKE_CLAUDE", "1")
 	t.Setenv("FAKE_MODE", mode)
 	t.Setenv("FAKE_LOG", log)
+	streams, err := filepath.Abs(filepath.Join("testdata", "streams"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_STREAMS", streams)
 	return &Client{Command: exe}, log
 }
 
@@ -103,11 +124,19 @@ func TestComplete_OK(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(resp.Blocks) != 1 || resp.Blocks[0].Evidence[0] != "p#Run" || resp.Cost != 0.25 {
+	// 記録（ok-subscription）では、成功した result の本文に credits_required の文字列が入っている。拒否として扱わない
+	if len(resp.Blocks) != 1 || resp.Blocks[0].Evidence[0] != "p#Run" || !strings.Contains(resp.Blocks[0].Text, "credits_required") || resp.Cost <= 0 {
 		t.Errorf("resp = %+v", resp)
 	}
-	if len(rls) != 1 || rls[0].Utilization != 0.42 || !rls[0].HasUtilization || rls[0].ResetsAt.Unix() != 1800000000 {
-		t.Errorf("rate limits = %+v", rls)
+	// ログインでの使用率は unifiedWindows に上限の種類ごとに入る
+	windows := map[string]bool{}
+	for _, rl := range rls {
+		if rl.HasUtilization && rl.Utilization >= 0 && !rl.ResetsAt.IsZero() {
+			windows[rl.Type] = true
+		}
+	}
+	if !windows["five_hour"] || !windows["seven_day"] {
+		t.Errorf("rate limits = %+v, want the utilization of five_hour and seven_day", rls)
 	}
 	var rec struct {
 		Args    []string
@@ -222,24 +251,6 @@ func TestArgs_SafeMode(t *testing.T) {
 
 // TestReadStream_CreditsRequiredInText は、要約の本文に credits_required という文字列が出ても拒否とみなさないことを確かめる。
 // repowiki 自身を要約したとき、internal/llm の要約の本文にこの文字列が出て、使用率 32% で止まった（7.1）。
-func TestReadStream_CreditsRequiredInText(t *testing.T) {
-	blocks := `{"blocks":[{"kind":"paragraph","section":"overview","text":"credits_required の拒否を受けると止める。","basis":"judgment","evidence":["p#Run"]}]}`
-	lines := strings.Join([]string{
-		`{"type":"assistant","message":{"content":[{"type":"tool_use","name":"StructuredOutput","input":` + blocks + `}]}}`,
-		`{"type":"result","subtype":"success","is_error":false,"result":"credits_required","structured_output":` + blocks + `,"total_cost_usd":0.01}`,
-	}, "\n")
-	res, err := ReadStream(strings.NewReader(lines), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res.creditsRequired {
-		t.Error("credits_required in the summary text must not be treated as a rejection")
-	}
-	if !res.hasResult || res.isError {
-		t.Errorf("result = %+v", res)
-	}
-}
-
 // TestReadStream_UnifiedWindows は、ログインでの rate_limit_event（Claude Code 2.1.317 で記録した形）から、
 // 上限の種類ごとの使用率を取り出せることと、1 を超える使用率をそのまま扱うことを確かめる。
 func TestReadStream_UnifiedWindows(t *testing.T) {
