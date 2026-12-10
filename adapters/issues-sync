@@ -1,8 +1,0 @@
-#!/bin/sh
-# repowiki の open な GitHub Issue のうち、リポジトリ所有者が立てたものだけをバックログとして出力する。
-# 公開リポジトリなので、他人の Issue 本文がエージェントへの指示にならないよう作成者で絞る。
-set -eu
-
-gh issue list --state open --author yito0000 --limit 100 \
-  --json number,title,body,labels,url \
-  -q '.[] | {id: (.number|tostring), title, status: "open", tags: [.labels[].name], url, body}'
