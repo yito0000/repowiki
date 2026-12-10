@@ -2,7 +2,7 @@
 
 package claudecode
 
-// 実際の claude を起動して確かめるテスト（add-llm-summaries の tasks.md の 1.1〜1.3）。
+// 実際の claude を起動して確かめるテスト（記録はコミット dab4aed の openspec/changes/archive/2026-11-18-add-llm-summaries/）。
 // 費用がかかり、Claude Code の認証も要るので、ビルドタグ claudeprobe を付けたときだけ動く。
 //
 //	go test -tags claudeprobe -run TestProbe -v ./internal/llm/claudecode/
@@ -167,6 +167,9 @@ func (p probe) run(t *testing.T, c *Client) (markers, touched []string) {
 	t.Logf("出力に現れた目印: %v / 起動された仕掛け: %v", markers, touched)
 	return markers, touched
 }
+
+// このファイルはビルドタグ claudeprobe を付けたときだけ入るので、本物の claude の起動を許す。
+func init() { realClaudeInTests = true }
 
 func probeCommand() string { return probeEnvOr("REPOWIKI_PROBE_CLAUDE", "claude") }
 

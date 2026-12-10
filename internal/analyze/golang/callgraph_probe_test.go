@@ -2,7 +2,7 @@
 
 package golang
 
-// 大きなリポジトリで SSA と VTA の時間とメモリを測るテスト（add-architecture-design の tasks.md の 1.4）。
+// 大きなリポジトリで SSA と VTA の時間とメモリを測るテスト（記録はコミット dab4aed の openspec/changes/archive/2026-11-18-add-architecture-design/）。
 // 時間がかかるので、ビルドタグ callgraphprobe を付けたときだけ動く。
 //
 //	REPOWIKI_PROBE_REPO=<リポジトリの絶対パス> go test -tags callgraphprobe -run TestProbeCallGraph -v -timeout 2h ./internal/analyze/golang/

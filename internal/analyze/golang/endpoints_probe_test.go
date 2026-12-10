@@ -2,7 +2,7 @@
 
 package golang
 
-// 公開リポジトリのエンドポイントの一覧を書き出すテスト（add-entrypoint-config-extraction の tasks.md の 6.2）。
+// 公開リポジトリのエンドポイントの一覧を書き出すテスト（記録はコミット dab4aed の openspec/changes/archive/2026-11-12-add-entrypoint-config-extraction/）。
 // エンドポイントはまだどのページにも載らないので、手で数えた一覧と比べるためにこのテストで書き出す。
 //
 //	REPOWIKI_PROBE_REPO=<リポジトリの絶対パス> go test -tags entryprobe -run TestProbeEndpoints -v ./internal/analyze/golang/

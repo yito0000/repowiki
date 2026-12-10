@@ -16,6 +16,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -64,9 +65,34 @@ func (c *Client) Args(r llm.Request) []string {
 	return args
 }
 
+// realClaudeInTests は、go test の中で本物の claude を起動してよいかを表す。
+// 本物の claude は費用がかかり認証も要るので、go test ./... では起動させない。
+// true にするのは、ビルドタグ claudeprobe を付けた probe_test.go だけである。
+var realClaudeInTests = false
+
+// errRealClaudeInTest は、go test の中で本物の claude を起動しようとしたときに返す。
+var errRealClaudeInTest = errors.New("claudecode: go test の中で本物の claude を起動しようとした。" +
+	"偽の claude を Command に指定するか、ビルドタグ claudeprobe のテストにする")
+
+// runningUnderGoTest は、このプロセスが go test の作ったテストバイナリかを返す。
+func runningUnderGoTest() bool {
+	return strings.HasSuffix(strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"), ".test")
+}
+
+func isRealClaude(name string) bool {
+	return strings.TrimSuffix(filepath.Base(name), ".exe") == "claude"
+}
+
 func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, error) {
 	if r.Model == "" {
 		return llm.Response{}, errors.New("claudecode: model must be specified")
+	}
+	name := c.Command
+	if name == "" {
+		name = "claude"
+	}
+	if !realClaudeInTests && isRealClaude(name) && runningUnderGoTest() {
+		return llm.Response{}, errRealClaudeInTest
 	}
 	dir, err := os.MkdirTemp("", "repowiki-claude-")
 	if err != nil {
@@ -74,10 +100,6 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 	}
 	defer os.RemoveAll(dir)
 
-	name := c.Command
-	if name == "" {
-		name = "claude"
-	}
 	cmd := exec.CommandContext(ctx, name, c.Args(r)...)
 	cmd.Dir = dir
 	cmd.Env = c.Env
