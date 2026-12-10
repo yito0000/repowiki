@@ -79,8 +79,11 @@ func runningUnderGoTest() bool {
 	return strings.HasSuffix(strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"), ".test")
 }
 
+// isRealClaude は、name が本物の claude を指すかを返す。
+// filepath.Base は Linux で \ を区切りとして扱わないので、どの OS でも / と \ の両方で区切る。
 func isRealClaude(name string) bool {
-	return strings.TrimSuffix(filepath.Base(name), ".exe") == "claude"
+	base := name[strings.LastIndexAny(name, `/\`)+1:]
+	return strings.TrimSuffix(base, ".exe") == "claude"
 }
 
 func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, error) {
