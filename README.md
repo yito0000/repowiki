@@ -23,6 +23,15 @@ go install github.com/yito0000/repowiki/cmd/repowiki@latest
 repowiki --version
 ```
 
+macOS では Homebrew でも入れられる（v1.1.1 より後の版）。
+
+```bash
+brew install yito0000/tap/repowiki
+```
+
+Homebrew で入れても、`generate` と `check` には Go のツールチェーンが別に要る（下の表を参照）。
+バイナリは署名も公証もしていないので、インストール時に Gatekeeper の quarantine 属性を外している。
+
 [Releases](https://github.com/yito0000/repowiki/releases) には、linux、darwin、windows のバイナリもある。
 v1.1.1 より後のアーカイブには build provenance の attestation を付けている。次のコマンドで、このリポジトリのリリースのワークフローで作られたことを確かめられる。
 

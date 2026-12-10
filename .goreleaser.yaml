@@ -43,3 +43,31 @@ changelog:
 release:
   draft: true
   replace_existing_draft: true
+
+# brew install yito0000/tap/repowiki で入れる cask を、yito0000/homebrew-tap に push する。
+# ワークフローの GITHUB_TOKEN は別のリポジトリに書けないので、tap に Contents の書き込み権限を持つトークンを
+# シークレット HOMEBREW_TAP_TOKEN として渡す。
+# Release は下書きなので、公開するまでは cask の URL からアーカイブを取れない。tap の更新から公開までの間に
+# brew upgrade した人は失敗する。下書きを確かめたら早めに公開する。
+homebrew_casks:
+  - name: repowiki
+    ids: [repowiki]
+    repository:
+      owner: yito0000
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    commit_msg_template: "repowiki {{ .Tag }}"
+    homepage: https://github.com/yito0000/repowiki
+    description: Go のリポジトリから、静的解析の事実と LLM の説明を重ねた wiki を生成する
+    license: MIT
+    # v1.0.0-rc1 のようなプレリリースのタグでは tap を更新しない
+    skip_upload: auto
+    # バイナリは署名も公証もしていないので、macOS の Gatekeeper に止められないよう quarantine 属性を外す。
+    # hooks.post.install_steps は GoReleaser v2.20.4 で "{{staged_path}}" を Ruby の文字列にそのまま書き出すので、
+    # Homebrew の postflight を custom_block で直接書く。
+    custom_block: |
+      postflight do
+        if OS.mac?
+          system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/repowiki"]
+        end
+      end
