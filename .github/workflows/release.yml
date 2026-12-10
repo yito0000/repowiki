@@ -31,6 +31,8 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # yito0000/homebrew-tap だけに Contents の書き込み権限を持つ fine-grained トークン。cask の push に使う
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
       # 利用者は gh attestation verify <アーカイブ> --repo yito0000/repowiki で、このワークフローで作られたことを確かめられる
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
