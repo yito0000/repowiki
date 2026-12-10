@@ -1,3 +1,6 @@
 # テキストのファイルはリポジトリに LF で記録する。作業ツリーの改行は各端末の設定に従う（Windows の core.autocrlf=true なら CRLF）。
 # 端末の設定によらず、CRLF のままコミットされないようにする。
 * text=auto
+
+# Noodle のアダプタは sh で実行するので、作業ツリーでも LF に固定する
+adapters/* text eol=lf
