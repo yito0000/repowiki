@@ -1,0 +1,12 @@
+#!/bin/sh
+# オーダーの完了を Issue にコメントで残す。クローズは push 後に人が行う。
+set -eu
+
+id=${1:-}
+[ -n "$id" ] || { echo "id required" >&2; exit 1; }
+# Issue 番号でない ID（単独オーダー）は対応する Issue がないので何もしない
+case "$id" in
+  *[!0-9]*) exit 0 ;;
+esac
+
+gh issue comment "$id" --body "Noodle のオーダーが完了しました。main への反映と push を確認してからクローズしてください。"
