@@ -1,0 +1,4 @@
+#!/bin/sh
+# Issue の作成と編集は GitHub 上で人が行う。Noodle の add と edit はここで拒否する。
+echo "creating or editing GitHub issues from Noodle is not supported" >&2
+exit 1

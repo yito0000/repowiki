@@ -22,9 +22,9 @@ schedule: "When orders are empty, after backlog changes, or when session history
 
 ## オーダーの組み立て
 
-- `id` はバックログ項目の ID を文字列で入れる。
+- `id` はバックログ項目の ID を文字列で入れる。バックログは GitHub Issue なので、ID は Issue 番号になる。
 - 各ステージの `do` は `task_types[].key` のいずれか（通常は `execute`）。
-- `prompt` には項目のタイトルと、作業に必要な文脈（関係しそうなパッケージ、完了条件）を書く。推測で仕様を足さない。
+- `prompt` には Issue のタイトルと本文（`body`）をもとに、作業に必要な文脈（関係しそうなパッケージ、完了条件）を書き、Issue の URL も添える。推測で仕様を足さない。
 - `with`（プロバイダ）と `model` は `.noodle.toml` の `routing.defaults` に従う。
 - `runtime` は常に `"process"` を明示する。
 - `rationale` には、なぜこの項目をいま選んだかを 1 文で書く。
