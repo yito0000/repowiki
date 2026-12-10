@@ -450,6 +450,29 @@ CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これ�
 あわせて、CodeQL（`.github/workflows/codeql.yml`）が Go のコードとワークフローを解析し、Dependabot（`.github/dependabot.yml`）が依存と action の更新を週に一度提案する。
 ワークフローの action はコミットの SHA で固定し、行末のコメントに版を書いている。
 
+### テストの強さの計測
+
+[Gremlins](https://github.com/go-gremlins/gremlins) を `go tool` でピン留めしている。コードを小さく書き換えた変異体（`>=` を `>` にするなど）ごとにテストを流し、テストが落ちた変異体（Killed）と通ってしまった変異体（Lived）を数える。
+
+```bash
+go tool gremlins unleash ./internal/verify               # パッケージを指定する
+go tool gremlins unleash --dry-run ./...                  # 変異体を数えるだけ
+```
+
+- 既定では、変異体のあるパッケージ自身のテストだけを流す。別のパッケージのテストで確かめている振る舞いも Lived に数えるので、Lived は「そのパッケージのテストの穴」として読む
+- モジュール全体では実行の対象が 3,787 個あり、全部を流すと数時間かかる。CI には入れず、テストを書き足すときに対象のパッケージで使う
+
+2026-12-11 に計測した値（Efficacy は Killed ÷（Killed + Lived））。
+
+| パッケージ | Killed | Lived | Timed out | Efficacy | 所要時間 |
+| --- | --- | --- | --- | --- | --- |
+| `internal/cache` | 15 | 0 | 0 | 100.00% | 7 秒 |
+| `internal/llm/claudecode` | 29 | 6 | 0 | 82.86% | 10 秒 |
+| `internal/verify` | 55 | 18 | 7 | 75.34% | 6 分 50 秒 |
+| `internal/llm` | 63 | 23 | 2 | 73.26% | 31 秒 |
+
+Lived の多くは境界の比較（`<` と `<=`）である。`internal/llm` の `UsageMonitor.Observe` の `rl.Utilization >= m.Limit` は Lived だが、使用率がちょうど上限のときに止まることは `internal/summarize` の `TestRun_UsageLimit` が確かめている。
+
 ### コードの構成
 
 | パッケージ | 役割 |
