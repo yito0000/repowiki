@@ -455,23 +455,71 @@ CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これ�
 [Gremlins](https://github.com/go-gremlins/gremlins) を `go tool` でピン留めしている。コードを小さく書き換えた変異体（`>=` を `>` にするなど）ごとにテストを流し、テストが落ちた変異体（Killed）と通ってしまった変異体（Lived）を数える。
 
 ```bash
-go tool gremlins unleash ./internal/verify               # パッケージを指定する
+go tool gremlins unleash ./internal/verify               # ディレクトリを指定する（その下のパッケージも流す）
 go tool gremlins unleash --dry-run ./...                  # 変異体を数えるだけ
 ```
 
 - 既定では、変異体のあるパッケージ自身のテストだけを流す。別のパッケージのテストで確かめている振る舞いも Lived に数えるので、Lived は「そのパッケージのテストの穴」として読む
 - モジュール全体では実行の対象が 3,787 個あり、全部を流すと数時間かかる。CI には入れず、テストを書き足すときに対象のパッケージで使う
+- 設定は [.gremlins.yaml](.gremlins.yaml) にあり、Gremlins はこれを既定で読む。変異体を並列に流すと CPU を取り合い、通るはずのテストが時間切れ（Timed out）に数えられる。Timed out は Efficacy の分母に入らないので、Lived が見えなくなる。既定の設定で流した `internal/summarize` は Timed out 91・Lived 2 だったが、待ち時間の係数を 5 から 20 に上げると Timed out 0・Lived 85 になった
+- 変異でループが終わらなくなると、テストがマシンのメモリを使い切り、同時に流している他の変異体のビルドまで落とす。Gremlins のメモリの上限（`--test-memory-limit`）は Windows では効かないので、そうした変異体が見つかったパッケージでは、テストの側でヒープの量を見張って失敗させる（[internal/render/block/main_test.go](internal/render/block/main_test.go)）
 
-2026-12-11 に計測した値（Efficacy は Killed ÷（Killed + Lived））。
+#### 生き残った変異体の一覧と台帳
 
-| パッケージ | Killed | Lived | Timed out | Efficacy | 所要時間 |
+Lived は、テストが見ていない振る舞いの一覧として読む。`scripts/mutation` は、変更したパッケージに Gremlins を流し、Lived のうちまだ判断していないものを、該当するソースの行と一緒に出す。
+
+```bash
+go run ./scripts/mutation                     # main から変わったパッケージ（未コミットを含む）に流す
+go run ./scripts/mutation ./internal/verify   # パッケージを指定する
+go run ./scripts/mutation -report out.json    # 流さずに、gremlins unleash -o の報告を読む
+```
+
+出た変異体は一つずつ、テストを足して殺すか、生き残ってよい理由を台帳 `scripts/mutation/accepted.tsv` に書く。台帳に載せた変異体は次から出ない。台帳にあっても、もう生き残っていない行は「台帳から外す」として出る。未判断の Lived か台帳の古い行があると、終了コードは 1 になる。
+
+理由に「別のパッケージのテストで確かめている」と書く前に、その変異体だけを依存するパッケージのテストも含めて流して確かめる。`--cross-package` をパッケージ全体に付けると、所要時間が数倍になり、待ち時間も足りなくなるので、一つずつ流す。
+
+```bash
+go tool gremlins unleash --cross-package --mutant 'internal/llm/usage.go:UsageMonitor.Observe:CONDITIONALS_BOUNDARY#1' ./internal/llm
+```
+
+一覧の末尾には、パッケージごとに、そのパッケージのテストが一度も実行しない変異体（NOT COVERED）の件数も出る。これは一つずつは判断しない。ただし、テストを別のパッケージに置いたパッケージでは、穴のほとんどがここに入るので、未判断の Lived が 0 件でも穴がないとは言えない。`internal/analyze/golang/entry` のテストは親の `internal/analyze/golang` にあり、変異体 412 個がすべて NOT COVERED になる。
+
+#### 主要パッケージの基準値
+
+2026-12-13 に、上の設定で計測した値（Efficacy は Killed ÷（Killed + Lived））。Gremlins の報告を、変異体のあるパッケージのディレクトリごとに数えた。
+
+| パッケージ | Killed | Lived | Not covered | Timed out | Efficacy |
 | --- | --- | --- | --- | --- | --- |
-| `internal/cache` | 15 | 0 | 0 | 100.00% | 7 秒 |
-| `internal/llm/claudecode` | 29 | 6 | 0 | 82.86% | 10 秒 |
-| `internal/verify` | 55 | 18 | 7 | 75.34% | 6 分 50 秒 |
-| `internal/llm` | 63 | 23 | 2 | 73.26% | 31 秒 |
+| `internal/analyze/golang` | 170 | 57 | 7 | 0 | 74.89% |
+| `internal/analyze/golang/entry` | 0 | 0 | 412 | 0 | - |
+| `internal/analyze/golang/tests` | 56 | 4 | 12 | 0 | 93.33% |
+| `internal/cache` | 15 | 0 | 6 | 0 | 100.00% |
+| `internal/designdoc` | 271 | 142 | 155 | 2 | 65.62% |
+| `internal/llm` | 35 | 17 | 0 | 1 | 67.31% |
+| `internal/llm/claudecode` | 29 | 6 | 1 | 0 | 82.86% |
+| `internal/render` | 145 | 46 | 33 | 0 | 75.92% |
+| `internal/render/block` | 32 | 6 | 0 | 0 | 84.21% |
+| `internal/render/mermaid` | 14 | 30 | 21 | 0 | 31.82% |
+| `internal/summarize` | 198 | 85 | 50 | 0 | 69.96% |
+| `internal/verify` | 53 | 15 | 3 | 6 | 77.94% |
 
-Lived の多くは境界の比較（`<` と `<=`）である。`internal/llm` の `UsageMonitor.Observe` の `rl.Utilization >= m.Limit` は Lived だが、使用率がちょうど上限のときに止まることは `internal/summarize` の `TestRun_UsageLimit` が確かめている。
+- 所要時間は、`./internal/analyze/golang` が 13 分、`./internal/summarize` が 12 分、`./internal/verify` が 8 分、`./internal/render` が 5 分、`./internal/designdoc` が 4 分、`./internal/llm` が 1 分、`./internal/cache` が 5 秒だった（16 スレッドの Windows のマシン）
+- `internal/verify` の Timed out 6 個のうち 3 個を一つずつ流すと、2 個が Lived、1 個が Killed だった。このパッケージでは、係数 20 でもまだ Lived が隠れている
+- Lived の多くは境界の比較（`<` と `<=`）である。`internal/llm` の `UsageMonitor.Observe` の境界の変異体は Lived だが、上のコマンドで流すと、`internal/summarize` の `TestRun_UsageLimit` が殺す。`./internal/llm` 全体に `--cross-package` を付けて流すと、Lived 23 個（`claudecode` を含む）のうち Killed になったのはこの 1 個で、残る 22 個は時間切れになった。時間切れのうち 3 個を一つずつ流すと、3 個とも Lived だった
+
+#### 過去のバグ修正での確かめ
+
+Issue #1〜#5 の修正（eb767b1、7b65587、da8ae57）で、二つのことを確かめた。
+
+一つめは、いまのテストが同じ退行を捕まえるかである。修正の本体だけをバグごとに最小に戻して全テストを流すと、5 件とも、修正のときに足したテスト（`TestEntry_GorillaRoutes`、`TestEntry_UnlistedRouter`、`TestEntry_InterfaceHandler`、`TestRelease_TagForms`、`TestAnalyze_GOROOTMismatch`）が落ちた。
+
+二つめは、修正の直前のコミットで Lived の一覧を読んでいれば、欠陥に気付けたかである。5 件とも、一覧は欠陥の行を指さなかった。理由は三つある。
+
+- #1、#3、#5 は、必要な処理がなかったことによる欠陥である。変異体は既にあるコードを書き換えて作るので、ない処理は一覧に出ない
+- #2 の欠陥は `entry` にあり、変異体が NOT COVERED なので一覧に載らない
+- #4 の欠陥は、接頭辞付きのタグも数えてしまう `if semver.IsValid(...)` の条件にある。Gremlins は関数の呼び出しをそのまま条件にした `if` を否定する変異を作らないので、この行には変異体がない。同じ範囲の Lived 2 個は、並べ替えと「ほか N 件」の境界を変える変異で、欠陥とは関係がなかった
+
+Lived の一覧は、既にあるコードのうち、テストが値を確かめていない比較や算術を挙げる。足りない処理や、広すぎる条件そのものを挙げることは期待できない。
 
 ### コードの構成
 
