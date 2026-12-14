@@ -12,6 +12,9 @@ import (
 
 var update = flag.Bool("update", false, "rewrite testdata/snapshots from the current output")
 
+// updateHint は、スナップショットと食い違ったときに書き直すコマンド。リポジトリの根から打てるようにパッケージを指定する
+const updateHint = "go test ./cmd/repowiki -run TestSnapshot -update"
+
 // toolchainRes は .evidence.json のうち、解析に使ったツールチェーンで変わる値。Go のパッチ版を上げるだけで変わるので伏せる。
 // goVersion はツールチェーンの版。file を持たない根拠（標準ライブラリの関数など）の version は GOROOT のソースのハッシュ。
 var toolchainRes = []struct {
@@ -83,19 +86,38 @@ func compareSnapshot(t *testing.T, dir string, got map[string]string) {
 	for _, p := range sortedKeys(got) {
 		w, ok := want[p]
 		if !ok {
-			t.Errorf("%s is generated but not in %s (run go test -run TestSnapshot -update)", p, dir)
+			t.Errorf("%s is generated but not in %s (run %s)", p, dir, updateHint)
 			continue
 		}
 		// Windows の core.autocrlf で CRLF になった作業ツリーとも比べられるよう、改行をそろえる
-		if strings.ReplaceAll(w, "\r\n", "\n") != got[p] {
-			t.Errorf("%s differs from %s (run go test -run TestSnapshot -update and review the diff)", p, dir)
+		if w = strings.ReplaceAll(w, "\r\n", "\n"); w != got[p] {
+			n, wl, gl := firstDiff(w, got[p])
+			t.Errorf("%s differs from %s at line %d (run %s and review the diff)\nwant: %s\ngot:  %s", p, dir, n, updateHint, wl, gl)
 		}
 	}
 	for _, p := range sortedKeys(want) {
 		if _, ok := got[p]; !ok {
-			t.Errorf("%s is in %s but no longer generated (run go test -run TestSnapshot -update)", p, dir)
+			t.Errorf("%s is in %s but no longer generated (run %s)", p, dir, updateHint)
 		}
 	}
+}
+
+// firstDiff は want と got で最初に食い違う行の番号（1 始まり）と、その行を返す。片方が先に尽きた側の行は空になる。
+func firstDiff(want, got string) (int, string, string) {
+	w, g := strings.Split(want, "\n"), strings.Split(got, "\n")
+	for i := range max(len(w), len(g)) {
+		var wl, gl string
+		if i < len(w) {
+			wl = w[i]
+		}
+		if i < len(g) {
+			gl = g[i]
+		}
+		if wl != gl || i >= len(w) || i >= len(g) {
+			return i + 1, wl, gl
+		}
+	}
+	return 0, "", ""
 }
 
 func sortedKeys(m map[string]string) []string {
