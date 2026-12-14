@@ -161,7 +161,7 @@
         },
         {
           "id": "github.com/gorilla/mux#Router",
-          "version": "sha256:43f0182802788f4080f57439be8c4f77fc1e3fe42757908e717c163656c227a9"
+          "version": "<outside the repository>"
         },
         {
           "id": "http:example.com/httpapi#main ANY /",
@@ -335,11 +335,11 @@
       "evidence": [
         {
           "id": "encoding/json#Encoder.Encode",
-          "version": "sha256:d467fc7f696b0e683445e809d0c42700af333a05bfdbd9713ee1745f91e7ed33"
+          "version": "<outside the repository>"
         },
         {
           "id": "encoding/json#NewEncoder",
-          "version": "sha256:4c330f0024c3048f0edd7ddf9c78d157ec05e5857e5f21b49202c3ec5c1efcc6"
+          "version": "<outside the repository>"
         },
         {
           "id": "example.com/httpapi/api#orders.List",
@@ -366,11 +366,11 @@
       "evidence": [
         {
           "id": "encoding/json#Decoder.Decode",
-          "version": "sha256:585a83f454fef323408ea0af760f24d24d2c1a828170689752e54b61ea12b9eb"
+          "version": "<outside the repository>"
         },
         {
           "id": "encoding/json#NewDecoder",
-          "version": "sha256:2828bd66cc987a18add8cc409a898e1313e473f98e6460c80323694a13ead28b"
+          "version": "<outside the repository>"
         },
         {
           "id": "example.com/httpapi/api#orders.Create",
@@ -386,7 +386,7 @@
         },
         {
           "id": "net/http#Error",
-          "version": "sha256:141e129802dc92aa252fc60a68af1de75aff53f53883dc3e976061895f39041d"
+          "version": "<outside the repository>"
         }
       ]
     },
@@ -467,11 +467,11 @@
         },
         {
           "id": "net/http#NewServeMux",
-          "version": "sha256:8beb560df59ce19caa50100bd7b84553c1c7b3bb26c4ca05f95791e66fb57bad"
+          "version": "<outside the repository>"
         },
         {
           "id": "net/http#ServeMux.HandleFunc",
-          "version": "sha256:7f76cd669caffeea5397920faddc5abb45df8504df0dc598b6df7e3801399509"
+          "version": "<outside the repository>"
         }
       ]
     },

@@ -12,8 +12,15 @@ import (
 
 var update = flag.Bool("update", false, "rewrite testdata/snapshots from the current output")
 
-// goVersionRe は .evidence.json の goVersion。解析に使ったツールチェーンの版で、Go を上げるたびに変わるので伏せる。
-var goVersionRe = regexp.MustCompile(`"goVersion": "[^"]*"`)
+// toolchainRes は .evidence.json のうち、解析に使ったツールチェーンで変わる値。Go のパッチ版を上げるだけで変わるので伏せる。
+// goVersion はツールチェーンの版。file を持たない根拠（標準ライブラリの関数など）の version は GOROOT のソースのハッシュ。
+var toolchainRes = []struct {
+	re   *regexp.Regexp
+	repl string
+}{
+	{regexp.MustCompile(`"goVersion": "[^"]*"`), `"goVersion": "<go version>"`},
+	{regexp.MustCompile(`("version": )"sha256:[0-9a-f]+"(\s*\})`), `$1"<outside the repository>"$2`},
+}
 
 // TestSnapshot は testdata/apps のアプリごとに、generate --no-llm の出力と generate --dry-run の見積もりを
 // testdata/snapshots と比べる。生成が変わる PR では、スナップショットの差分がそのまま PR の差分に出る。
@@ -39,7 +46,9 @@ func TestSnapshot(t *testing.T) {
 				t.Fatalf("generate --no-llm: exit %d: %s", code, stderr)
 			}
 			got := snapshot(t, out)
-			got[".evidence.json"] = goVersionRe.ReplaceAllString(got[".evidence.json"], `"goVersion": "<go version>"`)
+			for _, r := range toolchainRes {
+				got[".evidence.json"] = r.re.ReplaceAllString(got[".evidence.json"], r.repl)
+			}
 
 			code, stdout, stderr := runCLI("generate", repo, "--out", out, "--dry-run")
 			if code != 0 {

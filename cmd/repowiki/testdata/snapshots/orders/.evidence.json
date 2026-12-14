@@ -398,15 +398,15 @@
       "evidence": [
         {
           "id": "context#Background",
-          "version": "sha256:96a82eb6f99f9047df8f619a670b4882298a03f6207d40cadd75555d991f0624"
+          "version": "<outside the repository>"
         },
         {
           "id": "database/sql#DB.ExecContext",
-          "version": "sha256:bc53c541cfad1f54508f457603db6260a08247bad5b225c7437a98a54443b63d"
+          "version": "<outside the repository>"
         },
         {
           "id": "database/sql#Open",
-          "version": "sha256:a7e672ec1793dc49e9132f5615faae74140991887f96dae026f7597601714290"
+          "version": "<outside the repository>"
         },
         {
           "id": "example.com/orders/cmd/seed#main",
@@ -458,11 +458,11 @@
         },
         {
           "id": "log#Fatal",
-          "version": "sha256:28b67971f4f854e570ed79e20e48b04938e7efb21cb2dc057bf93941c376cfba"
+          "version": "<outside the repository>"
         },
         {
           "id": "os#Getenv",
-          "version": "sha256:d0a4e595c596f0290e8e7d6ea0fe18b9927c15e730e9f2d665743be3592220db"
+          "version": "<outside the repository>"
         }
       ]
     },
