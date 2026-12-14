@@ -20,4 +20,4 @@ Package legacy serves the old API under /legacy/.
 
 | ファイル | 行数 | 宣言 | 備考 |
 | --- | --- | --- | --- |
-| [legacy.go](../../../../../../legacy/legacy.go#L1) | 11 | 1 |  |
+| [legacy.go](../../../../../../legacy/legacy.go#L1) | 12 | 1 |  |
