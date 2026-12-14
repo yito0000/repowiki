@@ -80,6 +80,10 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		if e.Site == nil || e.Caller == nil || e.Callee == nil {
 			return nil
 		}
+		static := e.Site.Common().StaticCallee() != nil
+		if !static && holdsTesting(e.Callee.Func) {
+			return nil
+		}
 		a.addImpl(e.Caller.Func, e.Callee.Func)
 		from := a.funcID(e.Caller.Func, inRepo, true)
 		to := a.funcID(e.Callee.Func, nil, false)
@@ -88,7 +92,7 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		}
 		k := key{from, to}
 		seen[k] = true
-		if e.Site.Common().StaticCallee() != nil {
+		if static {
 			direct[k] = true
 		}
 		return nil
@@ -107,6 +111,32 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		a.g.AddEdge(graph.Edge{From: k.from, To: k.to, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: !direct[k]}})
 	}
 	return used, nil
+}
+
+// holdsTesting は、fn が testing の型（*testing.T や testing.TB など）をフィールドに持つ構造体のメソッドかを返す。
+// その型の値はテストの中でしか作れないので、テストを含まない版の解析では、インターフェースを通した呼び出しの候補と、メソッド値の実装の候補から外す。
+func holdsTesting(fn *ssa.Function) bool {
+	if o := fn.Origin(); o != nil {
+		fn = o
+	}
+	m, ok := fn.Object().(*types.Func)
+	if !ok {
+		return false
+	}
+	recv := m.Type().(*types.Signature).Recv()
+	if recv == nil {
+		return false
+	}
+	st, ok := types.Unalias(derefType(recv.Type())).Underlying().(*types.Struct)
+	if !ok {
+		return false
+	}
+	for f := range st.Fields() {
+		if n, ok := types.Unalias(derefType(f.Type())).(*types.Named); ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "testing" {
+			return true
+		}
+	}
+	return false
 }
 
 // addImpl は、caller がインターフェースのメソッドのメソッド値（h.PostItem）のラッパーなら、

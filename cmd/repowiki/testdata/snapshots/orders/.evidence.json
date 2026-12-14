@@ -393,7 +393,7 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:08da4f008a6fa77dcf0c4dcd396711e7d8cada213466a783fcbde2821ce04f6a",
+      "hash": "sha256:114042740edf1f9f6d74c40421bb2ce066c741a70eb9fd9bf3bd6c021830e6d2",
       "basis": "fact",
       "evidence": [
         {
@@ -431,18 +431,6 @@
           "version": "sha256:57a6d41c5030b3a698285c2b31a6690985cd22ae8ce33ef05e3ab97c35bf249d",
           "file": "seed/seed.go",
           "line": 23
-        },
-        {
-          "id": "example.com/orders/seed#T.Helper",
-          "version": "sha256:65a1e2309b699984827886fef4a37328abd87826afe6c9a864a1453927c8e53d",
-          "file": "seed/testing.go",
-          "line": 13
-        },
-        {
-          "id": "example.com/orders/seed#T.Logf",
-          "version": "sha256:d18cc13b7d0d31ce75885f1fb711eac104a0050dd044bd2cc6e3acd411bb9f9d",
-          "file": "seed/testing.go",
-          "line": 14
         },
         {
           "id": "example.com/orders/store#Store.AddCustomer",
@@ -1028,7 +1016,7 @@
       "evidence": [
         {
           "id": "example.com/orders/seed#T",
-          "version": "sha256:89ff164f64804ac84f066cdafcb46a95d9aa89dcbf2019dd6ca6f6907a5544c2",
+          "version": "sha256:18ad16625ab0cdf7455869b50b6d7f64bec72d71af5974c509de2f62c8bf4f0a",
           "file": "seed/testing.go",
           "line": 11
         }

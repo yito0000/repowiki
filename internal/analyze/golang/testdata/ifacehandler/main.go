@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"testing"
 
 	"example.com/ifacehandler/api"
 	"example.com/ifacehandler/gen"
@@ -18,6 +19,16 @@ func setupUncalled(mux *http.ServeMux, h api.Uncalled) {
 	mux.HandleFunc("POST /uncalled", h.Post)
 }
 func setupExternal(mux *http.ServeMux, h http.Handler) { mux.HandleFunc("/external", h.ServeHTTP) }
+
+// fakeOne wraps testing.TB so that tests can serve it.
+type fakeOne struct{ t testing.TB }
+
+func (f fakeOne) Post(w http.ResponseWriter, r *http.Request) { f.t.Helper() }
+
+func (fakeOne) Items(w http.ResponseWriter, r *http.Request) {}
+
+// serveForTest serves the fake for tests.
+func serveForTest(t testing.TB, mux *http.ServeMux) { setupOne(mux, fakeOne{t: t}) }
 
 func main() {
 	mux := http.NewServeMux()
