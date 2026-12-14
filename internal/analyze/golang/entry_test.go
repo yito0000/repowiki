@@ -233,7 +233,7 @@ func TestEntry_InterfaceHandler(t *testing.T) {
 				}
 				return es[0]
 			}
-			// 生成コードのモックも渡されているが、実装は一つに決まる
+			// 生成コードのモックと testing.TB を持つ偽物も渡されているが、実装は一つに決まる
 			e := edge("setupOne", "POST /one")
 			if _, ok := graph.EdgeAttr[graph.HandlesData](e); ok || e.To != api+"#one.Post" {
 				t.Errorf("one = %+v", e)

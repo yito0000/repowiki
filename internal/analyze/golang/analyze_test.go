@@ -395,6 +395,10 @@ func TestAnalyze_CallsCandidates(t *testing.T) {
 			if _, ok := got["example.com/calls#testStore.Save"]; ok {
 				t.Errorf("Run → testStore.Save must not be a candidate: %v", got)
 			}
+			// 直接の呼び出しは残す
+			if c, ok := callEdges(res.Graph, "example.com/calls#RunTest")["example.com/calls#testStore.Save"]; !ok || c {
+				t.Errorf("RunTest → testStore.Save must be a direct call: %v", callEdges(res.Graph, "example.com/calls#RunTest"))
+			}
 			if res.CallGraph != mode {
 				t.Errorf("mode = %s", res.CallGraph)
 			}

@@ -36,4 +36,5 @@ func (s testStore) Save() { s.t.Helper() }
 // RunTest saves with the store for tests.
 func RunTest(t *testing.T) {
 	Run(testStore{t: t})
+	testStore{t: t}.Save()
 }

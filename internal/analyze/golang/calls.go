@@ -80,6 +80,10 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		if e.Site == nil || e.Caller == nil || e.Callee == nil {
 			return nil
 		}
+		static := e.Site.Common().StaticCallee() != nil
+		if !static && holdsTesting(e.Callee.Func) {
+			return nil
+		}
 		a.addImpl(e.Caller.Func, e.Callee.Func)
 		from := a.funcID(e.Caller.Func, inRepo, true)
 		to := a.funcID(e.Callee.Func, nil, false)
@@ -87,10 +91,6 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 			return nil
 		}
 		k := key{from, to}
-		static := e.Site.Common().StaticCallee() != nil
-		if !static && holdsTesting(e.Callee.Func) {
-			return nil
-		}
 		seen[k] = true
 		if static {
 			direct[k] = true
@@ -114,7 +114,7 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 }
 
 // holdsTesting は、fn が testing の型（*testing.T や testing.TB など）をフィールドに持つ構造体のメソッドかを返す。
-// その型の値はテストの中でしか作れないので、テストを含まない版の解析では、インターフェースを通した呼び出しの候補から外す。
+// その型の値はテストの中でしか作れないので、テストを含まない版の解析では、インターフェースを通した呼び出しの候補と、メソッド値の実装の候補から外す。
 func holdsTesting(fn *ssa.Function) bool {
 	if o := fn.Origin(); o != nil {
 		fn = o
