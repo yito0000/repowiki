@@ -31,6 +31,16 @@ func main() {
 	base := flag.String("base", "main", "変更を比べる基準のブランチかコミット")
 	reportPath := flag.String("report", "", "Gremlins を流さず、この報告を読む")
 	flag.Parse()
+	for _, a := range flag.Args() {
+		if strings.HasPrefix(a, "-") {
+			fmt.Fprintf(os.Stderr, "mutation: フラグはパッケージより前に書く: %s\n", a)
+			os.Exit(2)
+		}
+	}
+	if *reportPath != "" && flag.NArg() > 0 {
+		fmt.Fprintln(os.Stderr, "mutation: -report とパッケージは一緒に指定できない")
+		os.Exit(2)
+	}
 
 	code, err := run(*base, *reportPath, flag.Args(), os.Stdout)
 	if err != nil {
@@ -77,6 +87,12 @@ func run(base, reportPath string, args []string, out io.Writer) (int, error) {
 	rf, err := os.Open(reportPath)
 	if err != nil {
 		return 0, err
+	}
+	// Gremlins は変異体が一つもないと報告を書かない。
+	if st, err := rf.Stat(); err == nil && st.Size() == 0 {
+		rf.Close()
+		fmt.Fprintln(out, "変異体はない")
+		return 0, nil
 	}
 	mutants, err := ParseReport(rf)
 	rf.Close()
@@ -139,6 +155,7 @@ func gitLines(args ...string) ([]string, error) {
 }
 
 // unleash は Gremlins を一度だけ流す。進み具合は標準エラーに出し、標準出力は一覧に使う。
+// Gremlins は報告を書いた後でも、Killed と Lived がともに 0 だと非 0 で終わるので、報告が書かれていれば誤りにしない。
 func unleash(reportPath string, packages []string) error {
 	args := []string{"tool", "gremlins", "unleash", "-o", reportPath}
 	for _, p := range packages {
@@ -148,6 +165,10 @@ func unleash(reportPath string, packages []string) error {
 	cmd := exec.Command("go", args...)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	if err := cmd.Run(); err != nil {
+		if st, serr := os.Stat(reportPath); serr == nil && st.Size() > 0 {
+			fmt.Fprintf(os.Stderr, "gremlins は %v で終わったが、報告は書かれたので照らす\n", err)
+			return nil
+		}
 		return fmt.Errorf("gremlins: %w", err)
 	}
 	return nil

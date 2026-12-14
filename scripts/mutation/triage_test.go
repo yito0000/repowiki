@@ -10,7 +10,8 @@ const report = `{"go_module":"m","files":[{"file_name":"a.go","mutations":[
 {"id":"internal/a/a.go:F:CONDITIONALS_BOUNDARY#1","type":"CONDITIONALS_BOUNDARY","status":"LIVED","line":9,"column":4},
 {"id":"internal/a/a.go:F:ARITHMETIC_BASE#1","type":"ARITHMETIC_BASE","status":"LIVED","line":3,"column":7},
 {"id":"internal/a/a.go:F:CONDITIONALS_NEGATION#1","type":"CONDITIONALS_NEGATION","status":"KILLED","line":5,"column":2},
-{"id":"internal/a/a.go:G:INVERT_NEGATIVES#1","type":"INVERT_NEGATIVES","status":"NOT COVERED","line":20,"column":1}]},
+{"id":"internal/a/a.go:G:INVERT_NEGATIVES#1","type":"INVERT_NEGATIVES","status":"NOT COVERED","line":20,"column":1},
+{"id":"internal/a/a.go:G:ARITHMETIC_BASE#1","type":"ARITHMETIC_BASE","status":"TIMED OUT","line":21,"column":1}]},
 {"file_name":"b.go","mutations":[
 {"id":"internal/b/b.go:H:ARITHMETIC_BASE#1","type":"ARITHMETIC_BASE","status":"LIVED","line":1,"column":1}]},
 {"file_name":"s.go","mutations":[
@@ -22,10 +23,12 @@ func TestTriage(t *testing.T) {
 		t.Fatal(err)
 	}
 	accepted := map[string]string{
-		"internal/b/b.go:H:ARITHMETIC_BASE#1":       "理由",
-		"internal/a/a.go:F:CONDITIONALS_NEGATION#1": "いまは殺せている",
+		"internal/b/b.go:H:ARITHMETIC_BASE#1":           "理由",
+		"internal/a/a.go:F:CONDITIONALS_NEGATION#1":     "いまは殺せている",
 		"internal/a/sub/s.go:S:CONDITIONALS_BOUNDARY#1": "テストのない子のパッケージ。いまは殺せている",
 		"internal/c/c.go:K:ARITHMETIC_BASE#1":           "今回は流していないパッケージ",
+		"internal/a/a.go:G:ARITHMETIC_BASE#1":           "今回は時間切れ",
+		"internal/a/a.go:Gone:ARITHMETIC_BASE#1":        "コードが変わって消えた",
 	}
 	res := Triage(mutants, accepted)
 
@@ -46,8 +49,8 @@ func TestTriage(t *testing.T) {
 	}
 	// 報告に変異体のあるパッケージで生き残らなくなった行だけが古い。
 	// ./internal/a を流すと、テストのない子の internal/a/sub の変異体も報告に入るので、その行も照らす。
-	// 報告にないパッケージの行は判断できないので残す。
-	wantStale := []string{"internal/a/a.go:F:CONDITIONALS_NEGATION#1", "internal/a/sub/s.go:S:CONDITIONALS_BOUNDARY#1"}
+	// 報告にないパッケージの行と、時間切れで判定のつかなかった行は判断できないので残す。
+	wantStale := []string{"internal/a/a.go:F:CONDITIONALS_NEGATION#1", "internal/a/a.go:Gone:ARITHMETIC_BASE#1", "internal/a/sub/s.go:S:CONDITIONALS_BOUNDARY#1"}
 	if !reflect.DeepEqual(res.Stale, wantStale) {
 		t.Errorf("Stale = %v, want %v", res.Stale, wantStale)
 	}

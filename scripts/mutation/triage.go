@@ -31,6 +31,7 @@ func (m Mutant) Package() string { return path.Dir(m.File()) }
 
 const (
 	lived      = "LIVED"
+	killed     = "KILLED"
 	notCovered = "NOT COVERED"
 )
 
@@ -84,8 +85,9 @@ type Result struct {
 	// 一つずつは判断しないが、テストを別のパッケージに置いたパッケージ（internal/analyze/golang/entry など）では、
 	// 穴のほとんどがここに入るので、Open が空でも穴がないとは言えない。
 	NotCovered map[string]int
-	// Stale は台帳にあるが、今回の報告で生き残っていない変異体の ID。
+	// Stale は台帳にあるが、今回の報告で殺されたか、報告から消えた変異体の ID。
 	// テストで殺せるようになったか、コードが変わって ID が消えたので、台帳から外す。
+	// 時間切れ（TIMED OUT）などで判定のつかなかった変異体は、次の回で Lived に戻りうるので古いとしない。
 	Stale []string
 }
 
@@ -94,17 +96,17 @@ type Result struct {
 // 引数のディレクトリではなく報告から決める。
 func Triage(mutants []Mutant, accepted map[string]string) Result {
 	res := Result{NotCovered: map[string]int{}}
-	livedIDs := map[string]bool{}
+	status := map[string]string{}
 	ran := map[string]bool{}
 	for _, m := range mutants {
 		ran[m.Package()] = true
+		status[m.ID] = m.Status
 		if m.Status == notCovered {
 			res.NotCovered[m.Package()]++
 		}
 		if m.Status != lived {
 			continue
 		}
-		livedIDs[m.ID] = true
 		if _, ok := accepted[m.ID]; ok {
 			res.Accepted++
 			continue
@@ -112,7 +114,8 @@ func Triage(mutants []Mutant, accepted map[string]string) Result {
 		res.Open = append(res.Open, m)
 	}
 	for id := range accepted {
-		if ran[(Mutant{ID: id}).Package()] && !livedIDs[id] {
+		st, found := status[id]
+		if ran[(Mutant{ID: id}).Package()] && (!found || st == killed) {
 			res.Stale = append(res.Stale, id)
 		}
 	}
