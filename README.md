@@ -419,6 +419,20 @@ go build ./...
 go test ./...
 ```
 
+### 生成結果のスナップショット
+
+[cmd/repowiki/testdata/apps](cmd/repowiki/testdata/apps) の小さな Go のアプリごとに、`generate --no-llm` の出力と `generate --dry-run` の見積もりを [cmd/repowiki/testdata/snapshots](cmd/repowiki/testdata/snapshots) にコミットしている。
+`go test ./cmd/repowiki` は、生成結果がスナップショットと違えば落ちる。
+生成を変えた PR では、次のコマンドでスナップショットを書き直してコミットする。ページの変化が PR の差分に出るので、レビューではそれを読む。
+
+```bash
+go test ./cmd/repowiki -run TestSnapshot -update
+```
+
+アプリは、過去の Issue で問題になった形（gorilla/mux の `PathPrefix`、mockgen のモック、インターフェース越しのハンドラ、MySQL のスキーマ、`*testing.T` を包んだ実装）を含む。
+LLM の要約は揺れて費用もかかるので含めない。LLM の側の変化は、見積もりの呼び出しの数と入力のトークン数で見る。
+`.evidence.json` と `.diagrams.json` は GitHub の差分では畳んで表示する（[.gitattributes](.gitattributes)）。
+
 ### シークレットと個人情報の検査
 
 [gitleaks](https://github.com/gitleaks/gitleaks) を `go tool` でピン留めしている。clone 後に次のコマンドを 1 回実行すると、`.githooks/pre-commit` がコミットのたびにステージ済みの差分を検査する。

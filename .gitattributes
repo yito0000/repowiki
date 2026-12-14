@@ -1,3 +1,6 @@
 # テキストのファイルはリポジトリに LF で記録する。作業ツリーの改行は各端末の設定に従う（Windows の core.autocrlf=true なら CRLF）。
 # 端末の設定によらず、CRLF のままコミットされないようにする。
 * text=auto
+
+# 生成結果のスナップショットのうち、機械向けの JSON は PR の差分で畳む。ページ（.md）の差分はそのまま見せる
+cmd/repowiki/testdata/snapshots/**/*.json linguist-generated

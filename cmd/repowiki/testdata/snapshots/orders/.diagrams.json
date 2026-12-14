@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "diagrams": [
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:779ce38e880c19fb37cf0f6693d7dc04e645e12af548406374920f4d42fee467",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "example.com/orders/cmd/seed",
+          "label": "cmd/seed",
+          "page": "modules/example.com/orders/pkg/cmd/seed/index.md"
+        },
+        {
+          "alias": "n1",
+          "id": "example.com/orders/seed",
+          "label": "seed",
+          "page": "modules/example.com/orders/pkg/seed/index.md"
+        },
+        {
+          "alias": "n2",
+          "id": "example.com/orders/store",
+          "label": "store",
+          "page": "modules/example.com/orders/pkg/store/index.md"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"cmd/seed\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"seed\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n2[\"store\"]",
+          "node": "n2"
+        },
+        {
+          "text": "  n0 --> n1",
+          "from": "n0",
+          "to": "n1"
+        },
+        {
+          "text": "  n0 --> n2",
+          "from": "n0",
+          "to": "n2"
+        },
+        {
+          "text": "  n1 --> n2",
+          "from": "n1",
+          "to": "n2"
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:baa5eb6f519334b6c4d818451de85b27b6086ec960572a5a559236dd1a38b024",
+      "kind": "erDiagram",
+      "nodes": [
+        {
+          "alias": "e0",
+          "id": "db:db/schema.sql#public.customers",
+          "label": "customers"
+        },
+        {
+          "alias": "e1",
+          "id": "db:db/schema.sql#public.orders",
+          "label": "orders"
+        }
+      ],
+      "lines": [
+        {
+          "text": "erDiagram"
+        },
+        {
+          "text": "  e0[\"customers\"] {",
+          "node": "e0"
+        },
+        {
+          "text": "    bigint_unsigned id PK",
+          "node": "e0"
+        },
+        {
+          "text": "  }",
+          "node": "e0"
+        },
+        {
+          "text": "  e1[\"orders\"] {",
+          "node": "e1"
+        },
+        {
+          "text": "    bigint_unsigned id PK",
+          "node": "e1"
+        },
+        {
+          "text": "    bigint_unsigned customer_id FK",
+          "node": "e1"
+        },
+        {
+          "text": "  }",
+          "node": "e1"
+        },
+        {
+          "text": "  e1 }o--|| e0 : \"customer_id\"",
+          "from": "e1",
+          "to": "e0"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:08da4f008a6fa77dcf0c4dcd396711e7d8cada213466a783fcbde2821ce04f6a",
+      "kind": "sequenceDiagram",
+      "nodes": [
+        {
+          "alias": "p0",
+          "id": "entry:example.com/orders/cmd/seed#main",
+          "label": "main（cmd/seed）"
+        },
+        {
+          "alias": "p1",
+          "id": "example.com/orders/cmd/seed#main",
+          "label": "seed.main"
+        },
+        {
+          "alias": "p2",
+          "id": "context#Background",
+          "label": "context.Background"
+        },
+        {
+          "alias": "p3",
+          "id": "database/sql#Open",
+          "label": "sql.Open"
+        },
+        {
+          "alias": "p4",
+          "id": "example.com/orders/seed#Seeder.Run",
+          "label": "seed.Seeder.Run"
+        },
+        {
+          "alias": "p5",
+          "id": "example.com/orders/seed#Quiet.Helper",
+          "label": "seed.Quiet.Helper"
+        },
+        {
+          "alias": "p6",
+          "id": "example.com/orders/seed#Quiet.Logf",
+          "label": "seed.Quiet.Logf"
+        },
+        {
+          "alias": "p7",
+          "id": "example.com/orders/seed#T.Helper",
+          "label": "seed.T.Helper"
+        },
+        {
+          "alias": "p8",
+          "id": "example.com/orders/seed#T.Logf",
+          "label": "seed.T.Logf"
+        },
+        {
+          "alias": "p9",
+          "id": "example.com/orders/store#Store.AddCustomer",
+          "label": "store.Store.AddCustomer"
+        },
+        {
+          "alias": "p10",
+          "id": "database/sql#DB.ExecContext",
+          "label": "sql.DB.ExecContext"
+        },
+        {
+          "alias": "p11",
+          "id": "example.com/orders/store#Store.AddOrder",
+          "label": "store.Store.AddOrder"
+        },
+        {
+          "alias": "p12",
+          "id": "log#Fatal",
+          "label": "log.Fatal"
+        },
+        {
+          "alias": "p13",
+          "id": "os#Getenv",
+          "label": "os.Getenv"
+        }
+      ],
+      "lines": [
+        {
+          "text": "sequenceDiagram"
+        },
+        {
+          "text": "  participant p0 as main（cmd/seed）",
+          "node": "p0"
+        },
+        {
+          "text": "  participant p1 as seed.main",
+          "node": "p1"
+        },
+        {
+          "text": "  participant p2 as context.Background",
+          "node": "p2"
+        },
+        {
+          "text": "  participant p3 as sql.Open",
+          "node": "p3"
+        },
+        {
+          "text": "  participant p4 as seed.Seeder.Run",
+          "node": "p4"
+        },
+        {
+          "text": "  participant p5 as seed.Quiet.Helper",
+          "node": "p5"
+        },
+        {
+          "text": "  participant p6 as seed.Quiet.Logf",
+          "node": "p6"
+        },
+        {
+          "text": "  participant p7 as seed.T.Helper",
+          "node": "p7"
+        },
+        {
+          "text": "  participant p8 as seed.T.Logf",
+          "node": "p8"
+        },
+        {
+          "text": "  participant p9 as store.Store.AddCustomer",
+          "node": "p9"
+        },
+        {
+          "text": "  participant p10 as sql.DB.ExecContext",
+          "node": "p10"
+        },
+        {
+          "text": "  participant p11 as store.Store.AddOrder",
+          "node": "p11"
+        },
+        {
+          "text": "  participant p12 as log.Fatal",
+          "node": "p12"
+        },
+        {
+          "text": "  participant p13 as os.Getenv",
+          "node": "p13"
+        },
+        {
+          "text": "  p0->>p1: main"
+        },
+        {
+          "text": "  p1->>p2: Background"
+        },
+        {
+          "text": "  p1->>p3: Open"
+        },
+        {
+          "text": "  p1->>p4: Run"
+        },
+        {
+          "text": "  p4-->>p5: Helper"
+        },
+        {
+          "text": "  p4-->>p6: Logf"
+        },
+        {
+          "text": "  p4-->>p7: Helper"
+        },
+        {
+          "text": "  p4-->>p8: Logf"
+        },
+        {
+          "text": "  p4->>p9: AddCustomer"
+        },
+        {
+          "text": "  p9->>p10: ExecContext"
+        },
+        {
+          "text": "  p4->>p11: AddOrder"
+        },
+        {
+          "text": "  p11->>p10: ExecContext"
+        },
+        {
+          "text": "  p1->>p12: Fatal"
+        },
+        {
+          "text": "  p1->>p13: Getenv"
+        }
+      ]
+    }
+  ]
+}

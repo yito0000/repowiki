@@ -1,0 +1,1297 @@
+{
+  "version": 1,
+  "repowiki": "devel",
+  "goVersion": "<go version>",
+  "blocks": [
+    {
+      "page": "design/api.md",
+      "hash": "sha256:08612bf183fe81dc8d3f747fefddeb0760ed362372f30d5cda12148d701dc876",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi#main",
+          "version": "sha256:91f8b9f5a3875263f4addff80784fb5cb94618601a7d6973629571dc01c9b35e",
+          "file": "main.go",
+          "line": 20
+        },
+        {
+          "id": "example.com/httpapi/api#Health",
+          "version": "sha256:76b67e75c43e219fc680899bea3f989570d0900eef83015e355a97d065a45eab",
+          "file": "api/api.go",
+          "line": 35
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:0c299a3726ab4ccb04d71d8f5343e0200a60e6381502dad4dd59b4d9dc63c5c3",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
+          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:1e9fdb8913611595d0c7276e30fc658378a84164a66e832998f8dd6978f83648",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "file": "legacy/legacy.go",
+          "line": 7
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
+          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:45afaed13286eac27d0884d871d1a49e494f7f5dc65533bc70685c125a6c801a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi#routes",
+          "version": "sha256:6846758d2a8a164781ab5bf08db9b45bcb4ae7c953249f7350a32ae073ed964a",
+          "file": "main.go",
+          "line": 13
+        },
+        {
+          "id": "example.com/httpapi/api#orders.Create",
+          "version": "sha256:bcfe8f34074a375ca9422240b6eaa7d0994621c806efaf02a80ee9a158d30c26",
+          "file": "api/api.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:4acc72df43241375c9a9165e6b9e8ac3be77b568fd6ee967febd58bf72b35e18"
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:580dcf1bd4ac2667f156176f8b05e6c7c75ef5e7ad8f26c44a42efcc5b3ffdc5"
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:5846dd4e9bcfb078d8447ab4f8605dffbfe1179a14e3aff14484f57528714f24",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi#routes",
+          "version": "sha256:6846758d2a8a164781ab5bf08db9b45bcb4ae7c953249f7350a32ae073ed964a",
+          "file": "main.go",
+          "line": 13
+        },
+        {
+          "id": "example.com/httpapi/api#orders.List",
+          "version": "sha256:654539e73c9e514757e2e683b809167945ce75e80e4083e663b025432e5e6c1a",
+          "file": "api/api.go",
+          "line": 20
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:7b2b52d07e3e59a7c192d5739a2b3576541d3f68bf68ba934389220950356456",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi#main",
+          "version": "sha256:91f8b9f5a3875263f4addff80784fb5cb94618601a7d6973629571dc01c9b35e",
+          "file": "main.go",
+          "line": 20
+        },
+        {
+          "id": "github.com/gorilla/mux#Router",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:e56a2db2a8613c5e560517127dcd4b8a740aa8c02106739bd4e82a81f4db825f"
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:e64f791f1c1c4dae86a7acfdb213f25054782802eaccec645a9499cd9dace724",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi#routes",
+          "version": "sha256:6846758d2a8a164781ab5bf08db9b45bcb4ae7c953249f7350a32ae073ed964a",
+          "file": "main.go",
+          "line": 13
+        },
+        {
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "file": "legacy/legacy.go",
+          "line": 7
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:01ab9dddd3153b01bcf00df16b1ef705bb85afb9bdfa5749d7329547d726c06c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:12356384300eb545242521900e67f3f50f651659d1d9d4b199f55d32ac3282ba",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        },
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:357fcb1cb4258924a4a7bca7d4dbd479c7c790381f1b88e41b83fd02c73ea094",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:4be847aaf39fc8010f41af13f5ee86c029c448366cf23fefd33ba1f0634cf16b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:772d32fbeeab8648fa8ccae96493644462d422196a5a1ce85e14db202c488128",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        },
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8b5ea536324ab2fe09dae6d696795d42496d13b34a44dc872397a48343c783fe"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8db3143bc3db3a2ff62b292551b1773540fc6696de185d85a2c74835e2b315bc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:df2f3f8c7a042f80fe04011fb24b60fec356484421b2d3c8bb534ecc0e9d8be1",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:effed5523f50561493911d4c3d760cec67b24eb75f451ff82a2ff6f5ef6111cc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:ff91314726ed6fd820bd05f23ab05b2f2384a3e2fede68bbcfc3347ff3bf8754"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:1c8a0688456b68f870bf5d043229ff779f76cbb76220e3bcf788bdfc0c288a8c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "encoding/json#Encoder.Encode",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "encoding/json#NewEncoder",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/httpapi/api#orders.List",
+          "version": "sha256:654539e73c9e514757e2e683b809167945ce75e80e4083e663b025432e5e6c1a",
+          "file": "api/api.go",
+          "line": 20
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:47b464c206338e4245eb00d5b1dcb8e2abc51b6d37646b26c00e1a244f9dadd3"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:4b7c7a11c1a8ecc6b7f8bc974698b4b8e1a4826276e799fc8ccd4f4c9de8d74b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "encoding/json#Decoder.Decode",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "encoding/json#NewDecoder",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/httpapi/api#orders.Create",
+          "version": "sha256:bcfe8f34074a375ca9422240b6eaa7d0994621c806efaf02a80ee9a158d30c26",
+          "file": "api/api.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "net/http#Error",
+          "version": "<outside the repository>"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:5531420d8a5f26237ce036f94bacf485674d2057841304408de992024a867222"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:63e11ba53a54103d37d19246a3d772475c10d545259a3e06da0ebbf8ec3c87d1"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:7bdcf926f67ae9a9044d36e53fa03b78e81abde5d954e785e5d45ea138176cf4",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api#Health",
+          "version": "sha256:76b67e75c43e219fc680899bea3f989570d0900eef83015e355a97d065a45eab",
+          "file": "api/api.go",
+          "line": 35
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:927d12cd4184eafa37352f1bbe9a81c4daa5f9686614024da92bd2476a684488",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:ca210312c67c6b04490821a92915963feebeafab3647adbb098f76db02931059",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "file": "legacy/legacy.go",
+          "line": 7
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "net/http#NewServeMux",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "net/http#ServeMux.HandleFunc",
+          "version": "<outside the repository>"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:ed6398d52f3b4f1c0c3718e4b0572909c472100b2aba87e915383dcacb9a02e6"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:f00ae98aaf6e840be9d8b75c8b0df02621809a893fffda84a4fd8be91b028b5a"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:20c4345c68256124b9c487e5996a17cabf4788f23f3a3bb2898e5de0607040cf",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
+          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:2972e1231fac476f938b5874d2e7ace53ac5ea39ee4ff9ba7eeb1ac67258b68b"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:65292d5e1a084e5a2018428316e8d7caa58c9900b0aa4f1f5d636a36156d230c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/httpapi",
+          "version": "sha256:4c8fac0d908c14851a28eb3bf1aa1b1466d97d8e5c0c2d7b7ba2f0fcfad173ea",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:790bf9ff6c67a74d777e68dc2fd5fd7b4d70548648c65ecc3cbf426fbf65c9ee",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/httpapi",
+          "version": "sha256:4c8fac0d908c14851a28eb3bf1aa1b1466d97d8e5c0c2d7b7ba2f0fcfad173ea",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:858b7b282715dd56d6ff83bbf43c703ded8a1c92e2ea6fd86ea3f769b44a6622"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:aa15a83f50955c606e3f8252ee3b08b8ab51c76a84f0a8fc8e4f8ea223cae127"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:bac1c71ff6a26de752d79ecad1ac6139a24e46baede34ba2820542e9f66cd718",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:c58b4deef9d68a77eb7c13450b64bf3f2f250e5c675b88d0025addef0ab95736",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        },
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:dbf01004c0a287c8ff4adde559e91265cb99493a2a3bd04b02cb8719cdb71b93"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:e2c785313100a7d8834a0d6ad8e03632f5d85f954674ad5f31bde5d30857905d"
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:11ffb3db11fac092215e805e77012e0e4744df3204e5a5ed2a536e5d70515de3",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:28fa0768dd157c3a67b995d051f9e39a77b58f034d89812ca7a7a952ef64efff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:2ab985286348ddbcc1eaecf8748d16bb381671c2985643204c41803b5da0510d"
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:3f1f00d41a6584b76778fb02cef7534855b3a34a138241967850ef84436e2fae"
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:611b980cd7d4cb451bb32f5d8aa9403ce0e79227ff8ac335feb599185dd5d97a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:7be7730eab3f84b209ea4d36b38fa455b621a27c15f8366a0b5c60af74d034fd",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:9361c54dc99a442c155575dfed2e63bde1342e6e1922c3c598d684cb07085ac6",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/httpapi",
+          "version": "sha256:4c8fac0d908c14851a28eb3bf1aa1b1466d97d8e5c0c2d7b7ba2f0fcfad173ea",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:a17926844fa7e4bb0a74f0a0939a271f98d2b99fcff2f79f4db84ec219865d26",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/httpapi",
+          "version": "sha256:4c8fac0d908c14851a28eb3bf1aa1b1466d97d8e5c0c2d7b7ba2f0fcfad173ea",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:ab93992175276dea56c4b9b5ab7ecfbf43d33f9528efc969ff7980807ae8ff43"
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:ba5b20abb9fa7c2db62daf1009c517fecdc4049b85fb73d47e3a6a73ad899292"
+    },
+    {
+      "page": "modules/example.com/httpapi/index.md",
+      "hash": "sha256:c804fa7190b563e2baacff6624b5ea1795a2b5d465ca6bdb8c9d8a089c8ce99d"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:06d3812df40224b5c79ea849c2b9bb6d151d648c41ae1160448952eaf926dff5"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:251560a90f422255e892b7120a5b6e80af71017e6f75ed444e7df92664523036",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "api/api.go",
+          "version": "sha256:9ed3cc24b598db66e2eec187f6fb45713286684fa62658916dfe0b3efc251ad3",
+          "file": "api/api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:29a7ec457592bfe31c5e5e8b0d530c72a8d941bfea5efac62a1faab19c6d5b2f",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "api/api.go",
+          "version": "sha256:9ed3cc24b598db66e2eec187f6fb45713286684fa62658916dfe0b3efc251ad3",
+          "file": "api/api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:3d41c91361e4dbe1ed3063d66768e05bd40f3bf9e397bfa7e598136979d71bff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api#Health",
+          "version": "sha256:76b67e75c43e219fc680899bea3f989570d0900eef83015e355a97d065a45eab",
+          "file": "api/api.go",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:4ce347641207aad7d5871c96c318e51abac78b95a33eba231ab1e0cc63a6b1ff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "api/api.go",
+          "version": "sha256:9ed3cc24b598db66e2eec187f6fb45713286684fa62658916dfe0b3efc251ad3",
+          "file": "api/api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:6934cd7734197d3bb48ca92b917a4bbf854bbafbbfecaa06f3edff38ff7905c5",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api#Orders",
+          "version": "sha256:df4ad93f2d290125659dabc9ad78ff762cba1831d08f935bcdc957e2ea858ed0",
+          "file": "api/api.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:7d083899a634e8275439a81ccfc7e8fe772da68a6667c28a4b61dff5f7fb41e7"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:9f1ff3dc79dc5dcefa57494ff778edd2b8d2b0c83cbef6e9f7f82a683b9b2d34",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:9f371bbb4d52c423f554f5ccef3dd41ef42e274ebd2670b88d7b227f3d548eb6",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:a6db58bc409dd8b27d76ff4b9b75baf6407684f283a7e02c33cfccef1d039465",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api#NewOrders",
+          "version": "sha256:b375cfad40466d629fa5d37f23baeae1138982823dd7bd8abbac07359744303e",
+          "file": "api/api.go",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/api/index.md",
+      "hash": "sha256:f0c2b59e7db3f12c7c74721c6b223d53da97273265d5540faf928ab2c09d96f7"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:06d3812df40224b5c79ea849c2b9bb6d151d648c41ae1160448952eaf926dff5"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:09b3034dc9e408a5578aa6cb3f5870d08d09640679cc49e53764f75236df05d7",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "gen/mock_api.go",
+          "version": "sha256:a2550123139c6e854a96ab15a39566a974e4e10d6fcabed5031da866f9232404",
+          "file": "gen/mock_api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:181bd28de37694e3194db15dddba7db64494150d9a6e6b8708c2db1f390717bf",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#MockHandler",
+          "version": "sha256:e61129de0154c762eaa737425ee6063e0f694d54c131a857a426ae015d7a2220",
+          "file": "gen/mock_api.go",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:2156237198321a0533f1fa4525768256d47966af881764a083bea123049721cd"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:24b3b3aea76e84ebb386e2c03a099402ff38b3aeba096e6cd2ce929bfbd85db1",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#MockHandlerMockRecorder",
+          "version": "sha256:4a3491c27203ccb2d7ebfe9265c7df1a4f9ec5fb373f2f8b8d19882351af224e",
+          "file": "gen/mock_api.go",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:33753ec90bb9aa6fae25558744b6215aa9660149a7bcee403c7d2eff47bf0ba7",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#Controller",
+          "version": "sha256:5ba814a17c72bec05c06ebe3552f7557062c6d4c3ccd8b5c267fc28428258dbc",
+          "file": "gen/mock_api.go",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:454ee39b85837a08e6be84bdb32d34588c2418e6cc02ce1689ab11e6caf61f47",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "gen/mock_api.go",
+          "version": "sha256:a2550123139c6e854a96ab15a39566a974e4e10d6fcabed5031da866f9232404",
+          "file": "gen/mock_api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:4599c12b9a48ed820e8b1ecb72b4f179956b0d2454664f492de38e97d8254e77",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#MockHandlerMockRecorder.ServeHTTP",
+          "version": "sha256:4ff7442729f2cfe2585d073adab44dc41fa91ad4c6419987fe87284ce15e8ce3",
+          "file": "gen/mock_api.go",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:4ce347641207aad7d5871c96c318e51abac78b95a33eba231ab1e0cc63a6b1ff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "gen/mock_api.go",
+          "version": "sha256:a2550123139c6e854a96ab15a39566a974e4e10d6fcabed5031da866f9232404",
+          "file": "gen/mock_api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:571b41367436be3716f2aa533db791614c3a00da942c5a65f7da62586df31a42",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:71b6422bafa410d469d3f250ef40b6638af58e96ff7f3513c2092f227407a943",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#NewMockHandler",
+          "version": "sha256:809dc26a29924d06ae58a64e171aba5cc6ccad6233db780a69e04d68fc0661a3",
+          "file": "gen/mock_api.go",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:7208bfb9ce746f95d2b5e83bf6386c2f7f8a4fc52a15172973a5604d134ffec9",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#Controller.Call",
+          "version": "sha256:2c30d153e7c6494f9f161ee9b67d2263f74557ba3e65eff88b3ce4f6c7f6324a",
+          "file": "gen/mock_api.go",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:93c9da94a097223887d8749a3c2ec5b33687e2729c20485a8b326357b1e5ad09"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:98babd8fe52d5fa404fa6d6d9fbd3b7a0ea26ec5320d98650bf2696d49814be2",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#MockHandler.EXPECT",
+          "version": "sha256:45dab9597aa02f328c1c50270471553a53bdb67de42464c56ee52d26f0511246",
+          "file": "gen/mock_api.go",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:9ebea51a04dee9026b3b1cf96a4b24eed6d8af1637f7c19b6dbf4afb67555da3",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#Controller.RecordCallWithMethodType",
+          "version": "sha256:bbc99dec641619bc94d118bef54cc2e2f14cd105baddb973d7831766f07fe22b",
+          "file": "gen/mock_api.go",
+          "line": 16
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:b727c8717cf3e5e82653e67a97c73ebf7ef24737779f72df012b4958853b397e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen",
+          "version": "sha256:f8fb95e8cb7d1787594937fa510d73e83bfe3bdf61c2cff7ed35615b9a7c74fa",
+          "file": "gen"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:b7a1e1a83cfb2f5779551ba273c175468045cca3c56db49db0eae851cf545b38",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "gen/mock_api.go",
+          "version": "sha256:a2550123139c6e854a96ab15a39566a974e4e10d6fcabed5031da866f9232404",
+          "file": "gen/mock_api.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:bc36f7396bd5e59320f0b3d6eed7a6758d860232f74ac70ae291bbf22a02576b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/gen#MockHandler.ServeHTTP",
+          "version": "sha256:de88ec0d076259dc636cd5ddcd9be9bd2f129b9a20b665e212a1be26583e4618",
+          "file": "gen/mock_api.go",
+          "line": 40
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:ec416f735d9ceecb297ae9f96df10dc5b02ea82509ba637b45c36f300fe2dd26"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/gen/index.md",
+      "hash": "sha256:f0c2b59e7db3f12c7c74721c6b223d53da97273265d5540faf928ab2c09d96f7"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:3a24b46c267b9eca7a313f477d522eb4121d490544f3cd481afc55414b673035",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:4ce347641207aad7d5871c96c318e51abac78b95a33eba231ab1e0cc63a6b1ff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "main.go",
+          "version": "sha256:ddc2dbbdad33ada7412d116b97c9273a7e3d30b0af7868674ee8f007dc512e37",
+          "file": "main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:5932b5a62165ba0f030243a68c15a1bb67c4893c5549ca594abe67a75cb8d42e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/api",
+          "version": "sha256:00633c1104f2c85593bcf4913f63690d21e294d051f3f32bdb97c06139691274",
+          "file": "api"
+        },
+        {
+          "id": "main.go",
+          "version": "sha256:ddc2dbbdad33ada7412d116b97c9273a7e3d30b0af7868674ee8f007dc512e37",
+          "file": "main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:65c43c55f328f7acda64e4acb4760f8b091ab6b3cee8765fa4323b1e79773f90",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:ba5b20abb9fa7c2db62daf1009c517fecdc4049b85fb73d47e3a6a73ad899292"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:c76ea73c87a787fc4dd9df04562b4077659624361926cb7315523af553eb078e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "main.go",
+          "version": "sha256:ddc2dbbdad33ada7412d116b97c9273a7e3d30b0af7868674ee8f007dc512e37",
+          "file": "main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:cbde2344c544d9d24e017b3f9beb67b73d9ed2a89863f0c6165ab48ce07863d2",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        },
+        {
+          "id": "main.go",
+          "version": "sha256:ddc2dbbdad33ada7412d116b97c9273a7e3d30b0af7868674ee8f007dc512e37",
+          "file": "main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/index.md",
+      "hash": "sha256:e2a22de4ef9dd699aa6d0220df4f5009c7343926695ce49cbe2d4afd8100fe06",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "main.go",
+          "version": "sha256:ddc2dbbdad33ada7412d116b97c9273a7e3d30b0af7868674ee8f007dc512e37",
+          "file": "main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:06d3812df40224b5c79ea849c2b9bb6d151d648c41ae1160448952eaf926dff5"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:137fbfd295c33b5a9efafaf9e1c27667d4763b7cffc6866826ca8472f0f87f68",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "file": "legacy/legacy.go",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:4ce347641207aad7d5871c96c318e51abac78b95a33eba231ab1e0cc63a6b1ff",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "legacy/legacy.go",
+          "version": "sha256:9511d529ce1547e1522c06947f8207568f46b4c23a31f38827ac1c948c2651df",
+          "file": "legacy/legacy.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:6dd459980c400f0c7cea52c24ea14eeb956bac54c9618d1236d29a865a334101",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:88b297b37ca9121950f390da9d103f60c22f3c730ec85814bd3fa7c9632c8387",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "legacy/legacy.go",
+          "version": "sha256:9511d529ce1547e1522c06947f8207568f46b4c23a31f38827ac1c948c2651df",
+          "file": "legacy/legacy.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:a60f0305b558703ead6935a041d05f363d34fe73bccbb68c6849f64c0adaa409",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:c208216609ce23aabeb796cccb8f8dea15c2d4aefb0ad30ff45bf298e3887e9d"
+    },
+    {
+      "page": "modules/example.com/httpapi/pkg/legacy/index.md",
+      "hash": "sha256:f0c2b59e7db3f12c7c74721c6b223d53da97273265d5540faf928ab2c09d96f7"
+    }
+  ]
+}

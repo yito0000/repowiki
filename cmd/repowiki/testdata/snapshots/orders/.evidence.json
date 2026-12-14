@@ -1,0 +1,1185 @@
+{
+  "version": 1,
+  "repowiki": "devel",
+  "goVersion": "<go version>",
+  "blocks": [
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:48ef8f5891b1df26ee1ca9e103b81890692679d29077d75b5d3d042f54406b9f",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:772d32fbeeab8648fa8ccae96493644462d422196a5a1ce85e14db202c488128",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:779ce38e880c19fb37cf0f6693d7dc04e645e12af548406374920f4d42fee467",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:84a48de5518e9e1cc849bde2b2fc0b7ca71f5c6608c8ec7a1b29e6123d799d0e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:87b0b52093882cc84a070feac56d983885ec1151f53c2206ac30bd0f3b38be48",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8b5ea536324ab2fe09dae6d696795d42496d13b34a44dc872397a48343c783fe"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:8db3143bc3db3a2ff62b292551b1773540fc6696de185d85a2c74835e2b315bc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:effed5523f50561493911d4c3d760cec67b24eb75f451ff82a2ff6f5ef6111cc"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:ff91314726ed6fd820bd05f23ab05b2f2384a3e2fede68bbcfc3347ff3bf8754"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:18323e8dd8dfd0434b253feaeb2af01b914e630afbedf170f42f60df7482f53b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers.name",
+          "version": "sha256:8a96f4cf3e372be6560919f70c04cf9b81a514c65d8dbd162c2277844bff9905",
+          "file": "db/schema.sql",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:277e040bbfac63c0d502c57b5165bd1064bb510e2238c373d53c685de0b8099a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders.created_at",
+          "version": "sha256:3646b5aa526cad86085a2b8facdafe2b87340462f6035a9e00d53a92c01072c1",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:440e979fd4cf89aecdce20c8064304ce0bd9e19a9b935d6429f90066bd50a4b7",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#index:public.orders.idx_orders_customer_id",
+          "version": "sha256:4a91486f2d9def91b3caa0f9f15d6b19d56d625689f31ad0e70cf6b18b495b50",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:48e7bfa302b5bd9403560b1a69615d9fe6d78ce9c0f8e4875171811f958ce79d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders.status",
+          "version": "sha256:ee56dfbd52b542adbcb16df15b8c47bb8face2aff3ec341b8c2649296c16404b",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:4967a1b28cd56a2ad65c1e0b8d44e05cf5c25b9cdba28cb0d18d33a46f91a89b",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers.id",
+          "version": "sha256:f83097daea58ab5afec3e2a545cee76c39d639d6e55547d36d7d64b24776d27f",
+          "file": "db/schema.sql",
+          "line": 1
+        },
+        {
+          "id": "db:db/schema.sql#public.orders.customer_id",
+          "version": "sha256:eacafc3a5baa029eb7382939983e1d791bef4823a2e516de27f0d4f1a6d7ead6",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:4a5a5a1d46cba180dac125d33748a025b164306ab1ffbba137639b1fbef53b85"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:4a5a5a1d46cba180dac125d33748a025b164306ab1ffbba137639b1fbef53b85"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:54e03ed907e9d97e4bff9753c2b2f0f3174bcc8a6e48639399dceea363b8ffb1"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:54e03ed907e9d97e4bff9753c2b2f0f3174bcc8a6e48639399dceea363b8ffb1"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:559000f24764a0b000339aeddeca29660a59efad20dd5ea208a76ec033becf97"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:560cb8372f90e0208c6148e9cf01222734ef25935f0393f6e6fb3bda47459d9d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:6978920d5bd39c6a3e771d01802bab878113c994cd0e97157d8eef262b46f6c6",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:6e7f90a7a733d6463cce6a330924df07ebb7c228188f496b0baa15410e879a27"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:6e7f90a7a733d6463cce6a330924df07ebb7c228188f496b0baa15410e879a27"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:78a4b750323c18bb11b0b9a84be305a7d54635653bf2fd3506acb9ca4099d2a2",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:8cc42e635c811de04581327e8e0ee81226e75206f68d7f89b9bfc7560bd6c55e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers",
+          "version": "sha256:b7f1837c8c9423144e7a4aaebcca0c9ab1f2ee87dc3785f135353090c96ae991",
+          "file": "db/schema.sql",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:8cc42e635c811de04581327e8e0ee81226e75206f68d7f89b9bfc7560bd6c55e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:8cfa5682f1f0792e038c26a42456ebd9eb5c9561f9d14c6de0cde20fd6ac8b56",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers",
+          "version": "sha256:b7f1837c8c9423144e7a4aaebcca0c9ab1f2ee87dc3785f135353090c96ae991",
+          "file": "db/schema.sql",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:a84a50180ddd2cfd41965fbcbf14cd2c828d8d5bd7ce47f9bda78f76406e6ff9"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:b03cd940af48d0efa95ebc42cb2d0492e75a214fc0c71e0ce3f25ed5c788fe4d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers.id",
+          "version": "sha256:f83097daea58ab5afec3e2a545cee76c39d639d6e55547d36d7d64b24776d27f",
+          "file": "db/schema.sql",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:b03cd940af48d0efa95ebc42cb2d0492e75a214fc0c71e0ce3f25ed5c788fe4d",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.orders.id",
+          "version": "sha256:28533e9c831a7ba70426858bfca85a1e66e67f550109543a3791a96fbe906ea9",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:baa5eb6f519334b6c4d818451de85b27b6086ec960572a5a559236dd1a38b024",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers",
+          "version": "sha256:b7f1837c8c9423144e7a4aaebcca0c9ab1f2ee87dc3785f135353090c96ae991",
+          "file": "db/schema.sql",
+          "line": 1
+        },
+        {
+          "id": "db:db/schema.sql#public.customers.id",
+          "version": "sha256:f83097daea58ab5afec3e2a545cee76c39d639d6e55547d36d7d64b24776d27f",
+          "file": "db/schema.sql",
+          "line": 1
+        },
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        },
+        {
+          "id": "db:db/schema.sql#public.orders.customer_id",
+          "version": "sha256:eacafc3a5baa029eb7382939983e1d791bef4823a2e516de27f0d4f1a6d7ead6",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:c8a34b8635141998b38077779794558a028eeb7bef5604d53eaeadc5ce480ef8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers",
+          "version": "sha256:b7f1837c8c9423144e7a4aaebcca0c9ab1f2ee87dc3785f135353090c96ae991",
+          "file": "db/schema.sql",
+          "line": 1
+        },
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:d491cb3fb4a130fd7c0204d7b23c55d64f242d8883fd6d770e247412440da58e"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:da1f1bf6bacc8cd3b420a332dd222c478243ba9269513324a22755677211a28b"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:da1f1bf6bacc8cd3b420a332dd222c478243ba9269513324a22755677211a28b"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:e3184d98eb080ea0878862b33a819fea031cce8510ac4e1ac29bf2172c6ae7a3"
+    },
+    {
+      "page": "design/database.md",
+      "hash": "sha256:e8d61d096d0821de6f4f54b899e97a5d118b0cdd38cde8ccd39aa9e8b98cb8b8"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:08da4f008a6fa77dcf0c4dcd396711e7d8cada213466a783fcbde2821ce04f6a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "context#Background",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        },
+        {
+          "id": "example.com/orders/seed#Quiet.Helper",
+          "version": "sha256:2f292e6e94c1809ca89e9fa1d71214f307c22bf9c05547f146e92037957f4ad4",
+          "file": "seed/seed.go",
+          "line": 41
+        },
+        {
+          "id": "example.com/orders/seed#Quiet.Logf",
+          "version": "sha256:4443bb597e3fe548f71060ef6282f369527eba2efd69b0ef259c70780855b852",
+          "file": "seed/seed.go",
+          "line": 42
+        },
+        {
+          "id": "example.com/orders/seed#Seeder.Run",
+          "version": "sha256:57a6d41c5030b3a698285c2b31a6690985cd22ae8ce33ef05e3ab97c35bf249d",
+          "file": "seed/seed.go",
+          "line": 23
+        },
+        {
+          "id": "example.com/orders/seed#T.Helper",
+          "version": "sha256:65a1e2309b699984827886fef4a37328abd87826afe6c9a864a1453927c8e53d",
+          "file": "seed/testing.go",
+          "line": 13
+        },
+        {
+          "id": "example.com/orders/seed#T.Logf",
+          "version": "sha256:d18cc13b7d0d31ce75885f1fb711eac104a0050dd044bd2cc6e3acd411bb9f9d",
+          "file": "seed/testing.go",
+          "line": 14
+        },
+        {
+          "id": "example.com/orders/store#Store.AddCustomer",
+          "version": "sha256:f4b34d34d321704e99f8d2bbab48b078631f7cb22a05d1014b9b3baf57beff13",
+          "file": "store/store.go",
+          "line": 13
+        },
+        {
+          "id": "example.com/orders/store#Store.AddOrder",
+          "version": "sha256:e3b1f4ea5662e924695de4ea84945c75cdb9268f05f7ee98d7602f30a3823dca",
+          "file": "store/store.go",
+          "line": 22
+        },
+        {
+          "id": "log#Fatal",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "os#Getenv",
+          "version": "<outside the repository>"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:927d12cd4184eafa37352f1bbe9a81c4daa5f9686614024da92bd2476a684488",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:aecbe74cbb9a8987f778cf874485955c0703e6d416e2ff4acbf80995191ebb0a"
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:f00ae98aaf6e840be9d8b75c8b0df02621809a893fffda84a4fd8be91b028b5a"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:2972e1231fac476f938b5874d2e7ace53ac5ea39ee4ff9ba7eeb1ac67258b68b"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:65292d5e1a084e5a2018428316e8d7caa58c9900b0aa4f1f5d636a36156d230c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/orders",
+          "version": "sha256:304cdeb43ff5c49b9466ebb86929627f67c1e65debfb71079252f47926789c1f",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:68541de6e51b6e2b0e2b55bf4b1a272330190b462a4c08846bde62240ec7f1db",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "db:db/schema.sql#public.customers",
+          "version": "sha256:b7f1837c8c9423144e7a4aaebcca0c9ab1f2ee87dc3785f135353090c96ae991",
+          "file": "db/schema.sql",
+          "line": 1
+        },
+        {
+          "id": "db:db/schema.sql#public.orders",
+          "version": "sha256:4c9420728ae6bec146bec043dded19c89cd95f46045a5629bf7cc8ce91ab6aeb",
+          "file": "db/schema.sql",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:858b7b282715dd56d6ff83bbf43c703ded8a1c92e2ea6fd86ea3f769b44a6622"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:aa15a83f50955c606e3f8252ee3b08b8ab51c76a84f0a8fc8e4f8ea223cae127"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:bac1c71ff6a26de752d79ecad1ac6139a24e46baede34ba2820542e9f66cd718",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:c58b4deef9d68a77eb7c13450b64bf3f2f250e5c675b88d0025addef0ab95736",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:dbf01004c0a287c8ff4adde559e91265cb99493a2a3bd04b02cb8719cdb71b93"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:e2c785313100a7d8834a0d6ad8e03632f5d85f954674ad5f31bde5d30857905d"
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:e6ee0e19685ebcb7a318841325798fdadd036890b87f710ef1de1c56c712f9c2",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/orders",
+          "version": "sha256:304cdeb43ff5c49b9466ebb86929627f67c1e65debfb71079252f47926789c1f",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:1d6b3fbd0d48751e724aa3e3069aefd0295e2ba05621816b36499655be965747",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:2ab985286348ddbcc1eaecf8748d16bb381671c2985643204c41803b5da0510d"
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:3c846045942c18881aadec95d92012ef1f625b45e98c43bffcbe9157552c1d20",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:3f1f00d41a6584b76778fb02cef7534855b3a34a138241967850ef84436e2fae"
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:9361c54dc99a442c155575dfed2e63bde1342e6e1922c3c598d684cb07085ac6",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/orders",
+          "version": "sha256:304cdeb43ff5c49b9466ebb86929627f67c1e65debfb71079252f47926789c1f",
+          "file": "go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:b57b91355bef54bc5c45312bd96f806c1d31e05aed92e8900a1f2a8923783e08"
+    },
+    {
+      "page": "modules/example.com/orders/index.md",
+      "hash": "sha256:ccd6660aee080452fae7613e3f533871c879c19bca98b02538b8fe2683920216",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:2ca8c2d1c7a601b816d610a0d7905bb56d3ce1f407401488775720f862a34f3c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:2da33e35998179bc5538a0268a21ecf3f16f17a0fd2a4c103a9866f51deaf420",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:48a6fe65450756f6dbf31eb0a241cb2a35e21b3f4645a6831bc8e63c3a199c8f",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:48e291b75163fe12ce8def885da8a5f371732f5cf2c3b6696bb83f3dcac970a8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:528566d5e2ff0fa95e8bcd8af824ae99778fdfbcb665dbf165a0d65afb32862c",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:6a609240ca515a72ea82f870adbfc478830aa971dbd0948e906377d454ef89de"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:b0fa77933619f15d5127e392d82e1a36e21ce50f5b54aa7294b3253570bb6e20",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:d4ce2a5ddeed3090025c25957d2a8b532b11f6857e13b59e6e1f9a6bb45c7605",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:d6146138da528df6c085566f24b295bf95399bbb1f2f343daa93be4c849fa45c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/cmd/seed/index.md",
+      "hash": "sha256:f917d0586e20eff7aa8836f417e4f5fe5d9212770039d626e2427c9568e1a176",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "cmd/seed/main.go",
+          "version": "sha256:fac42a10a4d41da4888a0aae84e9e4e05715e9036214b788393fa411241918b0",
+          "file": "cmd/seed/main.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:06d3812df40224b5c79ea849c2b9bb6d151d648c41ae1160448952eaf926dff5"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:08ced4e33844f54bcae87d7ace48dacfc4bfce4009cdcc31746e8f8867131de7",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:2c7508b41b5702e20ea588af8e9a2621f1c1c3a8a76d462d55305dda6993de76",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#T.Helper",
+          "version": "sha256:65a1e2309b699984827886fef4a37328abd87826afe6c9a864a1453927c8e53d",
+          "file": "seed/testing.go",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:313ba8a973e1be7aab10d28e4863c2928f170b6be7bdc2441b8a435515481ebd",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Quiet.Helper",
+          "version": "sha256:2f292e6e94c1809ca89e9fa1d71214f307c22bf9c05547f146e92037957f4ad4",
+          "file": "seed/seed.go",
+          "line": 41
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:35fea26293af6d878d52bb74aebc146c82053bbd85e6a713a4b32611b731a505",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        },
+        {
+          "id": "seed/seed.go",
+          "version": "sha256:9f640ea71151c26fa226032792bf8c8ce2447207cb0c029e7009b93ef1b36add",
+          "file": "seed/seed.go",
+          "line": 1
+        },
+        {
+          "id": "seed/testing.go",
+          "version": "sha256:78870c92fabb689a3d83d9bd7638eebd7161d054428312c2461c23782d8f5058",
+          "file": "seed/testing.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:4e6bd37899b357122ea0e342e0bb38f8fa61903fe40938dc59ae6a6d4d30cf53",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Quiet.Logf",
+          "version": "sha256:4443bb597e3fe548f71060ef6282f369527eba2efd69b0ef259c70780855b852",
+          "file": "seed/seed.go",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:53c1ec47f88ad085d7ecd3048bc48e9892791bcb35e8de5b7560d2e7f7d7c057",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#NewTestSeeder",
+          "version": "sha256:2d52d002b63c7c1ccab85387aea18a27857d38c2e60784869b8ebe49a7afd31d",
+          "file": "seed/testing.go",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:6eb289c36e6e5c098c808414db92559de9c08f23a4285732b6346b8664af1c49",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "seed/testing.go",
+          "version": "sha256:78870c92fabb689a3d83d9bd7638eebd7161d054428312c2461c23782d8f5058",
+          "file": "seed/testing.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:78ce0946e89a65b7f1235f0576888b3adcc9db3c66f2b70ab5bd394fc9240019"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:96250d82827e5fc5046ce8067942b7301b55cfcae5561f62876f60f88893f013",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "seed/testing.go",
+          "version": "sha256:78870c92fabb689a3d83d9bd7638eebd7161d054428312c2461c23782d8f5058",
+          "file": "seed/testing.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:99fa11dc2f8d2cfbf280ce4938a23f5fee1a9a9b1e37491cfce6fb5d6f4ee96c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "seed/seed.go",
+          "version": "sha256:9f640ea71151c26fa226032792bf8c8ce2447207cb0c029e7009b93ef1b36add",
+          "file": "seed/seed.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:9f5bd17b1729c9950cb69d6eaec272605f45ff0215f2551642f90f9cadddb6a3",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Quiet",
+          "version": "sha256:e6e652fd0a93b1ea3ff25a048fcd698c2de4007beaa188a7e0f7be3f89a70882",
+          "file": "seed/seed.go",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:a5ace5d4d96d61080dfd848369f6c66d699d776dc7d68bd4251e97f42c978cfd",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Reporter",
+          "version": "sha256:0f1bcff2709b67b2f2f5d948b65762a84b49b686564dce2a7c98f28dfb546c65",
+          "file": "seed/seed.go",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:a6bbfb6794d45e31e9382dde469b7dadd1bc3317ecc781029448292397713614",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:b0235ec4fc1e598e8e5a45ee3912244d78c305bf6ec3807d2f20794f53f91b15",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Seeder",
+          "version": "sha256:586d0432cf25dc560d1393f586d03ffa0030155ab066c618f279fd25610ad783",
+          "file": "seed/seed.go",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:c9834c3aa23b21eb1b52b6f052cd1e2f40bace27b5d39c95eda2d299fc538b6c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#T.Logf",
+          "version": "sha256:d18cc13b7d0d31ce75885f1fb711eac104a0050dd044bd2cc6e3acd411bb9f9d",
+          "file": "seed/testing.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:d6146138da528df6c085566f24b295bf95399bbb1f2f343daa93be4c849fa45c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "seed/seed.go",
+          "version": "sha256:9f640ea71151c26fa226032792bf8c8ce2447207cb0c029e7009b93ef1b36add",
+          "file": "seed/seed.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:e6926788bdc1f16034d3cb86359a139c2b6be12bceeeac2e7f24fc15eba495a5",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#T",
+          "version": "sha256:89ff164f64804ac84f066cdafcb46a95d9aa89dcbf2019dd6ca6f6907a5544c2",
+          "file": "seed/testing.go",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:e71ac6ab1c13329c6e37ebe3c10a4dd07c8795fd199dddde8542f7e9859f98e8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/seed#Seeder.Run",
+          "version": "sha256:57a6d41c5030b3a698285c2b31a6690985cd22ae8ce33ef05e3ab97c35bf249d",
+          "file": "seed/seed.go",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/seed/index.md",
+      "hash": "sha256:f0c2b59e7db3f12c7c74721c6b223d53da97273265d5540faf928ab2c09d96f7"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:03e49d2e3001966f9a7c5a93574b6bf6b09a562d1525bc5cfa48ed00862e90ba"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:06d3812df40224b5c79ea849c2b9bb6d151d648c41ae1160448952eaf926dff5"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:22fe14a15a022d02f350c11edc8b51e88de003ddc77ddd9fc90d143ab43b2d52"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:41cd240a09639f166ce6f687334ba52e1ce85438fdd69fe59c01ac5bde7d6035"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:506007668e64db75da29a77cc13f14586ddc1293929e6f64709f328a3a6290f1"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:6c16ce9050cd1df73c02c3682b2066f4877a5b01e597a2d76aa76df960b4af63",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store#Store",
+          "version": "sha256:0378ce06edb4259be73f6bb15b1dd20a6a0624583d377d864aed70a47d1bd2bd",
+          "file": "store/store.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:7cf7a045cc78bdf3802aaa502cbf89e4916a8592c4a04182ff85d72e0cdabab9",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "store/store.go",
+          "version": "sha256:37c4ba5a74cd3e03e5a23cffcc82aed57870d041dd6e2765a1534c3c2370948c",
+          "file": "store/store.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:8faacd08cc7f3a8ee154e9b0765805c7d34d01c9ba7fbc1a34b37733be1f4d04",
+      "basis": "doc",
+      "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:a7124c9728102483f97bf105cab89cda89393ffa4f680b482c2a281b093e7b1a",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store#Store.AddCustomer",
+          "version": "sha256:f4b34d34d321704e99f8d2bbab48b078631f7cb22a05d1014b9b3baf57beff13",
+          "file": "store/store.go",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:b8de327129a54411585e38cc0bc640b01c81faab48acd68f2cc9e6a4952f505c"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:d6146138da528df6c085566f24b295bf95399bbb1f2f343daa93be4c849fa45c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "store/store.go",
+          "version": "sha256:37c4ba5a74cd3e03e5a23cffcc82aed57870d041dd6e2765a1534c3c2370948c",
+          "file": "store/store.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:deac066eee6ebbf65cc685f093e27944e5a0e633616615da654e6d5c924c28cb",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store#Store.AddOrder",
+          "version": "sha256:e3b1f4ea5662e924695de4ea84945c75cdb9268f05f7ee98d7602f30a3823dca",
+          "file": "store/store.go",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:f0c2b59e7db3f12c7c74721c6b223d53da97273265d5540faf928ab2c09d96f7"
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:f917d0586e20eff7aa8836f417e4f5fe5d9212770039d626e2427c9568e1a176",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "store/store.go",
+          "version": "sha256:37c4ba5a74cd3e03e5a23cffcc82aed57870d041dd6e2765a1534c3c2370948c",
+          "file": "store/store.go",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "modules/example.com/orders/pkg/store/index.md",
+      "hash": "sha256:f9c8ae772b9161eaef05bcdd1eb0ff57fafbf705dd24a266cdfe5dbc454d3231",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    }
+  ]
+}
