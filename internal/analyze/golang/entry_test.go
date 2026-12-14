@@ -398,3 +398,43 @@ func TestEntry_Self(t *testing.T) {
 		}
 	}
 }
+
+// TestEntry_StripPrefixMount は、http.StripPrefix で前置きを外して渡した別の ServeMux の登録が、
+// 外した前置きを付けたパスで載ることを確かめる（#35）。登録した関数の ID には依らず、メソッドとパスで探す。
+func TestEntry_StripPrefixMount(t *testing.T) {
+	g := analyzeFixture(t, "entry", Options{}).Graph
+	const api = "example.com/entry/api"
+	want := map[string]string{
+		"ANY /legacy/orders":     api + "#legacyOrders", // gorilla/mux の PathPrefix(...).Handler
+		"GET /legacy/items/{id}": api + "#legacyItem",   // メソッド付きのパターン
+		"ANY /v1/users":          api + "#v1Users",      // net/http の Handle
+	}
+	handlers := map[string]bool{}
+	for _, h := range want {
+		handlers[h] = true
+	}
+	found := map[string]bool{}
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		d, _ := graph.Data[*graph.EndpointData](n)
+		ep := d.Method + " " + d.Path
+		got := outgoing(g, n.ID, graph.EdgeHandles)
+		if h, ok := want[ep]; ok && slices.Equal(got, []string{h}) {
+			found[ep] = true
+			if d.PrefixUnknown {
+				t.Errorf("%s: PrefixUnknown = true", ep)
+			}
+			continue
+		}
+		// 前置きのないパスで、同じ処理本体を指す行が残ってはいけない
+		for _, h := range got {
+			if handlers[h] {
+				t.Errorf("%s (%s) handles %s, want it only under the stripped prefix", ep, n.ID, h)
+			}
+		}
+	}
+	for ep := range want {
+		if !found[ep] {
+			t.Errorf("no endpoint %s handled by %s", ep, want[ep])
+		}
+	}
+}
