@@ -392,6 +392,9 @@ func TestAnalyze_CallsCandidates(t *testing.T) {
 					t.Errorf("Run → %s: got %v (present %v), want candidate=%v; all %v", to, c, ok, cand, got)
 				}
 			}
+			if _, ok := got["example.com/calls#testStore.Save"]; ok {
+				t.Errorf("Run → testStore.Save must not be a candidate: %v", got)
+			}
 			if res.CallGraph != mode {
 				t.Errorf("mode = %s", res.CallGraph)
 			}

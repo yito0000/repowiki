@@ -13,25 +13,21 @@ sequenceDiagram
   participant p4 as seed.Seeder.Run
   participant p5 as seed.Quiet.Helper
   participant p6 as seed.Quiet.Logf
-  participant p7 as seed.T.Helper
-  participant p8 as seed.T.Logf
-  participant p9 as store.Store.AddCustomer
-  participant p10 as sql.DB.ExecContext
-  participant p11 as store.Store.AddOrder
-  participant p12 as log.Fatal
-  participant p13 as os.Getenv
+  participant p7 as store.Store.AddCustomer
+  participant p8 as sql.DB.ExecContext
+  participant p9 as store.Store.AddOrder
+  participant p10 as log.Fatal
+  participant p11 as os.Getenv
   p0->>p1: main
   p1->>p2: Background
   p1->>p3: Open
   p1->>p4: Run
   p4-->>p5: Helper
   p4-->>p6: Logf
-  p4-->>p7: Helper
-  p4-->>p8: Logf
-  p4->>p9: AddCustomer
-  p9->>p10: ExecContext
-  p4->>p11: AddOrder
-  p11->>p10: ExecContext
-  p1->>p12: Fatal
-  p1->>p13: Getenv
+  p4->>p7: AddCustomer
+  p7->>p8: ExecContext
+  p4->>p9: AddOrder
+  p9->>p8: ExecContext
+  p1->>p10: Fatal
+  p1->>p11: Getenv
 ```

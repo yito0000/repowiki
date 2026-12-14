@@ -7,7 +7,7 @@ import (
 )
 
 // T reports to a test. It is not in a _test.go file so that the tests of other packages can use it.
-// #16 (open): the use case of the seed command should not reach it, but it does today.
+// #16 (fixed): the use case of the seed command does not reach it.
 type T struct{ TB testing.TB }
 
 func (t T) Helper()                         { t.TB.Helper() }

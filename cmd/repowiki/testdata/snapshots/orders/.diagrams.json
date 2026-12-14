@@ -115,7 +115,7 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:08da4f008a6fa77dcf0c4dcd396711e7d8cada213466a783fcbde2821ce04f6a",
+      "hash": "sha256:114042740edf1f9f6d74c40421bb2ce066c741a70eb9fd9bf3bd6c021830e6d2",
       "kind": "sequenceDiagram",
       "nodes": [
         {
@@ -155,36 +155,26 @@
         },
         {
           "alias": "p7",
-          "id": "example.com/orders/seed#T.Helper",
-          "label": "seed.T.Helper"
-        },
-        {
-          "alias": "p8",
-          "id": "example.com/orders/seed#T.Logf",
-          "label": "seed.T.Logf"
-        },
-        {
-          "alias": "p9",
           "id": "example.com/orders/store#Store.AddCustomer",
           "label": "store.Store.AddCustomer"
         },
         {
-          "alias": "p10",
+          "alias": "p8",
           "id": "database/sql#DB.ExecContext",
           "label": "sql.DB.ExecContext"
         },
         {
-          "alias": "p11",
+          "alias": "p9",
           "id": "example.com/orders/store#Store.AddOrder",
           "label": "store.Store.AddOrder"
         },
         {
-          "alias": "p12",
+          "alias": "p10",
           "id": "log#Fatal",
           "label": "log.Fatal"
         },
         {
-          "alias": "p13",
+          "alias": "p11",
           "id": "os#Getenv",
           "label": "os.Getenv"
         }
@@ -222,32 +212,24 @@
           "node": "p6"
         },
         {
-          "text": "  participant p7 as seed.T.Helper",
+          "text": "  participant p7 as store.Store.AddCustomer",
           "node": "p7"
         },
         {
-          "text": "  participant p8 as seed.T.Logf",
+          "text": "  participant p8 as sql.DB.ExecContext",
           "node": "p8"
         },
         {
-          "text": "  participant p9 as store.Store.AddCustomer",
+          "text": "  participant p9 as store.Store.AddOrder",
           "node": "p9"
         },
         {
-          "text": "  participant p10 as sql.DB.ExecContext",
+          "text": "  participant p10 as log.Fatal",
           "node": "p10"
         },
         {
-          "text": "  participant p11 as store.Store.AddOrder",
+          "text": "  participant p11 as os.Getenv",
           "node": "p11"
-        },
-        {
-          "text": "  participant p12 as log.Fatal",
-          "node": "p12"
-        },
-        {
-          "text": "  participant p13 as os.Getenv",
-          "node": "p13"
         },
         {
           "text": "  p0->>p1: main"
@@ -268,28 +250,22 @@
           "text": "  p4-->>p6: Logf"
         },
         {
-          "text": "  p4-->>p7: Helper"
+          "text": "  p4->>p7: AddCustomer"
         },
         {
-          "text": "  p4-->>p8: Logf"
+          "text": "  p7->>p8: ExecContext"
         },
         {
-          "text": "  p4->>p9: AddCustomer"
+          "text": "  p4->>p9: AddOrder"
         },
         {
-          "text": "  p9->>p10: ExecContext"
+          "text": "  p9->>p8: ExecContext"
         },
         {
-          "text": "  p4->>p11: AddOrder"
+          "text": "  p1->>p10: Fatal"
         },
         {
-          "text": "  p11->>p10: ExecContext"
-        },
-        {
-          "text": "  p1->>p12: Fatal"
-        },
-        {
-          "text": "  p1->>p13: Getenv"
+          "text": "  p1->>p11: Getenv"
         }
       ]
     }

@@ -1,5 +1,7 @@
 package calls
 
+import "testing"
+
 // Store saves.
 type Store interface{ Save() }
 
@@ -24,4 +26,14 @@ func helper() {}
 func Main() {
 	Run(memStore{})
 	Run(&sqlStore{})
+}
+
+// testStore wraps *testing.T so that tests in other packages can use it.
+type testStore struct{ t *testing.T }
+
+func (s testStore) Save() { s.t.Helper() }
+
+// RunTest saves with the store for tests.
+func RunTest(t *testing.T) {
+	Run(testStore{t: t})
 }
