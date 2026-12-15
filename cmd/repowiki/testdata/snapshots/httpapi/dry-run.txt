@@ -1,3 +1,3 @@
-repowiki: 8 of 8 LLM calls are not in the cache (about 6833 input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to 0 more, describing the tables at least 0 more, describing the infrastructure up to 1 more, grouping and describing the features up to 1 more, and describing the endpoints up to 1 more
+repowiki: 8 of 8 LLM calls are not in the cache (about 6836 input tokens); grouping and describing the components take up to 2 more calls, describing the CI jobs up to 0 more, describing the tables at least 0 more, describing the infrastructure up to 1 more, grouping and describing the features up to 1 more, and describing the endpoints up to 1 more
 repowiki: describing the use cases takes up to 4 LLM calls and choosing the business rules up to 0
 repowiki: dry run: no LLM calls were made and nothing was written

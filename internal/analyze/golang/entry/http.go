@@ -196,11 +196,14 @@ func contains(ss []string, s string) bool {
 	return false
 }
 
-// mountPrefix は、Mount に戻り値を渡された関数に付く前置きと、Mount を書いた関数の ID。
+// mountPrefix は、Mount か http.StripPrefix に戻り値を渡された関数に付く前置きと、それを書いた関数の ID。
 type mountPrefix struct {
 	path    string
 	from    string
 	unknown bool
+	// strip は http.StripPrefix で URL のパスから前置きを外したことを示す。
+	// chi の Mount は URL のパスを変えないので、パスを全体で書く ServeMux に前置きが付くのは strip のときだけである。
+	strip bool
 }
 
 // resolveNestedMounts は、Mount を書いた関数自体が別の場所で Mount されている（二段の）前置きをつなぎ、
@@ -212,7 +215,7 @@ func (x *extractor) resolveNestedMounts() {
 	}
 	for id, m := range orig {
 		if outer, ok := orig[m.from]; ok {
-			x.mounts[id] = mountPrefix{path: joinPath(outer.path, m.path), from: m.from, unknown: true}
+			x.mounts[id] = mountPrefix{path: joinPath(outer.path, m.path), from: m.from, unknown: true, strip: m.strip}
 		}
 	}
 }
@@ -270,7 +273,7 @@ type walker struct {
 	params map[*types.Var]bool
 }
 
-// enter は、Mount に戻り値を渡された関数なら、戻り値のルータの変数に前置きを付ける。
+// enter は、Mount か http.StripPrefix に戻り値を渡された関数なら、戻り値のルータの変数に前置きを付ける。
 // 戻り値のルータがこの関数の中で外部の関数（chi.NewRouter など）から作られていれば前置きは決まり、
 // リポジトリの別の関数の戻り値なら（二段め）前置きを特定できないものとする。
 func (w *walker) enter(fd *ast.FuncDecl) {
@@ -304,7 +307,7 @@ func (w *walker) enter(fd *ast.FuncDecl) {
 		}
 		return true
 	})
-	if ret == nil {
+	if ret == nil || (!pre.strip && isNamed(ret.Type(), "net/http", "ServeMux")) {
 		return
 	}
 	known := false
@@ -616,9 +619,12 @@ func (w *walker) collectArgs(call *ast.CallExpr, fn *types.Func) {
 	}
 }
 
+// collectMount は、Mount か http.StripPrefix にリポジトリの関数の戻り値を渡した呼び出しから、その関数に付く前置きを集める。
+// StripPrefix は URL のパスそのものから外すので、外す前置きを外側のルータの前置きにつながず、そのまま使う。
 func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
 	d := routerOf(fn)
-	if d == nil || !contains(d.Mount, fn.Name()) || len(call.Args) != 2 {
+	strip := isFunc(fn, "net/http", "StripPrefix")
+	if len(call.Args) != 2 || !strip && (d == nil || !contains(d.Mount, fn.Name())) {
 		return
 	}
 	pattern, ok := constPath(w.info, call.Args[0])
@@ -635,8 +641,11 @@ func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
 	}
 	id := objID(target)
 	if _, dup := w.x.mounts[id]; !dup && id != "" {
-		outer := w.prefixOf(call.Fun)
-		w.x.mounts[id] = mountPrefix{path: joinPath(outer.path, pattern), from: w.fn, unknown: outer.unknown}
+		var outer prefix
+		if !strip {
+			outer = w.prefixOf(call.Fun)
+		}
+		w.x.mounts[id] = mountPrefix{path: joinPath(outer.path, pattern), from: w.fn, unknown: outer.unknown, strip: strip}
 	}
 }
 
@@ -746,9 +755,6 @@ func (w *walker) registration(call *ast.CallExpr, fn *types.Func) {
 		pattern = pattern[i:]
 	}
 	pre := w.prefixOf(call.Fun)
-	if router == "net/http" {
-		pre = prefix{}
-	}
 	path := joinPath(pre.path, pattern)
 	if pre.path == "" {
 		path = pattern
