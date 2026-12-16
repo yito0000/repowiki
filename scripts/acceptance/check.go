@@ -9,7 +9,8 @@ import (
 type Commit struct {
 	Hash     string
 	Subject  string
-	Approved bool     // Acceptance-Approved の trailer がある
+	Approved bool     // Acceptance-Approved か Acceptance-Pinned の trailer がある
+	Pinned   bool     // Acceptance-Pinned の trailer がある。今の振る舞いを固めるテストを承認した
 	Files    []string // 追加、変更、削除したパス。名前の変更は元と先の両方
 }
 

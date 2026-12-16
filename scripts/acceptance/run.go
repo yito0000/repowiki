@@ -85,6 +85,7 @@ func changedTests(patch string) (added, removed map[string][]string) {
 // Plan は、古い順に並んだ承認したコミットの変更から、走らせるテストを決める。
 //
 // red は、承認の時点で落ちなければならないテストである。承認したコミットが新しく足したテスト関数に限る。
+// 今の振る舞いを固めるテスト（Pinned のコミットが足したもの）は、承認の時点で通るのが正しいので含めない。
 // ただし、同じ名前を消して足したもの（ファイルの間の移動）と、前に承認したテストを同じコミットで消したパッケージに足したもの
 // （テストを直して承認し直したときの名前の変更）は、前のテストの置き換えなので含めない。
 // 承認し直す時点では実装が先にあるので、置き換えたテストは承認の時点で通るのが正しい。
@@ -115,7 +116,7 @@ func Plan(changes []Change) (red, head []Suite) {
 					continue
 				}
 				alive[dir][name] = c.Commit
-				if !replaced {
+				if !replaced && !c.Commit.Pinned {
 					r[dir] = append(r[dir], name)
 				}
 			}

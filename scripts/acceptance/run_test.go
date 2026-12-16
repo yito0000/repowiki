@@ -88,6 +88,12 @@ func TestPlan(t *testing.T) {
 			head:    []string{"a1:x:TestA"},
 		},
 		{
+			name:    "今の振る舞いを固めるテストは、承認の時点で走らせず、HEAD で通る",
+			changes: []Change{{Commit: Commit{Hash: "p1", Approved: true, Pinned: true}, Added: m("x", "TestPin")}, {Commit: a2, Added: m("x", "TestB")}},
+			red:     []string{"a2:x:TestB"},
+			head:    []string{"p1:x:TestPin", "a2:x:TestB"},
+		},
+		{
 			name:    "承認済みのテストを消していないパッケージに足したテストは、承認し直したコミットでも承認の時点で落ちる",
 			changes: []Change{{Commit: a1, Added: m("x", "TestA")}, {Commit: a2, Added: m("x", "TestB", "y", "TestC"), Removed: m("y", "TestOld")}},
 			red:     []string{"a1:x:TestA", "a2:x:TestB", "a2:y:TestC"},
