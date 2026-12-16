@@ -423,11 +423,16 @@ go test ./...
 
 [cmd/repowiki/testdata/apps](cmd/repowiki/testdata/apps) の小さな Go のアプリごとに、`generate --no-llm` の出力と `generate --dry-run` の見積もりを [cmd/repowiki/testdata/snapshots](cmd/repowiki/testdata/snapshots) にコミットしている。
 `go test ./cmd/repowiki` は、生成結果がスナップショットと違えば落ちる。
-生成を変えた PR では、次のコマンドでスナップショットを書き直してコミットする。ページの変化が PR の差分に出るので、レビューではそれを読む。
+生成を変えた PR では、次のコマンドでスナップショットを書き直してコミットする。
 
 ```bash
 go test ./cmd/repowiki -run TestSnapshot -update
 ```
+
+スナップショットの差分には、図の別名の詰め直しや根拠のハッシュの変化が混ざる。差分を読み飛ばして書き直しても、テストは通る。
+そこで、代表的なシナリオは [cmd/repowiki/scenario_test.go](cmd/repowiki/scenario_test.go) で、意味の単位の集合として比べる。httpapi のエンドポイント（メソッドとパス）と、orders の `cmd/seed` から始まるユースケースの参加者と呼び出しである。
+別名、ハッシュ、行番号は比べないので、付け直しだけの変化では落ちない。
+期待は `Acceptance-Pinned` の trailer で承認してある（[受け入れテストの承認](#受け入れテストの承認)）。シナリオが変わると `go test` が落ちる。期待を直すコミットを人間が承認し直さないと、CI の `acceptance` の job が落ちる。
 
 アプリは、過去の Issue で問題になった形（gorilla/mux の `PathPrefix`、mockgen のモック、インターフェース越しのハンドラ、MySQL のスキーマ、`*testing.T` を包んだ実装）を含む。
 LLM の要約は揺れて費用もかかるので含めない。LLM の側の変化は、見積もりの呼び出しの数と入力のトークン数で見る。
@@ -558,6 +563,12 @@ go run ./scripts/acceptance -base <sha>  # 基準を指定する
 承認の時点で落ちることを確かめるので、実装を先にコミットし、テストを後から承認しても検査は落ちる。
 走らせるのは、承認したコミットで `func TestXxx(t *testing.T)` の行を足したテスト関数だけである。既にあるテストの中身だけを直して承認し直したコミットは、走らせない。
 承認し直したコミットで前に承認したテストを消すか名前を変えたら、そのパッケージで足したテストは置き換えとみなし、承認の時点で落ちることは求めない。承認し直す時点では実装が先にあるからである。HEAD では、消されずに残った承認済みのテストがすべて通らなければならない。
+
+今の振る舞いを固めるテスト（生成結果のシナリオなど）は、承認の時点で通るのが正しい。このテストは `Acceptance-Approved` ではなく `Acceptance-Pinned: <名前>` で承認する。
+`Acceptance-Pinned` で承認したコミットが足したテストには、承認の時点で落ちることを求めない。HEAD で通ることは求める。
+そのコミットが触れたファイルは、マージした後も凍結する。`-base` より前に承認したものでも、後のどの PR のコミットも、承認し直さずには変えられない。`Acceptance-Approved` のテストを凍結するのは、同じ PR の中だけである。
+期待を直すときは、直したコミットを人間が `Acceptance-Approved` か `Acceptance-Pinned` で承認し直す。新しいシナリオのテスト関数を足すコミットは、承認の時点で通るので `Acceptance-Pinned` で承認する。
+trailer はコミットに残っていなければ働かないので、PR は squash せず、マージコミットでマージする。
 
 この検査は、承認したコミットそのものを書き換える（amend や rebase で中身を変える）ことを区別できない。trailer を誰が書いたかも確かめない。エージェントは人間と同じ git と GitHub の名前で動くので、名前で見分ける仕組みは働かない。承認したテストの差分は、PR のレビューで人間が見る。
 

@@ -27,7 +27,7 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
-  # 人間が承認した受け入れテスト（trailer に Acceptance-Approved のあるコミット）を、PR の後のコミットが変えていないかを検査する
+  # 人間が承認した受け入れテスト（trailer に Acceptance-Approved か Acceptance-Pinned のあるコミット）を、後のコミットが変えていないかを検査する
   acceptance:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
