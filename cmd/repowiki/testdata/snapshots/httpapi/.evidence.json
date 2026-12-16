@@ -64,27 +64,8 @@
           "line": 15
         },
         {
-          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
-          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
-          "file": "legacy/legacy.go",
-          "line": 10
-        }
-      ]
-    },
-    {
-      "page": "design/api.md",
-      "hash": "sha256:1e9fdb8913611595d0c7276e30fc658378a84164a66e832998f8dd6978f83648",
-      "basis": "fact",
-      "evidence": [
-        {
-          "id": "example.com/httpapi/legacy#Handler",
-          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
-          "file": "legacy/legacy.go",
-          "line": 7
-        },
-        {
-          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
-          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
           "file": "legacy/legacy.go",
           "line": 10
         }
@@ -188,7 +169,7 @@
         },
         {
           "id": "example.com/httpapi/legacy#Handler",
-          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
           "file": "legacy/legacy.go",
           "line": 7
         },
@@ -197,6 +178,25 @@
           "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
           "file": "main.go",
           "line": 17
+        }
+      ]
+    },
+    {
+      "page": "design/api.md",
+      "hash": "sha256:f8e93ad8331a420c0c60deb106ac20b438f299636f107eeb8282755179f84e51",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
+          "file": "legacy/legacy.go",
+          "line": 7
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
+          "file": "legacy/legacy.go",
+          "line": 10
         }
       ]
     },
@@ -455,7 +455,7 @@
       "evidence": [
         {
           "id": "example.com/httpapi/legacy#Handler",
-          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
           "file": "legacy/legacy.go",
           "line": 7
         },
@@ -519,8 +519,8 @@
           "line": 15
         },
         {
-          "id": "http:example.com/httpapi/legacy#Handler ANY /orders",
-          "version": "sha256:159dabfba1d2098788d7d7a313511736fd4c9623b95059f27bcdbf27b252b135",
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
           "file": "legacy/legacy.go",
           "line": 10
         }
@@ -1217,7 +1217,7 @@
       "evidence": [
         {
           "id": "example.com/httpapi/legacy#Handler",
-          "version": "sha256:9de283e2028afdc80297fd23f51e43726e5e2e489d1893742d26465256476974",
+          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
           "file": "legacy/legacy.go",
           "line": 7
         }
