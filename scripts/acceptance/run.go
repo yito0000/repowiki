@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// Suite は、承認したコミットが足したテスト関数を、パッケージのディレクトリごとにまとめたものである。
+// Suite は、承認したコミットのテスト関数を、パッケージのディレクトリごとにまとめたものである。
 type Suite struct {
 	Commit Commit
 	Tests  map[string][]string // パッケージのディレクトリ → テスト関数の名前
@@ -38,26 +38,128 @@ func (p RunProblem) String() string {
 	return fmt.Sprintf("%s %s\n\t承認したテストが承認の時点で落ちていない（実装より先に書いた証拠にならない）: %s の %s（%s）", short(p.Commit.Hash), p.Commit.Subject, p.Pkg, p.Test, status)
 }
 
-var testFunc = regexp.MustCompile(`^\+func (Test\w*)\(\w+ \*testing\.T\)`)
+var testFunc = regexp.MustCompile(`^([+-])func (Test\w*)\(\w+ \*testing\.T\)`)
 
-// addedTests は、コミットの差分（git diff-tree -p）から、_test.go に足したテスト関数をパッケージごとに返す。
-func addedTests(patch string) map[string][]string {
-	tests := map[string][]string{}
-	file := ""
+// Change は、承認したコミットが _test.go で足したテスト関数と消したテスト関数である。どちらもパッケージのディレクトリごと。
+type Change struct {
+	Commit  Commit
+	Added   map[string][]string
+	Removed map[string][]string
+}
+
+// changedTests は、コミットの差分（git diff-tree -p）から、_test.go で足したテスト関数と消したテスト関数をパッケージごとに返す。
+// 名前を変えたテストは、古い名前を消して新しい名前を足したものとして現れる。
+func changedTests(patch string) (added, removed map[string][]string) {
+	added, removed = map[string][]string{}, map[string][]string{}
+	oldFile, newFile := "", ""
+	testFile := func(f, prefix string) string {
+		if f, ok := strings.CutPrefix(f, prefix); ok && strings.HasSuffix(f, "_test.go") {
+			return f
+		}
+		return ""
+	}
 	for _, line := range strings.Split(patch, "\n") {
-		if f, ok := strings.CutPrefix(line, "+++ "); ok {
-			file = ""
-			if f, ok := strings.CutPrefix(f, "b/"); ok && strings.HasSuffix(f, "_test.go") {
-				file = f
-			}
+		if f, ok := strings.CutPrefix(line, "--- "); ok {
+			oldFile = testFile(f, "a/")
 			continue
 		}
-		if m := testFunc.FindStringSubmatch(line); m != nil && file != "" {
-			dir := path.Dir(file)
-			tests[dir] = append(tests[dir], m[1])
+		if f, ok := strings.CutPrefix(line, "+++ "); ok {
+			newFile = testFile(f, "b/")
+			continue
+		}
+		m := testFunc.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		if m[1] == "+" && newFile != "" {
+			dir := path.Dir(newFile)
+			added[dir] = append(added[dir], m[2])
+		} else if m[1] == "-" && oldFile != "" {
+			dir := path.Dir(oldFile)
+			removed[dir] = append(removed[dir], m[2])
 		}
 	}
-	return tests
+	return added, removed
+}
+
+// Plan は、古い順に並んだ承認したコミットの変更から、走らせるテストを決める。
+//
+// red は、承認の時点で落ちなければならないテストである。承認したコミットが新しく足したテスト関数に限る。
+// ただし、同じ名前を消して足したもの（ファイルの間の移動）と、前に承認したテストを同じコミットで消したパッケージに足したもの
+// （テストを直して承認し直したときの名前の変更）は、前のテストの置き換えなので含めない。
+// 承認し直す時点では実装が先にあるので、置き換えたテストは承認の時点で通るのが正しい。
+//
+// head は、HEAD で通らなければならないテストである。承認したテストのうち、後の承認で消されていないもの全部。
+func Plan(changes []Change) (red, head []Suite) {
+	alive := map[string]map[string]Commit{} // パッケージ → 承認済みのテスト → 承認したコミット
+	for _, c := range changes {
+		r := map[string][]string{}
+		for _, dir := range unionKeys(c.Added, c.Removed) {
+			added := set(c.Added[dir])
+			if alive[dir] == nil {
+				alive[dir] = map[string]Commit{}
+			}
+			replaced := false
+			for _, name := range c.Removed[dir] {
+				if _, ok := alive[dir][name]; ok && !added[name] {
+					delete(alive[dir], name)
+					replaced = true
+				}
+			}
+			moved := set(c.Removed[dir])
+			for _, name := range c.Added[dir] {
+				if moved[name] {
+					if _, ok := alive[dir][name]; !ok {
+						alive[dir][name] = c.Commit
+					}
+					continue
+				}
+				alive[dir][name] = c.Commit
+				if !replaced {
+					r[dir] = append(r[dir], name)
+				}
+			}
+		}
+		if len(r) > 0 {
+			red = append(red, Suite{Commit: c.Commit, Tests: r})
+		}
+	}
+	for _, c := range changes {
+		h := map[string][]string{}
+		for dir, tests := range alive {
+			for name, by := range tests {
+				if by.Hash == c.Commit.Hash {
+					h[dir] = append(h[dir], name)
+				}
+			}
+		}
+		for _, names := range h {
+			sort.Strings(names)
+		}
+		if len(h) > 0 {
+			head = append(head, Suite{Commit: c.Commit, Tests: h})
+		}
+	}
+	return red, head
+}
+
+func set(names []string) map[string]bool {
+	s := make(map[string]bool, len(names))
+	for _, n := range names {
+		s[n] = true
+	}
+	return s
+}
+
+func unionKeys(a, b map[string][]string) []string {
+	keys := sortedKeys(a)
+	for _, k := range sortedKeys(b) {
+		if _, ok := a[k]; !ok {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // results は、go test -json の出力から、トップレベルのテストごとの最後の結果（pass、fail、skip）を返す。
@@ -89,9 +191,9 @@ func judge(s Suite, pkg string, res map[string]string, atHead bool) []RunProblem
 	return problems
 }
 
-// readSuites は、承認したコミットごとに、足したテスト関数を集める。テスト関数を足していないコミットは含めない。
-func readSuites(commits []Commit) ([]Suite, error) {
-	var suites []Suite
+// readChanges は、承認したコミットごとに、足したテスト関数と消したテスト関数を集める。
+func readChanges(commits []Commit) ([]Change, error) {
+	var changes []Change
 	for _, c := range commits {
 		if !c.Approved {
 			continue
@@ -100,18 +202,17 @@ func readSuites(commits []Commit) ([]Suite, error) {
 		if err != nil {
 			return nil, err
 		}
-		if tests := addedTests(patch); len(tests) > 0 {
-			suites = append(suites, Suite{Commit: c, Tests: tests})
-		}
+		added, removed := changedTests(patch)
+		changes = append(changes, Change{Commit: c, Added: added, Removed: removed})
 	}
-	return suites, nil
+	return changes, nil
 }
 
-// Verify は、承認したテストを、承認したコミットの時点（落ちるはず）と HEAD（通るはず）で走らせる。
+// Verify は、red のテストを承認したコミットの時点（落ちるはず）で、head のテストを HEAD（通るはず）で走らせる。
 // 承認の時点はコミットを一時的な worktree に取り出して走らせ、HEAD は作業ディレクトリで走らせる。
-func Verify(suites []Suite) ([]RunProblem, error) {
+func Verify(red, head []Suite) ([]RunProblem, error) {
 	var problems []RunProblem
-	for _, s := range suites {
+	for _, s := range red {
 		dir, err := os.MkdirTemp("", "acceptance-")
 		if err != nil {
 			return nil, err
@@ -122,12 +223,16 @@ func Verify(suites []Suite) ([]RunProblem, error) {
 		}
 		for _, pkg := range sortedKeys(s.Tests) {
 			problems = append(problems, judge(s, pkg, goTest(dir, pkg, s.Tests[pkg]), false)...)
-			problems = append(problems, judge(s, pkg, goTest("", pkg, s.Tests[pkg]), true)...)
 		}
 		_, rmErr := git("worktree", "remove", "--force", dir)
 		os.RemoveAll(dir)
 		if rmErr != nil {
 			return nil, rmErr
+		}
+	}
+	for _, s := range head {
+		for _, pkg := range sortedKeys(s.Tests) {
+			problems = append(problems, judge(s, pkg, goTest("", pkg, s.Tests[pkg]), true)...)
 		}
 	}
 	return problems, nil

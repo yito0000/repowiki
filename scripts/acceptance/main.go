@@ -6,6 +6,7 @@
 // テストを直す必要が出たら、直したコミットを人間がもう一度承認する（同じ trailer を付ける）。
 //
 // 承認したコミットが足したテスト関数は、そのコミットの時点で落ち、HEAD で通らなければならない。
+// 承認し直したコミットが前に承認したテストを消したパッケージでは、足したテストを置き換えとみなし、承認の時点では走らせない。
 // 承認の時点で通るテストは、実装より先に書いた証拠にならないので、検査は落ちる。
 //
 // 使い方：
@@ -43,12 +44,12 @@ func main() {
 	for _, p := range Check(commits) {
 		problems = append(problems, p)
 	}
-	suites, err := readSuites(commits)
+	changes, err := readChanges(commits)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "acceptance:", err)
 		os.Exit(2)
 	}
-	runs, err := Verify(suites)
+	runs, err := Verify(Plan(changes))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "acceptance:", err)
 		os.Exit(2)
