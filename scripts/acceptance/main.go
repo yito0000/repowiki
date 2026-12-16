@@ -5,6 +5,9 @@
 // 承認したコミットが触れたファイルは、それより後のコミットでは変えられない。変えたコミットがあると検査は落ちる。
 // テストを直す必要が出たら、直したコミットを人間がもう一度承認する（同じ trailer を付ける）。
 //
+// 承認したコミットが足したテスト関数は、そのコミットの時点で落ち、HEAD で通らなければならない。
+// 承認の時点で通るテストは、実装より先に書いた証拠にならないので、検査は落ちる。
+//
 // 使い方：
 //
 //	go run ./scripts/acceptance [-base main]
@@ -36,10 +39,27 @@ func main() {
 		fmt.Fprintln(os.Stderr, "acceptance:", err)
 		os.Exit(2)
 	}
-	os.Exit(report(Check(commits), commits, os.Stdout))
+	var problems []fmt.Stringer
+	for _, p := range Check(commits) {
+		problems = append(problems, p)
+	}
+	suites, err := readSuites(commits)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "acceptance:", err)
+		os.Exit(2)
+	}
+	runs, err := Verify(suites)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "acceptance:", err)
+		os.Exit(2)
+	}
+	for _, p := range runs {
+		problems = append(problems, p)
+	}
+	os.Exit(report(problems, commits, os.Stdout))
 }
 
-func report(problems []Problem, commits []Commit, out io.Writer) int {
+func report(problems []fmt.Stringer, commits []Commit, out io.Writer) int {
 	approved := 0
 	for _, c := range commits {
 		if c.Approved {
