@@ -2,7 +2,7 @@ package summarize
 
 // FuzzRunnerStopAndResume は、要約の実行器（Runner.Run と runTask）が、並列の呼び出しの順序によらず
 // 次の 3 つの約束を守ることを、生成した場面で本物のコードを動かして確かめる。
-// 対象の範囲、壊した版での失敗の確かめ方、見つかったことは .claude/skills/verify-summarize-scheduler/SKILL.md にある。
+// 範囲の外と失敗の読み方は .claude/skills/verify-summarize-scheduler/SKILL.md に、壊した版で落ちることの確認は scheduler_mutation_test.go にある。
 //
 //   - P1 再開：利用上限で止まった後に generate し直すと、前回に成功した要約（入力の要約もすべて成功したもの）は呼び直さない
 //   - P2 停止：利用上限で止まった後に最初の呼び出しを始める要約は、並列度 - 1 件まで

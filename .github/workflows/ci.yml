@@ -27,6 +27,27 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
+  # 要約の実行器か、それが使う再試行、利用上限の監視、キャッシュを変えた PR では、場面を生成する fuzz を 60 秒流す
+  fuzz-summarize:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$PR_BASE" HEAD -- internal/summarize/summarize.go internal/llm/llm.go internal/llm/usage.go internal/cache/cache.go; then
+            echo "要約の実行器とその依存に変更がないので飛ばす"
+            exit 0
+          fi
+          go test -run '^$' -fuzz FuzzRunnerStopAndResume -fuzztime 60s ./internal/summarize/
+
   # 人間が承認した受け入れテスト（trailer に Acceptance-Approved か Acceptance-Pinned のあるコミット）を、後のコミットが変えていないかを検査する
   acceptance:
     if: github.event_name == 'pull_request'

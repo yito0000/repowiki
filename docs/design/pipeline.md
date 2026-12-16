@@ -49,33 +49,11 @@ RTA は `main` から辿るので、`main` を持たないライブラリには�
 インターフェース越しの辺には「候補」の属性を付け、ユースケースの流れを書くときに、どの実装が呼ばれるかを断定しないようにする。
 最初の縦切りは、コードについては `contains` と `imports` の辺だけを使うので、呼び出しグラフの実装はアーキテクチャ設計の段階まで遅らせてよい。
 
-## 構成要素（案）
+## 構成要素
 
-| パッケージ | 役割 |
-| --- | --- |
-| `cmd/repowiki` | CLI の入口。サブコマンドの解釈だけを行う |
-| `internal/graph` | 言語に依存しない構造グラフ |
-| `internal/analyze/golang` | Go のソースを型情報つきで読み、構造グラフに変換する |
-| `internal/analyze/golang/entry` | 入口（CLI、HTTP、gRPC）と設定項目を検出する。型情報が要るので Go の解析器の下に置く |
-| `internal/analyze/golang/tests` | テスト関数の種類、テーブル駆動のケース、テスト用の代替実装を取り出す |
-| `internal/analyze/docs` | リポジトリ内の Markdown を見出し単位で構造グラフに入れる |
-| `internal/analyze/sql` | マイグレーションとスキーマ定義からテーブルを組み立てる |
-| `internal/analyze/infra` | Terraform、Kubernetes、Compose のリソースと参照関係を取り出す |
-| `internal/analyze/ci` | CI の定義、Dockerfile、Makefile、リリース設定を取り出す |
-| `internal/analyze/vcs` | git のタグを取り出す |
-| `internal/summarize` | 要約の順序の決定とプロンプトの組み立て |
-| `internal/reference` | 機能の束ねと、機能別リファレンスのページの組み立て |
-| `internal/designdoc` | 設計書の種類ごとの根拠の収集と、ページの組み立て |
-| `internal/testdesign` | 構造グラフに入ったテストの構造の分類と、判断のための入力の組み立て |
-| `internal/llm` | LLM 呼び出しの抽象化 |
-| `internal/llm/claudecode` | Claude Code を使う実装 |
-| `internal/render` | 構造グラフと要約から Markdown を書き出す |
-| `internal/verify` | 根拠の検査 |
-| `internal/cache` | 要約結果の保存と再利用 |
-
-要約、生成、検査は解析の結果を `internal/graph` を通してだけ受け取り、解析器の内部の型を直接見ないようにする。
-こうしておけば、解析器を足すときに変換部分だけを書けば済む。
-裏返すと、型情報や構文木が要る抽出（入口、設定項目、テストの構造、HTTP ハンドラの分岐）は解析器の側で済ませ、結果をノードと属性としてグラフに入れておく必要がある。
+パッケージの一覧は `go list ./...` で見る。
+要約、生成、検査は解析の結果を `internal/graph` を通してだけ受け取り、解析器の内部の型を直接見ない。
+この境界と、認めた例外は `internal/graph/boundary_test.go` で検査している。
 
 ## キャッシュのキー
 
