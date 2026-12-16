@@ -201,22 +201,32 @@ type mountPrefix struct {
 	path    string
 	from    string
 	unknown bool
-	// strip は http.StripPrefix で URL のパスから前置きを外したことを示す。
-	// chi の Mount は URL のパスを変えないので、パスを全体で書く ServeMux に前置きが付くのは strip のときだけである。
+	// strip は、この段を http.StripPrefix で渡したことを示す。
 	strip bool
+	// stripped は、path のうち http.StripPrefix で URL のパスから外された部分。
+	// chi の Mount は URL のパスを変えないので、パスを全体で書く ServeMux に付く前置きはこれだけである。
+	stripped string
 }
 
 // resolveNestedMounts は、Mount を書いた関数自体が別の場所で Mount されている（二段の）前置きをつなぎ、
 // 一段より深いので前置きを特定できないものとする。つなぐのは一段だけで、元の値から計算する。
+// StripPrefix の段は、URL のパスに残っている前置きを自分で書くので、外側で外された部分にだけつなぐ。
 func (x *extractor) resolveNestedMounts() {
 	orig := make(map[string]mountPrefix, len(x.mounts))
 	for id, m := range x.mounts {
 		orig[id] = m
 	}
 	for id, m := range orig {
-		if outer, ok := orig[m.from]; ok {
-			x.mounts[id] = mountPrefix{path: joinPath(outer.path, m.path), from: m.from, unknown: true, strip: m.strip}
+		outer, ok := orig[m.from]
+		if !ok {
+			continue
 		}
+		n := mountPrefix{path: joinPath(outer.path, m.path), from: m.from, unknown: true, strip: m.strip, stripped: outer.stripped}
+		if m.strip {
+			n.path = joinPath(outer.stripped, m.path)
+			n.stripped = n.path
+		}
+		x.mounts[id] = n
 	}
 }
 
@@ -307,8 +317,14 @@ func (w *walker) enter(fd *ast.FuncDecl) {
 		}
 		return true
 	})
-	if ret == nil || (!pre.strip && isNamed(ret.Type(), "net/http", "ServeMux")) {
+	if ret == nil {
 		return
+	}
+	p := pre.path
+	if isNamed(ret.Type(), "net/http", "ServeMux") {
+		if p = pre.stripped; p == "" {
+			return
+		}
 	}
 	known := false
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
@@ -329,7 +345,7 @@ func (w *walker) enter(fd *ast.FuncDecl) {
 		}
 		return true
 	})
-	w.env[ret] = prefix{path: pre.path, unknown: !known || pre.unknown}
+	w.env[ret] = prefix{path: p, unknown: !known || pre.unknown}
 }
 
 func (w *walker) walk(body ast.Node) {
@@ -645,7 +661,11 @@ func (w *walker) collectMount(call *ast.CallExpr, fn *types.Func) {
 		if !strip {
 			outer = w.prefixOf(call.Fun)
 		}
-		w.x.mounts[id] = mountPrefix{path: joinPath(outer.path, pattern), from: w.fn, unknown: outer.unknown, strip: strip}
+		m := mountPrefix{path: joinPath(outer.path, pattern), from: w.fn, unknown: outer.unknown, strip: strip}
+		if strip {
+			m.stripped = m.path
+		}
+		w.x.mounts[id] = m
 	}
 }
 
