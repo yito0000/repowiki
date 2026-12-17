@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/yito0000/repowiki/internal/graph"
-
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 

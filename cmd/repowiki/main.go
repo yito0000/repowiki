@@ -25,7 +25,6 @@ import (
 	"github.com/yito0000/repowiki/internal/output/render"
 	"github.com/yito0000/repowiki/internal/platform/config"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
-
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 

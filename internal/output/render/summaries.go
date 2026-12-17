@@ -13,7 +13,6 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/llm"
-
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
@@ -142,6 +141,8 @@ type filePagesDoc struct {
 	SplitDatabases []string `yaml:"split_databases,omitempty"`
 	// SplitReference は機能別リファレンスをモジュールごとに分けたこと。
 	SplitReference bool `yaml:"split_reference,omitempty"`
+	// exists は読んだときにファイルがあったこと。
+	exists bool
 }
 
 func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
@@ -153,6 +154,7 @@ func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
 	if err != nil {
 		return doc, err
 	}
+	doc.exists = true
 	err = yaml.Unmarshal(data, &doc)
 	return doc, err
 }
@@ -160,7 +162,7 @@ func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
 func savePagesDoc(repoRoot string, doc filePagesDoc) error {
 	old, _ := loadPagesDoc(repoRoot)
 	if slices.Equal(old.Files, doc.Files) && slices.Equal(old.SplitDatabases, doc.SplitDatabases) && old.SplitReference == doc.SplitReference {
-		if _, err := workspace.Read(repoRoot, workspace.Pages); err == nil || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0 && !doc.SplitReference) {
+		if old.exists || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0 && !doc.SplitReference) {
 			return nil
 		}
 	}
