@@ -460,29 +460,29 @@ CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これ�
 | `cmd/repowiki` | CLI の入口 |
 | `internal/graph` | 言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する |
 | `internal/analyze/golang` | Go のリポジトリを型情報付きで読み、構造グラフに変換する |
-| `internal/render` | 構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json`、図の補助データ `.diagrams.json` を書き出す |
-| `internal/htmlview` | 生成済みの wiki から、図を操作できる閲覧用の静的な HTML を書き出す（`html`）。Mermaid を同梱する |
+| `internal/output/render` | 構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json`、図の補助データ `.diagrams.json` を書き出す |
+| `internal/output/htmlview` | 生成済みの wiki から、図を操作できる閲覧用の静的な HTML を書き出す（`html`）。Mermaid を同梱する |
 | `internal/analyze/golang/tests` | テスト関数（`Test`、`Benchmark`、`Fuzz`、`Example`）、テスト関数が呼ぶ本体の関数、`t.Parallel`、`testdata` の参照、テーブル駆動テストのケース、テスト用の代替実装を構造グラフに入れる。`--with-coverage` のときだけ `go test -coverprofile` を実行する |
 | `internal/analyze/golang/entry` | HTTP、CLI、gRPC の入口と設定のキー、参照している外部パッケージの宣言を検出する |
-| `internal/registry` | LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き |
-| `internal/verify` | 生成済みの文書を現在のリポジトリに照らして検査する（`check`） |
+| `internal/graph/registry` | LLM が束ねた単位（`.repowiki/components.yaml` など）の読み書き |
+| `internal/output/verify` | 生成済みの文書を現在のリポジトリに照らして検査する（`check`） |
 | `internal/analyze/ci` | GitHub Actions のワークフロー、ジョブ、ステップ、ジョブの依存、トリガーと、Makefile、Dockerfile、GoReleaser の設定を構造グラフに入れ、ステップから呼ぶビルドの設定へ辺を張る |
 | `internal/analyze/vcs` | 解析時のクローンにある git のタグを構造グラフに入れる |
 | `internal/analyze/docs` | リポジトリ内の Markdown を見出しごとの節として構造グラフに入れる |
 | `internal/analyze/infra` | Terraform、Kubernetes のマニフェスト（Kustomize の overlay を含む）、Compose、Helm のチャートのリソースと参照を構造グラフに入れる。外部のモジュールは展開せず、Helm のテンプレートは描画しない |
 | `internal/analyze/apidef` | リポジトリ内の OpenAPI 定義（OpenAPI 3 と Swagger 2）と `.proto` のオペレーションとメソッドを構造グラフに入れ、コードから検出したエンドポイントと gRPC のサービスに結ぶ。外部の `$ref` は辿らない |
 | `internal/analyze/sql` | PostgreSQL と MySQL（MariaDB を含む）のマイグレーション（golang-migrate、goose）、スキーマ定義、ORM のモデルからテーブル、列、インデックス、外部キーを組み立てる |
-| `internal/designdoc` | 設計書（`design/` の下）のページを組み立てる |
-| `internal/testdesign` | パッケージのページのテスト設計の節と、設計書「テスト設計」（`design/testing.md`）を組み立てる |
-| `internal/reference` | 入口、設定のキー、公開 API を束ねた機能ごとの機能別リファレンス（`reference/` の下）のページを組み立てる |
-| `internal/llm`、`internal/llm/claudecode` | LLM の呼び出しと、Claude Code を子プロセスとして呼ぶ実装 |
-| `internal/summarize` | ファイル、パッケージ、モジュールの要約を依存の下流から順に作る |
-| `internal/cache` | 要約のキャッシュ（`.repowiki/cache/`） |
-| `internal/config` | 解析対象のリポジトリに置く `.repowiki/config.yaml` の読み取り |
+| `internal/generate/designdoc` | 設計書（`design/` の下）のページを組み立てる |
+| `internal/generate/testdesign` | パッケージのページのテスト設計の節と、設計書「テスト設計」（`design/testing.md`）を組み立てる |
+| `internal/generate/reference` | 入口、設定のキー、公開 API を束ねた機能ごとの機能別リファレンス（`reference/` の下）のページを組み立てる |
+| `internal/platform/llm`、`internal/platform/llm/claudecode` | LLM の呼び出しと、Claude Code を子プロセスとして呼ぶ実装 |
+| `internal/generate/summarize` | ファイル、パッケージ、モジュールの要約を依存の下流から順に作る |
+| `internal/platform/cache` | 要約のキャッシュ（`.repowiki/cache/`） |
+| `internal/platform/config` | 解析対象のリポジトリに置く `.repowiki/config.yaml` の読み取り |
 
 設計の判断と未決事項は [docs/design/](docs/design/README.md) にまとめている。
 
 ## ライセンス
 
 [MIT License](LICENSE) で公開する。
-同梱の Mermaid も MIT License である（[LICENSE.mermaid](internal/htmlview/assets/LICENSE.mermaid)）。
+同梱の Mermaid も MIT License である（[LICENSE.mermaid](internal/output/htmlview/assets/LICENSE.mermaid)）。

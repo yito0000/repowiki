@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/reference"
-	"github.com/yito0000/repowiki/internal/registry"
+	"github.com/yito0000/repowiki/internal/graph/registry"
 )
 
 func TestReferenceMoves(t *testing.T) {

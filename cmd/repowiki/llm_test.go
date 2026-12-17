@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
 // fakeLLM は newClient を偽の Client に差し替える。fn が nil なら根拠付きのブロックを返す。
@@ -98,7 +98,7 @@ func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response
 
 func fixtureRepo(t *testing.T) (string, string) {
 	repo := t.TempDir()
-	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 	return repo, filepath.Join(repo, "wiki")
 }
 

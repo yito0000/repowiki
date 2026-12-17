@@ -106,7 +106,7 @@ git のタグは、解析時のクローンにあるものだけを読む。
 テストファイルの中身を説明するのではなく、テストの設計を説明する。
 パッケージページにはそのパッケージの節を、設計書の側にはリポジトリ全体の方針を書く。
 
-**事実**：`internal/analyze/golang/tests` が解析の段階で構造グラフに入れ、`internal/testdesign` がそれを分類する。
+**事実**：`internal/analyze/golang/tests` が解析の段階で構造グラフに入れ、`internal/generate/testdesign` がそれを分類する。
 
 - テスト関数の種類（`Test`、`Benchmark`、`Fuzz`、`Example`）と、それぞれが呼んでいる本体側の関数
 - テーブル駆動テストの有無と、ケースの数

@@ -11,22 +11,22 @@
 | シナリオ | 代表的なシナリオのエンドポイント、参加者、呼び出しが、集合として変わった | `cmd/repowiki/scenario_test.go` | `go test ./...`、CI |
 | 受け入れテスト | 直したバグが戻った。承認済みのテストを承認なしに変えた | trailer（`Acceptance-Approved` か `Acceptance-Pinned`）を付けたコミットのテスト | `go test ./...`、CI の `acceptance` |
 | 変異テスト | 変えたパッケージに、まだ判断していない Lived の変異体がある | `scripts/mutation`、台帳 `scripts/mutation/accepted.tsv` | 手元 |
-| 要約の実行器の検証 | 利用上限での停止と再開の約束が破れた | `internal/summarize/scheduler_fuzz_test.go`、`scheduler_mutation_test.go` | 種の場面と壊した版の確認は `go test ./...`。場面を生成する fuzz は CI の `fuzz-summarize`（実行器とその依存か、fuzz テスト自身を変えた PR で 60 秒） |
+| 要約の実行器の検証 | 利用上限での停止と再開の約束が破れた | `internal/generate/summarize/scheduler_fuzz_test.go`、`scheduler_mutation_test.go` | 種の場面と壊した版の確認は `go test ./...`。場面を生成する fuzz は CI の `fuzz-summarize`（実行器とその依存か、fuzz テスト自身を変えた PR で 60 秒） |
 
 上の四つは `go test ./...` で走り、期待を変えられる人が層ごとに違う。パッケージのテストとスナップショットは、PR の中で書き直してよい。シナリオと受け入れテストの期待は、人間が承認し直さない限り変えられない。
 
 ## 本物の claude を呼ばないこと
 
 LLM を実際に呼ぶテストは、費用がかかり、Claude Code の認証も要る。そのため `go test ./...` では、本物の claude を起動しない。
-この約束は、文章ではなく実行時の検査で守っている。テストバイナリ（名前が `.test` で終わるプロセス）の中で本物の claude を起動しようとすると、`claudecode.Client` はエラーを返す（[internal/llm/claudecode/claudecode.go](../internal/llm/claudecode/claudecode.go)）。
+この約束は、文章ではなく実行時の検査で守っている。テストバイナリ（名前が `.test` で終わるプロセス）の中で本物の claude を起動しようとすると、`claudecode.Client` はエラーを返す（[internal/platform/llm/claudecode/claudecode.go](../internal/platform/llm/claudecode/claudecode.go)）。
 
-LLM の呼び出しを含む処理をテストするときは、偽の claude を `Command` に指定する。偽の claude に流させる出力には、本物の claude から記録したもの（`internal/llm/claudecode/testdata/streams/`）を使う。出力の形を手で推測して書いたテストは、本物の出力と食い違ったことがある。
+LLM の呼び出しを含む処理をテストするときは、偽の claude を `Command` に指定する。偽の claude に流させる出力には、本物の claude から記録したもの（`internal/platform/llm/claudecode/testdata/streams/`）を使う。出力の形を手で推測して書いたテストは、本物の出力と食い違ったことがある。
 
 本物の claude を起動するテストは、ビルドタグ `claudeprobe` を付けたときだけビルドに入る。
 
 ```bash
-go test -tags claudeprobe -run TestProbe -v ./internal/llm/claudecode/                           # 本物の claude で確かめる
-REPOWIKI_RECORD=1 go test -tags claudeprobe -run TestRecordStreams -v ./internal/llm/claudecode/  # 出力を記録し直す
+go test -tags claudeprobe -run TestProbe -v ./internal/platform/llm/claudecode/                           # 本物の claude で確かめる
+REPOWIKI_RECORD=1 go test -tags claudeprobe -run TestRecordStreams -v ./internal/platform/llm/claudecode/  # 出力を記録し直す
 ```
 
 記録はコミットして公開するので、書き出す前に作業ディレクトリ、セッションの ID、利用者の情報を消している。それでも、コミットする前に `git diff` で中身を読む。
@@ -93,14 +93,14 @@ trailer はコミットに残っていなければ働かないので、PR は sq
 [Gremlins](https://github.com/go-gremlins/gremlins) を `go tool` でピン留めしている。コードを小さく書き換えた変異体（`>=` を `>` にするなど）ごとにテストを流し、テストが落ちた変異体（Killed）と通ってしまった変異体（Lived）を数える。
 
 ```bash
-go tool gremlins unleash ./internal/verify               # ディレクトリを指定する（その下のパッケージも流す）
+go tool gremlins unleash ./internal/output/verify               # ディレクトリを指定する（その下のパッケージも流す）
 go tool gremlins unleash --dry-run ./...                  # 変異体を数えるだけ
 ```
 
 - 既定では、変異体のあるパッケージ自身のテストだけを流す。別のパッケージのテストで確かめている振る舞いも Lived に数えるので、Lived は「そのパッケージのテストの穴」として読む
 - モジュール全体では実行の対象が 3,787 個あり、全部を流すと数時間かかる。CI には入れず、テストを書き足すときに対象のパッケージで使う
-- 設定は [.gremlins.yaml](../.gremlins.yaml) にあり、Gremlins はこれを既定で読む。変異体を並列に流すと CPU を取り合い、通るはずのテストが時間切れ（Timed out）に数えられる。Timed out は Efficacy の分母に入らないので、Lived が見えなくなる。既定の設定で流した `internal/summarize` は Timed out 91・Lived 2 だったが、待ち時間の係数を 5 から 20 に上げると Timed out 0・Lived 85 になった
-- 変異でループが終わらなくなると、テストがマシンのメモリを使い切り、同時に流している他の変異体のビルドまで落とす。Gremlins のメモリの上限（`--test-memory-limit`）は Windows では効かないので、そうした変異体が見つかったパッケージでは、テストの側でヒープの量を見張って失敗させる（[internal/render/block/main_test.go](../internal/render/block/main_test.go)）
+- 設定は [.gremlins.yaml](../.gremlins.yaml) にあり、Gremlins はこれを既定で読む。変異体を並列に流すと CPU を取り合い、通るはずのテストが時間切れ（Timed out）に数えられる。Timed out は Efficacy の分母に入らないので、Lived が見えなくなる。既定の設定で流した `internal/generate/summarize` は Timed out 91・Lived 2 だったが、待ち時間の係数を 5 から 20 に上げると Timed out 0・Lived 85 になった
+- 変異でループが終わらなくなると、テストがマシンのメモリを使い切り、同時に流している他の変異体のビルドまで落とす。Gremlins のメモリの上限（`--test-memory-limit`）は Windows では効かないので、そうした変異体が見つかったパッケージでは、テストの側でヒープの量を見張って失敗させる（[internal/output/render/block/main_test.go](../internal/output/render/block/main_test.go)）
 
 ### 生き残った変異体の一覧と台帳
 
@@ -108,7 +108,7 @@ Lived は、テストが見ていない振る舞いの一覧として読む。`s
 
 ```bash
 go run ./scripts/mutation                     # main から変わったパッケージ（未コミットを含む）に流す
-go run ./scripts/mutation ./internal/verify   # ディレクトリを指定する（その下のパッケージも流す）
+go run ./scripts/mutation ./internal/output/verify   # ディレクトリを指定する（その下のパッケージも流す）
 go run ./scripts/mutation -report out.json    # 流さずに、gremlins unleash -o の報告を読む
 ```
 
@@ -119,7 +119,7 @@ go run ./scripts/mutation -report out.json    # 流さずに、gremlins unleash 
 理由に「別のパッケージのテストで確かめている」と書く前に、その変異体だけを依存するパッケージのテストも含めて流して確かめる。`--cross-package` をパッケージ全体に付けると、所要時間が数倍になり、待ち時間も足りなくなるので、一つずつ流す。
 
 ```bash
-go tool gremlins unleash --cross-package --mutant 'internal/llm/usage.go:UsageMonitor.Observe:CONDITIONALS_BOUNDARY#1' ./internal/llm
+go tool gremlins unleash --cross-package --mutant 'internal/platform/llm/usage.go:UsageMonitor.Observe:CONDITIONALS_BOUNDARY#1' ./internal/platform/llm
 ```
 
 一覧の末尾には、パッケージごとに、そのパッケージのテストが一度も実行しない変異体（NOT COVERED）の件数も出る。これは一つずつは判断しない。ただし、テストを別のパッケージに置いたパッケージでは、穴のほとんどがここに入るので、未判断の Lived が 0 件でも穴がないとは言えない。`internal/analyze/golang/entry` のテストは親の `internal/analyze/golang` にあり、変異体 412 個がすべて NOT COVERED になる。
@@ -133,19 +133,19 @@ go tool gremlins unleash --cross-package --mutant 'internal/llm/usage.go:UsageMo
 | `internal/analyze/golang` | 170 | 57 | 7 | 0 | 74.89% |
 | `internal/analyze/golang/entry` | 0 | 0 | 412 | 0 | - |
 | `internal/analyze/golang/tests` | 56 | 4 | 12 | 0 | 93.33% |
-| `internal/cache` | 15 | 0 | 6 | 0 | 100.00% |
-| `internal/designdoc` | 271 | 142 | 155 | 2 | 65.62% |
-| `internal/llm` | 35 | 17 | 0 | 1 | 67.31% |
-| `internal/llm/claudecode` | 29 | 6 | 1 | 0 | 82.86% |
-| `internal/render` | 145 | 46 | 33 | 0 | 75.92% |
-| `internal/render/block` | 32 | 6 | 0 | 0 | 84.21% |
-| `internal/render/mermaid` | 14 | 30 | 21 | 0 | 31.82% |
-| `internal/summarize` | 198 | 85 | 50 | 0 | 69.96% |
-| `internal/verify` | 53 | 15 | 3 | 6 | 77.94% |
+| `internal/platform/cache` | 15 | 0 | 6 | 0 | 100.00% |
+| `internal/generate/designdoc` | 271 | 142 | 155 | 2 | 65.62% |
+| `internal/platform/llm` | 35 | 17 | 0 | 1 | 67.31% |
+| `internal/platform/llm/claudecode` | 29 | 6 | 1 | 0 | 82.86% |
+| `internal/output/render` | 145 | 46 | 33 | 0 | 75.92% |
+| `internal/output/render/block` | 32 | 6 | 0 | 0 | 84.21% |
+| `internal/output/render/mermaid` | 14 | 30 | 21 | 0 | 31.82% |
+| `internal/generate/summarize` | 198 | 85 | 50 | 0 | 69.96% |
+| `internal/output/verify` | 53 | 15 | 3 | 6 | 77.94% |
 
-- 所要時間は、`./internal/analyze/golang` が 13 分、`./internal/summarize` が 12 分、`./internal/verify` が 8 分、`./internal/render` が 5 分、`./internal/designdoc` が 4 分、`./internal/llm` が 1 分、`./internal/cache` が 5 秒だった（16 スレッドの Windows のマシン）
-- `internal/verify` の Timed out 6 個のうち 3 個を一つずつ流すと、2 個が Lived、1 個が Killed だった。このパッケージでは、係数 20 でもまだ Lived が隠れている
-- Lived の多くは境界の比較（`<` と `<=`）である。`internal/llm` の `UsageMonitor.Observe` の境界の変異体は Lived だが、上のコマンドで流すと、`internal/summarize` の `TestRun_UsageLimit` が殺す。`./internal/llm` 全体に `--cross-package` を付けて流すと、Lived 23 個（`claudecode` を含む）のうち Killed になったのはこの 1 個で、残る 22 個は時間切れになった。時間切れのうち 3 個を一つずつ流すと、3 個とも Lived だった
+- 所要時間は、`./internal/analyze/golang` が 13 分、`./internal/generate/summarize` が 12 分、`./internal/output/verify` が 8 分、`./internal/output/render` が 5 分、`./internal/generate/designdoc` が 4 分、`./internal/platform/llm` が 1 分、`./internal/platform/cache` が 5 秒だった（16 スレッドの Windows のマシン）
+- `internal/output/verify` の Timed out 6 個のうち 3 個を一つずつ流すと、2 個が Lived、1 個が Killed だった。このパッケージでは、係数 20 でもまだ Lived が隠れている
+- Lived の多くは境界の比較（`<` と `<=`）である。`internal/platform/llm` の `UsageMonitor.Observe` の境界の変異体は Lived だが、上のコマンドで流すと、`internal/generate/summarize` の `TestRun_UsageLimit` が殺す。`./internal/platform/llm` 全体に `--cross-package` を付けて流すと、Lived 23 個（`claudecode` を含む）のうち Killed になったのはこの 1 個で、残る 22 個は時間切れになった。時間切れのうち 3 個を一つずつ流すと、3 個とも Lived だった
 
 ### 過去のバグ修正での確かめ
 

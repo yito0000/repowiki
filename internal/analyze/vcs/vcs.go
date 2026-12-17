@@ -1,5 +1,5 @@
 // Package vcs は解析時のクローンにある git のタグを構造グラフに入れる。
-// ブランチはクローンのしかたで変わるので入れない。git の呼び出しは internal/vcs に任せる。
+// ブランチはクローンのしかたで変わるので入れない。git の呼び出しは internal/platform/vcs に任せる。
 package vcs
 
 import (
@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/vcs"
+	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
 
 // Result はタグの解析の結果。

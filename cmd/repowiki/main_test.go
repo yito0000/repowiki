@@ -87,7 +87,7 @@ func copyDir(t *testing.T, src, dst string) {
 
 func TestRun_GenerateTwice(t *testing.T) {
 	repo := t.TempDir()
-	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 	out := filepath.Join(repo, "wiki")
 
 	code, _, stderr := runCLI("generate", repo, "--out", out, "--no-llm")
@@ -123,7 +123,7 @@ func TestRun_GenerateTwice(t *testing.T) {
 
 func TestRun_ConfigAndFlagPriority(t *testing.T) {
 	repo := t.TempDir()
-	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 	os.MkdirAll(filepath.Join(repo, ".repowiki"), 0o755)
 	os.WriteFile(filepath.Join(repo, ".repowiki", "config.yaml"), []byte("goos: windows\ngoarc: arm64\n"), 0o644)
 	t.Setenv("GOOS", "darwin")
@@ -185,7 +185,7 @@ func TestRun_GoReleaserTargetWarning(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := t.TempDir()
-			copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+			copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 			os.WriteFile(filepath.Join(repo, ".goreleaser.yaml"), []byte("builds:\n  - goos: "+tc.goos+"\n    goarch: [amd64]\n"), 0o644)
 			code, _, stderr := runCLI("generate", repo, "--out", filepath.Join(repo, "wiki"), "--no-llm")
 			if code != 0 {
@@ -206,7 +206,7 @@ func outsideLinkRepo(t *testing.T) (repo, secret string) {
 	t.Helper()
 	base := t.TempDir()
 	repo = filepath.Join(base, "repo")
-	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 	secret = filepath.Join(base, "outside", "credentials")
 	os.MkdirAll(filepath.Dir(secret), 0o755)
 	os.WriteFile(secret, []byte("# Changelog\n\n## SECRET-TOKEN\n\n- SECRET-TOKEN\n"), 0o644)
@@ -238,7 +238,7 @@ func TestRun_OutsideSymlink(t *testing.T) {
 
 func TestRun_ConfigGenerateSettings(t *testing.T) {
 	repo := t.TempDir()
-	copyDir(t, filepath.Join("..", "..", "internal", "render", "testdata", "repo"), repo)
+	copyDir(t, filepath.Join("..", "..", "internal", "output", "render", "testdata", "repo"), repo)
 	os.MkdirAll(filepath.Join(repo, ".repowiki"), 0o755)
 	cfgPath := filepath.Join(repo, ".repowiki", "config.yaml")
 	os.WriteFile(cfgPath, []byte("callgraph: cha\n"), 0o644)
