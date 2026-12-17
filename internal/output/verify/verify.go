@@ -13,10 +13,10 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/output/render"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 )
 
 // Kind は報告の種類。利用者が取る行動が種類ごとに決まる。

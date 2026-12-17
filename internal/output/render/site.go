@@ -11,12 +11,12 @@ import (
 	"strings"
 
 	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
 )

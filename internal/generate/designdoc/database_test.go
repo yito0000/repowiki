@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 

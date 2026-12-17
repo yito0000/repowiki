@@ -15,9 +15,9 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/output/render"
-	"github.com/yito0000/repowiki/internal/output/render/block"
-	"github.com/yito0000/repowiki/internal/output/render/mermaid"
 )
 
 // Options は HTML の組み立ての入力。パスはすべて絶対パス。

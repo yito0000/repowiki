@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-// moves は、移す前と後のディレクトリである。
+// moves は、移す前と後のディレクトリである。上から順に移すので、後の行は前の行で移した先から移してよい。
 var moves = []struct{ from, to string }{
 	{"internal/render", "internal/output/render"},
 	{"internal/htmlview", "internal/output/htmlview"},
@@ -38,6 +38,9 @@ var moves = []struct{ from, to string }{
 	{"internal/vcs", "internal/platform/vcs"},
 	{"internal/repofs", "internal/platform/repofs"},
 	{"internal/config", "internal/platform/config"},
+	// 段階 2：generate の層も使うページの書式と図の記述を、output から generate へ下ろす
+	{"internal/output/render/block", "internal/generate/block"},
+	{"internal/output/render/mermaid", "internal/generate/mermaid"},
 }
 
 const module = "github.com/yito0000/repowiki/"
@@ -127,11 +130,11 @@ func run() error {
 	return nil
 }
 
-// newPath は、移す前のパスを移した後のパスにする。移すディレクトリの下にないパスはそのまま返す。
+// newPath は、移す前のパスを移した後のパスにする。moves を上から順に当てる。移すディレクトリの下にないパスはそのまま返す。
 func newPath(p string) string {
 	for _, m := range moves {
 		if p == m.from || strings.HasPrefix(p, m.from+"/") {
-			return m.to + p[len(m.from):]
+			p = m.to + p[len(m.from):]
 		}
 	}
 	return p
@@ -139,9 +142,10 @@ func newPath(p string) string {
 
 // oldPath は newPath の逆である。
 func oldPath(p string) string {
-	for _, m := range moves {
+	for i := len(moves) - 1; i >= 0; i-- {
+		m := moves[i]
 		if p == m.to || strings.HasPrefix(p, m.to+"/") {
-			return m.from + p[len(m.to):]
+			p = m.from + p[len(m.to):]
 		}
 	}
 	return p

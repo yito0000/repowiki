@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/analyze/ci"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/mermaid"
 )
 
 // jobOutputs はジョブごとに、ステップが呼ぶビルドの設定の事実と、LLM の説明を書く。

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 )
 
 // PagePath は設計書「テスト設計」のページのパス。

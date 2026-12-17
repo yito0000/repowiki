@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/block"
-	"github.com/yito0000/repowiki/internal/output/render/mermaid"
 )
 
 // PageInfo は組み立てたページの、プロダクト概要の目次と LLM の入力に使う情報。

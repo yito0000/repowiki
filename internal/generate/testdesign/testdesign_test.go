@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 )
 
 type nopLinks struct{}

@@ -5,8 +5,8 @@ package designdoc
 import (
 	"strings"
 
-	"github.com/yito0000/repowiki/internal/output/render/block"
-	"github.com/yito0000/repowiki/internal/output/render/mermaid"
+	"github.com/yito0000/repowiki/internal/generate/block"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 )
 
 // Page は組み立てたページ。Path は出力先からのスラッシュ区切りのパス。

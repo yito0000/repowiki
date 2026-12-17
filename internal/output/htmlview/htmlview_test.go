@@ -13,8 +13,8 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/ci"
 	"github.com/yito0000/repowiki/internal/analyze/golang"
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/output/render"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 )
 
 var update = flag.Bool("update", false, "update golden files")

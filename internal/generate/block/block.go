@@ -4,7 +4,7 @@
 package block
 
 import (
-	"github.com/yito0000/repowiki/internal/output/render/mermaid"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 
 	"crypto/sha256"
 	"encoding/hex"

@@ -100,7 +100,7 @@ go tool gremlins unleash --dry-run ./...                  # 変異体を数え�
 - 既定では、変異体のあるパッケージ自身のテストだけを流す。別のパッケージのテストで確かめている振る舞いも Lived に数えるので、Lived は「そのパッケージのテストの穴」として読む
 - モジュール全体では実行の対象が 3,787 個あり、全部を流すと数時間かかる。CI には入れず、テストを書き足すときに対象のパッケージで使う
 - 設定は [.gremlins.yaml](../.gremlins.yaml) にあり、Gremlins はこれを既定で読む。変異体を並列に流すと CPU を取り合い、通るはずのテストが時間切れ（Timed out）に数えられる。Timed out は Efficacy の分母に入らないので、Lived が見えなくなる。既定の設定で流した `internal/generate/summarize` は Timed out 91・Lived 2 だったが、待ち時間の係数を 5 から 20 に上げると Timed out 0・Lived 85 になった
-- 変異でループが終わらなくなると、テストがマシンのメモリを使い切り、同時に流している他の変異体のビルドまで落とす。Gremlins のメモリの上限（`--test-memory-limit`）は Windows では効かないので、そうした変異体が見つかったパッケージでは、テストの側でヒープの量を見張って失敗させる（[internal/output/render/block/main_test.go](../internal/output/render/block/main_test.go)）
+- 変異でループが終わらなくなると、テストがマシンのメモリを使い切り、同時に流している他の変異体のビルドまで落とす。Gremlins のメモリの上限（`--test-memory-limit`）は Windows では効かないので、そうした変異体が見つかったパッケージでは、テストの側でヒープの量を見張って失敗させる（[internal/generate/block/main_test.go](../internal/generate/block/main_test.go)）
 
 ### 生き残った変異体の一覧と台帳
 
@@ -138,8 +138,8 @@ go tool gremlins unleash --cross-package --mutant 'internal/platform/llm/usage.g
 | `internal/platform/llm` | 35 | 17 | 0 | 1 | 67.31% |
 | `internal/platform/llm/claudecode` | 29 | 6 | 1 | 0 | 82.86% |
 | `internal/output/render` | 145 | 46 | 33 | 0 | 75.92% |
-| `internal/output/render/block` | 32 | 6 | 0 | 0 | 84.21% |
-| `internal/output/render/mermaid` | 14 | 30 | 21 | 0 | 31.82% |
+| `internal/generate/block` | 32 | 6 | 0 | 0 | 84.21% |
+| `internal/generate/mermaid` | 14 | 30 | 21 | 0 | 31.82% |
 | `internal/generate/summarize` | 198 | 85 | 50 | 0 | 69.96% |
 | `internal/output/verify` | 53 | 15 | 3 | 6 | 77.94% |
 

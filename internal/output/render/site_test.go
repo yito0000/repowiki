@@ -14,8 +14,8 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/ci"
 	"github.com/yito0000/repowiki/internal/analyze/golang"
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/output/render/block"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
