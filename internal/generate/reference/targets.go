@@ -9,10 +9,8 @@ import (
 
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
-
-// RelPath は機能の一覧の、リポジトリのルートからの位置。
-const RelPath = ".repowiki/features.yaml"
 
 // Key は機能の一覧の YAML のキー。
 const Key = "features"
@@ -33,7 +31,7 @@ var entryKinds = []graph.NodeKind{graph.KindCommand, graph.KindFlag, graph.KindE
 
 // Load は features.yaml を読む。
 func Load(repoRoot string) (*registry.Registry, error) {
-	return registry.Load(repoRoot, RelPath, Key, Kinds...)
+	return registry.Load(repoRoot, workspace.Features, Key, Kinds...)
 }
 
 // Targets は束ねる対象のノード ID を ID の順に返す。

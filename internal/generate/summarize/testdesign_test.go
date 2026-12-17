@@ -2,7 +2,6 @@ package summarize
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -33,7 +32,7 @@ func TestJudgeTests(t *testing.T) {
 	g := testDesignGraph()
 	repo := t.TempDir()
 	fake := &recorder{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Summary: "sonnet"}}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Summary: "sonnet"}}
 	res := JudgeTests(context.Background(), opts)
 	if res.Calls != 2 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)

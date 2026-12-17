@@ -14,10 +14,11 @@ import (
 
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/repofs"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // skipDirs は降りないディレクトリ。.github は CONTRIBUTING.md などを置く場所なので降りる。
-var skipDirs = map[string]bool{"vendor": true, "testdata": true, "node_modules": true, ".git": true, ".repowiki": true}
+var skipDirs = map[string]bool{"vendor": true, "testdata": true, "node_modules": true, ".git": true, workspace.Dir: true}
 
 // EvidenceFileName は repowiki の出力にある根拠の一覧。これを含むディレクトリは repowiki の出力とみなして読まない。
 const EvidenceFileName = ".evidence.json"

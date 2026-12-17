@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"golang.org/x/mod/modfile"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // excluder は解析の対象から外すディレクトリを判定する。
@@ -22,7 +24,7 @@ func (e excluder) excluded(dir string) bool {
 	if e.out != "" && samePath(dir, e.out) {
 		return true
 	}
-	if samePath(dir, filepath.Join(e.root, ".repowiki")) {
+	if samePath(dir, filepath.Join(e.root, workspace.Dir)) {
 		return true
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".evidence.json")); err == nil {

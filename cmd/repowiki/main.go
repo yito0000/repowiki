@@ -25,6 +25,7 @@ import (
 	"github.com/yito0000/repowiki/internal/output/render"
 	"github.com/yito0000/repowiki/internal/platform/config"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // version は .evidence.json と --version に出す repowiki の版。
@@ -239,7 +240,7 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	// 単位の一覧は解析の前に読み、予約した slug などの誤りがあれば始めない
 	var comps, feats, domain *registry.Registry
 	if !f.noLLM {
-		if comps, err = registry.Load(repo, componentsRelPath, "components", graph.KindPackage); err != nil {
+		if comps, err = registry.Load(repo, workspace.Components, "components", graph.KindPackage); err != nil {
 			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 			return exitUsage
 		}
@@ -247,7 +248,7 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 			return exitUsage
 		}
-		if domain, err = registry.Load(repo, designdoc.DomainRelPath, designdoc.DomainKey, graph.KindType, graph.KindInterface); err != nil {
+		if domain, err = registry.Load(repo, workspace.Domain, designdoc.DomainKey, graph.KindType, graph.KindInterface); err != nil {
 			fmt.Fprintf(stderr, "repowiki generate: %v\n", err)
 			return exitUsage
 		}
@@ -271,7 +272,7 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	}
 	recorded, err := render.LoadFilePages(repo)
 	if err != nil {
-		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", workspace.Pages, err)
 		return exitError
 	}
 	filePages := render.DecideFilePages(res.Graph, recorded, llmCfg.FilePageLines, llmCfg.FilePageDecls)
@@ -282,7 +283,7 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 			if slices.Contains(recorded, id) {
 				kept = append(kept, id)
 			} else {
-				warn(fmt.Sprintf("--frozen: %s exceeds the threshold for its own page but is not in %s; it stays in the package page", id, render.FilePagesRelPath))
+				warn(fmt.Sprintf("--frozen: %s exceeds the threshold for its own page but is not in %s; it stays in the package page", id, workspace.Pages))
 			}
 		}
 		filePages = kept
@@ -306,12 +307,12 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 
 	recordedDB, err := render.LoadSplitDatabases(repo)
 	if err != nil {
-		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+		fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", workspace.Pages, err)
 		return exitError
 	}
 	splitDB, heldDB := designdoc.DecideSplit(res.Graph, res.Schema.Sources, recordedDB, f.frozen)
 	for _, id := range heldDB {
-		warn(fmt.Sprintf("--frozen: the database %s has more than %d tables but is not in %s; its tables stay in one page", id, designdoc.SplitTables, render.FilePagesRelPath))
+		warn(fmt.Sprintf("--frozen: the database %s has more than %d tables but is not in %s; its tables stay in one page", id, designdoc.SplitTables, workspace.Pages))
 	}
 	site.DBSources = res.Schema.Sources
 	site.SplitDatabases = splitDB
@@ -348,13 +349,13 @@ func runGenerate(ctx context.Context, args []string, stdout, stderr io.Writer) i
 		site.TestJudgments = lo.tests
 		recordedRef, err := render.LoadSplitReference(repo)
 		if err != nil {
-			fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", render.FilePagesRelPath, err)
+			fmt.Fprintf(stderr, "repowiki generate: %s: %v\n", workspace.Pages, err)
 			return exitError
 		}
 		split := reference.DecideSplit(res.Graph, recordedRef)
 		if split.ByModule && !recordedRef {
 			if f.frozen {
-				warn(fmt.Sprintf("--frozen: the modules are released with independent versions, but the reference is not split because %s has no split_reference", render.FilePagesRelPath))
+				warn(fmt.Sprintf("--frozen: the modules are released with independent versions, but the reference is not split because %s has no split_reference", workspace.Pages))
 				split = reference.Split{}
 			} else {
 				for _, m := range referenceMoves(res.Graph, lo.features, split) {
@@ -453,11 +454,11 @@ func releaseTargetWarnings(g *graph.Graph, goos, goarch string) []string {
 		}
 		if len(d.GOOS) > 0 && !slices.Contains(d.GOOS, goos) {
 			out = append(out, fmt.Sprintf("%s builds for %s but the analysis uses GOOS=%s; files for those targets may be excluded. Set --goos or goos in %s to one of: %s",
-				d.File, strings.Join(d.GOOS, ", "), goos, config.RelPath, strings.Join(d.GOOS, ", ")))
+				d.File, strings.Join(d.GOOS, ", "), goos, workspace.Config, strings.Join(d.GOOS, ", ")))
 		}
 		if len(d.GOARCH) > 0 && !slices.Contains(d.GOARCH, goarch) {
 			out = append(out, fmt.Sprintf("%s builds for %s but the analysis uses GOARCH=%s. Set --goarch or goarch in %s to one of: %s",
-				d.File, strings.Join(d.GOARCH, ", "), goarch, config.RelPath, strings.Join(d.GOARCH, ", ")))
+				d.File, strings.Join(d.GOARCH, ", "), goarch, workspace.Config, strings.Join(d.GOARCH, ", ")))
 		}
 	}
 	return out

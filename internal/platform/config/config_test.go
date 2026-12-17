@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 func writeConfig(t *testing.T, body string) string {
@@ -55,7 +57,7 @@ func TestLoad_UnknownKey(t *testing.T) {
 func TestLoad_InvalidValue(t *testing.T) {
 	for _, body := range []string{"goos: plan10\n", "pkgsite: sometimes\n", "pkgsite_pseudo_version: maybe\n"} {
 		_, _, err := Load(writeConfig(t, body))
-		if err == nil || !strings.Contains(err.Error(), RelPath) {
+		if err == nil || !strings.Contains(err.Error(), string(workspace.Config)) {
 			t.Errorf("%q: want error naming the file, got %v", body, err)
 		}
 	}
@@ -150,7 +152,7 @@ func TestLoad_GenerateSettings(t *testing.T) {
 		t.Errorf("cfg = %+v", cfg)
 	}
 	for body, want := range map[string][]string{
-		"callgraph: rta\n":    {RelPath, "callgraph", "vta, cha"},
+		"callgraph: rta\n":    {string(workspace.Config), "callgraph", "vta, cha"},
 		"concurrency: 0\n":    {"concurrency", "1 or more"},
 		"usage_limit: 150\n":  {"usage_limit", "between 1 and 100"},
 		"usage_limit: many\n": {"usage_limit", "integer"},

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/llm"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Summaries は LLM が書いた要約。ノード ID ごとのブロックを持つ。
@@ -135,35 +135,34 @@ func (s *Site) filePage(l linker, m, pkg, f graph.Node) *page {
 	return p
 }
 
-// FilePagesRelPath は独立したページの記録の、リポジトリのルートからの位置。
-const FilePagesRelPath = ".repowiki/pages.yaml"
-
 type filePagesDoc struct {
 	Files []string `yaml:"files"`
 	// SplitDatabases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。
 	SplitDatabases []string `yaml:"split_databases,omitempty"`
 	// SplitReference は機能別リファレンスをモジュールごとに分けたこと。
 	SplitReference bool `yaml:"split_reference,omitempty"`
+	// exists は読んだときにファイルがあったこと。
+	exists bool
 }
 
 func loadPagesDoc(repoRoot string) (filePagesDoc, error) {
 	var doc filePagesDoc
-	data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(FilePagesRelPath)))
+	data, err := workspace.Read(repoRoot, workspace.Pages)
 	if errors.Is(err, os.ErrNotExist) {
 		return doc, nil
 	}
 	if err != nil {
 		return doc, err
 	}
+	doc.exists = true
 	err = yaml.Unmarshal(data, &doc)
 	return doc, err
 }
 
 func savePagesDoc(repoRoot string, doc filePagesDoc) error {
-	p := filepath.Join(repoRoot, filepath.FromSlash(FilePagesRelPath))
 	old, _ := loadPagesDoc(repoRoot)
 	if slices.Equal(old.Files, doc.Files) && slices.Equal(old.SplitDatabases, doc.SplitDatabases) && old.SplitReference == doc.SplitReference {
-		if _, err := os.Stat(p); err == nil || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0 && !doc.SplitReference) {
+		if old.exists || (len(doc.Files) == 0 && len(doc.SplitDatabases) == 0 && !doc.SplitReference) {
 			return nil
 		}
 	}
@@ -171,12 +170,9 @@ func savePagesDoc(repoRoot string, doc filePagesDoc) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return err
-	}
 	header := "# repowiki が分けたページの記録。閾値を下回っても分けたまま出し、ファイルやデータベースが消えたら外す。\n" +
 		"# files は独立したページにしたファイル、split_databases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。\n"
-	return os.WriteFile(p, append([]byte(header), data...), 0o644)
+	return workspace.Write(repoRoot, workspace.Pages, append([]byte(header), data...))
 }
 
 // LoadFilePages は前回までに独立したページにしたファイルの記録を読む。

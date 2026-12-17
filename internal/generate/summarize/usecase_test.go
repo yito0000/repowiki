@@ -59,7 +59,7 @@ func TestDescribeUseCases_Depth(t *testing.T) {
 	g := shopGraph(t)
 	repo := t.TempDir()
 	fake := &recorder{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	ucs := []designdoc.UseCase{useCase(t, designdoc.UseCases(g, 5), "POST /orders")}
 	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, 5); res.Calls != 1 {
 		t.Fatalf("first = %+v", res)
@@ -87,7 +87,7 @@ func (outsideFake) Complete(_ context.Context, req llm.Request) (llm.Response, e
 func TestSelectRules(t *testing.T) {
 	g := shopGraph(t)
 	repo := t.TempDir()
-	opts := Options{Graph: g, Client: outsideFake{}, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Graph: g, Client: outsideFake{}, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	cands := designdoc.RuleCandidates(g, []string{"example.com/shop/order#Order"})
 	res := SelectRules(context.Background(), opts, Glossary{}, cands)
 	t.Run("候補の外の関数が返ると捨てられる", func(t *testing.T) {
@@ -151,7 +151,7 @@ func TestGroupUseCases_Budget(t *testing.T) {
 	t.Run("まとめた組の失敗は、起点のパッケージと数で示される", func(t *testing.T) {
 		useCaseBudget = UseCaseInputBudget
 		o := opts
-		o.Client, o.Store = failFake{}, &cache.Store{Root: filepath.Join(t.TempDir(), ".repowiki")}
+		o.Client, o.Store = failFake{}, &cache.Store{Repo: t.TempDir()}
 		res := DescribeUseCases(context.Background(), o, Glossary{}, ucs, 5)
 		if len(res.Failed) != 2 || !strings.HasPrefix(res.Failed[0], "3 use cases of example.com/shop/api: ") {
 			t.Errorf("failed = %v", res.Failed)

@@ -32,7 +32,7 @@ func TestDescribeTables(t *testing.T) {
 	writeFile(t, mig, "CREATE TABLE orders (id int PRIMARY KEY, status text);\nCOMMENT ON COLUMN orders.status IS '注文の状態';\n")
 	writeFile(t, filepath.Join(repo, "other", "migrations", "000001_init.up.sql"), "CREATE TABLE logs (id int PRIMARY KEY);\n")
 	fake := &recorder{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}, Language: "ja"}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}, Language: "ja"}
 
 	g, sources := schemaGraph(t, repo)
 	res := DescribeTables(context.Background(), opts, g, sources)

@@ -2,7 +2,6 @@ package summarize
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -61,7 +60,7 @@ func TestDescribeOverview_CommandAndLibrary(t *testing.T) {
 	repo := t.TempDir()
 	g := overviewGraph(t)
 	fake := &entrypointWriter{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}, Language: "en"}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}, Language: "en"}
 	res := DescribeOverview(context.Background(), opts, overviewInput())
 	if res.Calls != 1 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)
@@ -100,7 +99,7 @@ func TestDescribeOverview_Cache(t *testing.T) {
 	repo := t.TempDir()
 	g := overviewGraph(t)
 	fake := &entrypointWriter{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}, Language: "en"}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}, Language: "en"}
 	DescribeOverview(context.Background(), opts, overviewInput())
 
 	// どのキーも変わらなければ作り直さない

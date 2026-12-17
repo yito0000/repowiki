@@ -115,7 +115,7 @@ func options(repo string, g *graph.Graph, c llm.Client) Options {
 	return Options{
 		Graph: g, RepoRoot: repo,
 		Client:      &llm.Retrying{Client: c, Retries: 2},
-		Store:       &cache.Store{Root: filepath.Join(repo, ".repowiki")},
+		Store:       &cache.Store{Repo: repo},
 		Models:      Models{Summary: "sonnet", Page: "opus"},
 		Common:      []string{"v-test"},
 		Language:    "en",

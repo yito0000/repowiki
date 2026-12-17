@@ -19,7 +19,7 @@ func TestDescribeInfrastructure(t *testing.T) {
 		t.Fatal(err)
 	}
 	fake := &recorder{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	res := DescribeInfrastructure(context.Background(), opts, g)
 	if res.Calls != 1 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)

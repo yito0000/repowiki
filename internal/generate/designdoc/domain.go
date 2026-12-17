@@ -10,13 +10,11 @@ import (
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
 	"github.com/yito0000/repowiki/internal/platform/llm"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // DomainPath は設計書「ドメインモデル」のページのパス。
 const DomainPath = "design/domain-model.md"
-
-// DomainRelPath はドメインの型の一覧の、リポジトリのルートからの位置。
-const DomainRelPath = ".repowiki/domain.yaml"
 
 // DomainKey はドメインの型の一覧の YAML のキー。
 const DomainKey = "domain"
@@ -201,7 +199,7 @@ func Domain(in DomainInput) *Page {
 
 	p := &Page{Path: DomainPath}
 	p.heading(1, "ドメインモデル")
-	p.para("ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、"+code(DomainRelPath)+" に固定している。", types...)
+	p.para("ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、"+code(string(workspace.Domain))+" に固定している。", types...)
 
 	p.heading(2, "クラス図")
 	var classes []mermaid.Class

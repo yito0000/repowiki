@@ -2,7 +2,6 @@ package summarize
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -57,7 +56,7 @@ func TestDescribeEndpoints(t *testing.T) {
 
 	repo := t.TempDir()
 	fake := &recorder{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	res := DescribeEndpoints(context.Background(), opts, g)
 	if res.Calls != 1 || len(res.Failed) != 0 {
 		t.Fatalf("result = %+v", res)

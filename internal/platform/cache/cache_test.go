@@ -19,8 +19,9 @@ func TestKey_Boundaries(t *testing.T) {
 }
 
 func TestStore_PutGet(t *testing.T) {
-	root := filepath.Join(t.TempDir(), ".repowiki")
-	s := &Store{Root: root}
+	repo := t.TempDir()
+	root := filepath.Join(repo, ".repowiki")
+	s := &Store{Repo: repo}
 	k := Key("x")
 	if _, ok, _ := s.Get(k); ok {
 		t.Fatal("empty store must miss")
@@ -33,22 +34,11 @@ func TestStore_PutGet(t *testing.T) {
 	if err != nil || !ok || got.Blocks[0].Text != "a" {
 		t.Errorf("get = %+v, %v, %v", got, ok, err)
 	}
-	if _, err := os.Stat(filepath.Join(root, Dir, k[:2], k+".json")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "cache", k[:2], k+".json")); err != nil {
 		t.Error(err)
 	}
 	gi, _ := os.ReadFile(filepath.Join(root, ".gitignore"))
 	if !strings.Contains(string(gi), "cache/") {
-		t.Errorf(".gitignore = %q", gi)
-	}
-}
-
-func TestEnsureGitignore_Keeps(t *testing.T) {
-	root := t.TempDir()
-	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("local.yaml"), 0o644)
-	EnsureGitignore(root)
-	EnsureGitignore(root)
-	gi, _ := os.ReadFile(filepath.Join(root, ".gitignore"))
-	if string(gi) != "local.yaml\ncache/\n" {
 		t.Errorf(".gitignore = %q", gi)
 	}
 }
