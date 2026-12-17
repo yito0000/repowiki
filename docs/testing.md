@@ -11,7 +11,7 @@
 | シナリオ | 代表的なシナリオのエンドポイント、参加者、呼び出しが、集合として変わった | `cmd/repowiki/scenario_test.go` | `go test ./...`、CI |
 | 受け入れテスト | 直したバグが戻った。承認済みのテストを承認なしに変えた | trailer（`Acceptance-Approved` か `Acceptance-Pinned`）を付けたコミットのテスト | `go test ./...`、CI の `acceptance` |
 | 変異テスト | 変えたパッケージに、まだ判断していない Lived の変異体がある | `scripts/mutation`、台帳 `scripts/mutation/accepted.tsv` | 手元 |
-| 要約の実行器の検証 | 利用上限での停止と再開の約束が破れた | [.claude/skills/verify-summarize-scheduler](../.claude/skills/verify-summarize-scheduler/SKILL.md) | 手元。`internal/summarize` の実行の順序、キャッシュキー、停止の判定を変えたとき |
+| 要約の実行器の検証 | 利用上限での停止と再開の約束が破れた | `internal/summarize/scheduler_fuzz_test.go`、`scheduler_mutation_test.go` | 種の場面と壊した版の確認は `go test ./...`。場面を生成する fuzz は CI の `fuzz-summarize`（実行器とその依存か、fuzz テスト自身を変えた PR で 60 秒） |
 
 上の四つは `go test ./...` で走り、期待を変えられる人が層ごとに違う。パッケージのテストとスナップショットは、PR の中で書き直してよい。シナリオと受け入れテストの期待は、人間が承認し直さない限り変えられない。
 
