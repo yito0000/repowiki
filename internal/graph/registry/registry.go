@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -16,6 +15,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yito0000/repowiki/internal/graph"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Unit は一つの単位。Slug はページの URL とアンカーに使う。
@@ -56,11 +57,11 @@ func ValidSlug(s string) error {
 	return nil
 }
 
-// Load は repoRoot/rel を読む。ファイルがなければ Exists が false の空の一覧を返す。
+// Load は repoRoot の f を読む。ファイルがなければ Exists が false の空の一覧を返す。
 // 予約した slug や形の誤りはエラーにする。
-func Load(repoRoot, rel, key string, kinds ...graph.NodeKind) (*Registry, error) {
+func Load(repoRoot string, f workspace.File, key string, kinds ...graph.NodeKind) (*Registry, error) {
 	r := &Registry{Key: key, Kinds: kinds}
-	data, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(rel)))
+	data, err := workspace.Read(repoRoot, f)
 	if errors.Is(err, os.ErrNotExist) {
 		return r, nil
 	}
@@ -70,25 +71,25 @@ func Load(repoRoot, rel, key string, kinds ...graph.NodeKind) (*Registry, error)
 	r.Exists = true
 	var doc map[string]yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("%s: %w", rel, err)
+		return nil, fmt.Errorf("%s: %w", f, err)
 	}
 	if n, ok := doc[key]; ok {
 		if err := n.Decode(&r.Units); err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", rel, key, err)
+			return nil, fmt.Errorf("%s: %s: %w", f, key, err)
 		}
 	}
 	if n, ok := doc["excluded"]; ok {
 		if err := n.Decode(&r.Excluded); err != nil {
-			return nil, fmt.Errorf("%s: excluded: %w", rel, err)
+			return nil, fmt.Errorf("%s: excluded: %w", f, err)
 		}
 	}
 	seen := map[string]bool{}
 	for _, u := range r.Units {
 		if err := ValidSlug(u.Slug); err != nil {
-			return nil, fmt.Errorf("%s: %w", rel, err)
+			return nil, fmt.Errorf("%s: %w", f, err)
 		}
 		if seen[u.Slug] {
-			return nil, fmt.Errorf("%s: slug %q appears twice", rel, u.Slug)
+			return nil, fmt.Errorf("%s: slug %q appears twice", f, u.Slug)
 		}
 		seen[u.Slug] = true
 	}
@@ -165,7 +166,7 @@ func (r *Registry) Assign(units []Unit) error {
 }
 
 // Save は一覧を書き出す。
-func (r *Registry) Save(repoRoot, rel, header string) error {
+func (r *Registry) Save(repoRoot string, f workspace.File, header string) error {
 	units := r.Units
 	if units == nil {
 		units = []Unit{}
@@ -194,15 +195,11 @@ func (r *Registry) Save(repoRoot, rel, header string) error {
 		return err
 	}
 	enc.Close()
-	p := filepath.Join(repoRoot, filepath.FromSlash(rel))
-	if old, err := os.ReadFile(p); err == nil && bytes.Equal(old, buf.Bytes()) {
-		return nil
-	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+	if err := workspace.Write(repoRoot, f, buf.Bytes()); err != nil {
 		return err
 	}
 	r.Exists = true
-	return os.WriteFile(p, buf.Bytes(), 0o644)
+	return nil
 }
 
 // ExpandPackages は、ids のうちパッケージの ID を、そのパッケージのファイルにある宣言のうち include が真のものに置き換える。

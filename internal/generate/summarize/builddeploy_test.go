@@ -61,7 +61,7 @@ func TestDescribeBuildDeploy(t *testing.T) {
 	writeFile(t, filepath.Join(repo, ".github", "workflows", "release.yml"), "on:\n  push:\n    tags: ['v*']\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - run: goreleaser release --clean\n")
 	writeFile(t, filepath.Join(repo, ".github", "workflows", "ci.yml"), "on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test ./...\n")
 	fake := &jobDescriber{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}, Common: []string{"v-test"}, Language: "ja"}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}, Common: []string{"v-test"}, Language: "ja"}
 
 	res := DescribeBuildDeploy(context.Background(), opts, ciGraph(t, repo))
 	if res.Calls != 2 || len(res.Failed) != 0 || res.Left != 0 {
@@ -106,7 +106,7 @@ func TestDescribeBuildDeploy_Stopped(t *testing.T) {
 	mon := &llm.UsageMonitor{}
 	mon.StopForCredits()
 	fake := &jobDescriber{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Monitor: mon}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: repo}, Monitor: mon}
 	res := DescribeBuildDeploy(context.Background(), opts, ciGraph(t, repo))
 	if res.Left != 1 || res.Calls != 0 || len(fake.calls) != 0 {
 		t.Errorf("result = %+v", res)

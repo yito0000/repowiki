@@ -479,6 +479,7 @@ CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これ�
 | `internal/generate/summarize` | ファイル、パッケージ、モジュールの要約を依存の下流から順に作る |
 | `internal/platform/cache` | 要約のキャッシュ（`.repowiki/cache/`） |
 | `internal/platform/config` | 解析対象のリポジトリに置く `.repowiki/config.yaml` の読み取り |
+| `internal/platform/workspace` | 解析対象のリポジトリの `.repowiki/` の読み書き。repowiki が書き戻すファイルの一覧を持つ |
 
 設計の判断と未決事項は [docs/design/](docs/design/README.md) にまとめている。
 

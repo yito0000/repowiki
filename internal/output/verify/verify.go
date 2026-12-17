@@ -17,6 +17,8 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/output/render"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Kind は報告の種類。利用者が取る行動が種類ごとに決まる。
@@ -430,7 +432,7 @@ func (r *Result) WriteText(w io.Writer) {
 		fmt.Fprintf(w, "note: %s\n", r.GoVersionNote)
 	}
 	if n := r.count(NotOnAnyPage); n > 0 {
-		fmt.Fprintf(w, "note: %d entry points, configuration keys, or public declarations are not on any page; run generate again, or add them to excluded in %s\n", n, reference.RelPath)
+		fmt.Fprintf(w, "note: %d entry points, configuration keys, or public declarations are not on any page; run generate again, or add them to excluded in %s\n", n, workspace.Features)
 	}
 	for _, rep := range r.Reports {
 		page := rep.Page

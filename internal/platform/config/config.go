@@ -7,11 +7,12 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Config は .repowiki/config.yaml の内容。空の項目は指定がないことを表す。
@@ -94,20 +95,13 @@ language: en
 
 // WriteInitial は .repowiki/config.yaml がなければ、language の行を明示した設定ファイルを書き出す。書き出したら true を返す。
 func WriteInitial(repoRoot string) (bool, error) {
-	path := filepath.Join(repoRoot, filepath.FromSlash(RelPath))
-	if _, err := os.Stat(path); err == nil {
+	if _, err := workspace.Read(repoRoot, workspace.Config); err == nil {
 		return false, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return false, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return false, err
-	}
-	return true, os.WriteFile(path, []byte(initialConfig), 0o644)
+	return true, workspace.Write(repoRoot, workspace.Config, []byte(initialConfig))
 }
-
-// RelPath はリポジトリのルートからの設定ファイルの位置。
-const RelPath = ".repowiki/config.yaml"
 
 var knownGOOS = []string{"aix", "android", "darwin", "dragonfly", "freebsd", "hurd", "illumos", "ios", "js", "linux", "netbsd", "openbsd", "plan9", "solaris", "wasip1", "windows", "zos"}
 var knownGOARCH = []string{"386", "amd64", "arm", "arm64", "loong64", "mips", "mips64", "mips64le", "mipsle", "ppc64", "ppc64le", "riscv64", "s390x", "wasm"}
@@ -168,8 +162,7 @@ func ValidateUsageLimit(n int) error {
 // 未知の項目は警告として返し、既知の項目の値が不正ならエラーを返す。
 func Load(repoRoot string) (Config, []string, error) {
 	var cfg Config
-	path := filepath.Join(repoRoot, filepath.FromSlash(RelPath))
-	data, err := os.ReadFile(path)
+	data, err := workspace.Read(repoRoot, workspace.Config)
 	if errors.Is(err, os.ErrNotExist) {
 		return cfg, nil, nil
 	}
@@ -178,19 +171,19 @@ func Load(repoRoot string) (Config, []string, error) {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return cfg, nil, fmt.Errorf("%s: %w", RelPath, err)
+		return cfg, nil, fmt.Errorf("%s: %w", workspace.Config, err)
 	}
 	if len(doc.Content) == 0 {
 		return cfg, nil, nil
 	}
 	root := doc.Content[0]
 	if root.Kind != yaml.MappingNode {
-		return cfg, nil, fmt.Errorf("%s: top level must be a mapping", RelPath)
+		return cfg, nil, fmt.Errorf("%s: top level must be a mapping", workspace.Config)
 	}
 	var warns []string
 	for i := 0; i+1 < len(root.Content); i += 2 {
 		key, val := root.Content[i].Value, root.Content[i+1]
-		invalid := func(err error) error { return fmt.Errorf("%s: %s: %w", RelPath, key, err) }
+		invalid := func(err error) error { return fmt.Errorf("%s: %s: %w", workspace.Config, key, err) }
 		switch key {
 		case "goos":
 			if err := ValidateGOOS(val.Value); err != nil {
@@ -233,7 +226,7 @@ func Load(repoRoot string) (Config, []string, error) {
 				case "page":
 					cfg.Models.Page = v
 				default:
-					warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q in models is ignored", RelPath, val.Content[j].Line, k))
+					warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q in models is ignored", workspace.Config, val.Content[j].Line, k))
 				}
 			}
 		case "infer_foreign_keys":
@@ -278,9 +271,9 @@ func Load(repoRoot string) (Config, []string, error) {
 			}
 		case "allow_credits":
 			// 従量課金に進むかは、設定ファイルを書いた人ではなく実行する人が決める
-			warns = append(warns, fmt.Sprintf("%s:%d: allow_credits is ignored; pass --allow-credits when you run generate", RelPath, root.Content[i].Line))
+			warns = append(warns, fmt.Sprintf("%s:%d: allow_credits is ignored; pass --allow-credits when you run generate", workspace.Config, root.Content[i].Line))
 		default:
-			warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q is ignored", RelPath, root.Content[i].Line, key))
+			warns = append(warns, fmt.Sprintf("%s:%d: unknown key %q is ignored", workspace.Config, root.Content[i].Line, key))
 		}
 	}
 	return cfg, warns, nil

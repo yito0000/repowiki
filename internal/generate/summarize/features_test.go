@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -78,7 +77,7 @@ func TestFeatureKey(t *testing.T) {
 	g := featureGraph()
 	repo := t.TempDir()
 	fake := &recorder{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	units := []registry.Unit{{Slug: "generate", Title: "生成", Members: []string{"cli:tool", "cli:tool --out"}}, {Slug: "other", Title: "その他", Members: []string{"cli:other"}}}
 	inputs := func(us []registry.Unit) []FeatureInput {
 		var out []FeatureInput

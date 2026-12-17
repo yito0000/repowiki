@@ -30,7 +30,7 @@ func TestPrompt_SummaryStages(t *testing.T) {
 	repo := filepath.Join("testdata", "repo")
 	rec := &recorder{}
 	opts := options(repo, analyze(t, repo), rec)
-	opts.Store = &cache.Store{Root: t.TempDir()}
+	opts.Store = &cache.Store{Repo: t.TempDir()}
 	opts.Concurrency = 1
 	run(t, opts)
 	found := map[string]string{}
@@ -62,7 +62,7 @@ func TestPrompt_Feature(t *testing.T) {
 // TestPrompt_Components はコンポーネントの説明のプロンプトを固定する。
 func TestPrompt_Components(t *testing.T) {
 	fake := &recorder{}
-	opts := Options{Client: fake, Store: &cache.Store{Root: t.TempDir()}, Models: Models{Page: "opus"}, Language: "en"}
+	opts := Options{Client: fake, Store: &cache.Store{Repo: t.TempDir()}, Models: Models{Page: "opus"}, Language: "en"}
 	units := []registry.Unit{{Slug: "core", Title: "Core", Members: []string{"example.com/m/core"}}, {Slug: "cli", Title: "CLI", Members: []string{"example.com/m/cmd/app"}}}
 	summaries := map[string][]llm.Block{
 		"example.com/m/core":    {{Kind: llm.Paragraph, Section: "purpose", Text: "Runs the jobs.", Basis: llm.Judgment, Evidence: []string{"example.com/m/core"}}},
@@ -81,7 +81,7 @@ func TestPrompt_Components(t *testing.T) {
 func TestPrompt_Rules(t *testing.T) {
 	g := shopGraph(t)
 	fake := &recorder{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: t.TempDir()}, Models: Models{Page: "opus"}, Language: "en"}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: t.TempDir()}, Models: Models{Page: "opus"}, Language: "en"}
 	SelectRules(context.Background(), opts, Glossary{}, designdoc.RuleCandidates(g, []string{"example.com/shop/order#Order"}))
 	if len(fake.calls) == 0 {
 		t.Fatal("no rules prompt was sent")

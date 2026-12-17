@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,6 +20,8 @@ import (
 	"github.com/yito0000/repowiki/internal/platform/config"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/llm/claudecode"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // callBudget は一回の呼び出しの費用の上限（USD）。
@@ -30,9 +31,6 @@ const callBudget = 2.0
 var newClient = func(userSettings bool, mon *llm.UsageMonitor) llm.Client {
 	return &claudecode.Client{UserSettings: userSettings, OnRateLimit: mon.Observe}
 }
-
-// componentsRelPath はコンポーネントの一覧の、リポジトリのルートからの位置。
-const componentsRelPath = ".repowiki/components.yaml"
 
 const componentsHeader = "# repowiki がパッケージを束ねたコンポーネント。書き換えると次の生成の入力になる。\n" +
 	"# slug はページのアンカーになるので、title だけを変えれば表示名だけが変わる。\n"
@@ -113,7 +111,7 @@ func logEstimate(logf func(string, ...any), plan summarize.Plan, an *analysis, f
 func estimateLLM(f generateFlags, cfg config.Config, repo string, an *analysis, stdout io.Writer, warn func(string), comps, feats, domain *registry.Registry) int {
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "repowiki: "+format+"\n", a...) }
 	mon := &llm.UsageMonitor{Limit: float64(f.usageLimit) / 100, AllowCredits: f.allowCredits}
-	opts := llmOptions(f, cfg, repo, an, mon, &cache.Store{Root: filepath.Join(repo, ".repowiki")}, logf)
+	opts := llmOptions(f, cfg, repo, an, mon, &cache.Store{Repo: repo}, logf)
 	runner, err := summarize.New(opts)
 	if err != nil {
 		warn(err.Error())
@@ -134,18 +132,18 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	res := an.Result
 	logf := func(format string, a ...any) { fmt.Fprintf(stdout, "repowiki: "+format+"\n", a...) }
 	if wrote, err := config.WriteInitial(repo); err != nil {
-		warn(fmt.Sprintf("cannot write %s: %v", config.RelPath, err))
+		warn(fmt.Sprintf("cannot write %s: %v", workspace.Config, err))
 	} else if wrote {
-		logf("wrote %s with language: %s; edit it to change the output language", config.RelPath, cfg.Language)
+		logf("wrote %s with language: %s; edit it to change the output language", workspace.Config, cfg.Language)
 	}
 	if f.userSettings {
 		warn("--user-settings lets Claude Code read your ~/.claude settings; editing CLAUDE.md does not regenerate existing summaries")
 	}
 
 	mon := &llm.UsageMonitor{Limit: float64(f.usageLimit) / 100, AllowCredits: f.allowCredits}
-	store := &cache.Store{Root: filepath.Join(repo, ".repowiki")}
-	if err := cache.EnsureGitignore(store.Root); err != nil {
-		warn(fmt.Sprintf("cannot write .repowiki/.gitignore: %v", err))
+	store := &cache.Store{Repo: repo}
+	if err := workspace.EnsureGitignore(repo); err != nil {
+		warn(fmt.Sprintf("cannot write %s: %v", workspace.Gitignore, err))
 	}
 	opts := llmOptions(f, cfg, repo, an, mon, store, logf)
 	runner, err := summarize.New(opts)
@@ -170,10 +168,10 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 
 	// コンポーネント：一覧にないパッケージだけを束ねさせ、--frozen では未分類のままにする
 	for _, id := range comps.Missing(res.Graph) {
-		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", componentsRelPath, id))
+		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", workspace.Components, id))
 	}
 	for _, id := range comps.WrongKind(res.Graph) {
-		warn(fmt.Sprintf("%s: %s is not a package and is ignored", componentsRelPath, id))
+		warn(fmt.Sprintf("%s: %s is not a package and is ignored", workspace.Components, id))
 	}
 	var pkgIDs []string
 	for _, n := range summarize.SummaryPackages(res.Graph) {
@@ -182,35 +180,35 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 	slices.Sort(pkgIDs)
 	if unassigned := comps.Unassigned(pkgIDs); len(unassigned) > 0 {
 		if f.frozen {
-			warn(fmt.Sprintf("--frozen: %d packages are not in %s and are listed as unsorted: %s", len(unassigned), componentsRelPath, strings.Join(unassigned, ", ")))
+			warn(fmt.Sprintf("--frozen: %d packages are not in %s and are listed as unsorted: %s", len(unassigned), workspace.Components, strings.Join(unassigned, ", ")))
 		} else if err := summarize.GroupPackages(ctx, opts, comps, unassigned, result.Packages); err != nil {
 			warn(fmt.Sprintf("grouping packages into components failed: %v", err))
 			code = exitError
-		} else if err := comps.Save(repo, componentsRelPath, componentsHeader); err != nil {
-			warn(fmt.Sprintf("cannot write %s: %v", componentsRelPath, err))
+		} else if err := comps.Save(repo, workspace.Components, componentsHeader); err != nil {
+			warn(fmt.Sprintf("cannot write %s: %v", workspace.Components, err))
 			code = exitError
 		}
 	}
 	// 機能：一覧にない入口、設定のキー、公開 API だけを束ねさせ、--frozen では未分類のままにする
 	for _, id := range feats.Missing(res.Graph) {
-		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", reference.RelPath, id))
+		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", workspace.Features, id))
 	}
 	for _, id := range feats.WrongKind(res.Graph) {
-		warn(fmt.Sprintf("%s: %s cannot be a member of a feature and is ignored", reference.RelPath, id))
+		warn(fmt.Sprintf("%s: %s cannot be a member of a feature and is ignored", workspace.Features, id))
 	}
 	targets := reference.Targets(res.Graph)
 	var unsorted []string
 	featuresGrouped := true
 	if unassigned := reference.Expand(res.Graph, feats).Unassigned(targets); len(unassigned) > 0 {
 		if f.frozen {
-			warn(fmt.Sprintf("--frozen: %d entry points, configuration keys, or public declarations are not in %s and are listed as unsorted", len(unassigned), reference.RelPath))
+			warn(fmt.Sprintf("--frozen: %d entry points, configuration keys, or public declarations are not in %s and are listed as unsorted", len(unassigned), workspace.Features))
 			unsorted = unassigned
 		} else if err := summarize.GroupFeatures(ctx, opts, feats, unassigned, result.Packages, result.Modules); err != nil {
 			warn(fmt.Sprintf("grouping into features failed: %v", err))
 			featuresGrouped = false
 			code = exitError
-		} else if err := feats.Save(repo, reference.RelPath, reference.Header); err != nil {
-			warn(fmt.Sprintf("cannot write %s: %v", reference.RelPath, err))
+		} else if err := feats.Save(repo, workspace.Features, reference.Header); err != nil {
+			warn(fmt.Sprintf("cannot write %s: %v", workspace.Features, err))
 			code = exitError
 		}
 	}
@@ -218,21 +216,21 @@ func summarizeRepo(ctx context.Context, f generateFlags, cfg config.Config, repo
 
 	// ドメインの型：domain.yaml にない候補だけを選ばせ、--frozen では選ばない
 	for _, id := range domain.Missing(res.Graph) {
-		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", designdoc.DomainRelPath, id))
+		warn(fmt.Sprintf("%s: %s is not found in the repository; edit the file if it was moved or removed", workspace.Domain, id))
 	}
 	for _, id := range domain.WrongKind(res.Graph) {
-		warn(fmt.Sprintf("%s: %s is not a type and is ignored", designdoc.DomainRelPath, id))
+		warn(fmt.Sprintf("%s: %s is not a type and is ignored", workspace.Domain, id))
 	}
 	domainSelected := true
 	if cands := domain.Unassigned(designdoc.DomainCandidates(res.Graph)); len(cands) > 0 {
 		if f.frozen {
-			warn(fmt.Sprintf("--frozen: %d candidate domain types are not in %s and are not considered", len(cands), designdoc.DomainRelPath))
+			warn(fmt.Sprintf("--frozen: %d candidate domain types are not in %s and are not considered", len(cands), workspace.Domain))
 		} else if err := summarize.SelectDomain(ctx, opts, domain, cands, designdoc.DomainCandidateLimit); err != nil {
 			warn(fmt.Sprintf("choosing the domain types failed: %v", err))
 			domainSelected = false
 			code = exitError
-		} else if err := domain.Save(repo, designdoc.DomainRelPath, designdoc.DomainHeader); err != nil {
-			warn(fmt.Sprintf("cannot write %s: %v", designdoc.DomainRelPath, err))
+		} else if err := domain.Save(repo, workspace.Domain, designdoc.DomainHeader); err != nil {
+			warn(fmt.Sprintf("cannot write %s: %v", workspace.Domain, err))
 			code = exitError
 		}
 	}

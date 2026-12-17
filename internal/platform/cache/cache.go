@@ -9,13 +9,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/yito0000/repowiki/internal/platform/llm"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
-
-// Dir は .repowiki/ の下のキャッシュのディレクトリ名。
-const Dir = "cache"
 
 // Missing は、欠けた要約を入力にしたことを表すキーの値。
 const Missing = "missing"
@@ -43,12 +40,12 @@ type Entry struct {
 
 // Store は .repowiki/cache/ を読み書きする。
 type Store struct {
-	// Root は .repowiki/ のディレクトリ。
-	Root string
+	// Repo は解析対象のリポジトリのルート。
+	Repo string
 }
 
 func (s *Store) path(key string) string {
-	return filepath.Join(s.Root, Dir, key[:2], key+".json")
+	return filepath.Join(workspace.CachePath(s.Repo), key[:2], key+".json")
 }
 
 // Get はキーの要約を読む。なければ ok は false。
@@ -75,7 +72,7 @@ func (s *Store) Has(key string) bool {
 
 // Put はキーの要約を保存する。一時ファイルに書いてから置き換えるので、途中で止まっても壊れない。
 func (s *Store) Put(key string, e Entry) error {
-	if err := EnsureGitignore(s.Root); err != nil {
+	if err := workspace.EnsureGitignore(s.Repo); err != nil {
 		return err
 	}
 	p := s.path(key)
@@ -102,28 +99,6 @@ func (s *Store) Put(key string, e Entry) error {
 	return os.Rename(tmp.Name(), p)
 }
 
-// EnsureGitignore は .repowiki/.gitignore に cache/ の行がなければ足す。
-func EnsureGitignore(root string) error {
-	if err := os.MkdirAll(root, 0o755); err != nil {
-		return err
-	}
-	p := filepath.Join(root, ".gitignore")
-	data, err := os.ReadFile(p)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
-		if t := strings.TrimSpace(line); t == Dir+"/" || t == Dir || t == "/"+Dir+"/" {
-			return nil
-		}
-	}
-	s := string(data)
-	if s != "" && !strings.HasSuffix(s, "\n") {
-		s += "\n"
-	}
-	return os.WriteFile(p, []byte(s+Dir+"/\n"), 0o644)
-}
-
 // Manifest は前回の生成で使ったキーの記録。設定やモデルの変更でキャッシュが使えなくなった呼び出しを数えるのに使う。
 type Manifest struct {
 	// Common は全キーに共通の部品のハッシュ。
@@ -136,7 +111,7 @@ const manifestName = "manifest.json"
 
 // ReadManifest は前回の記録を読む。なければ nil を返す。
 func (s *Store) ReadManifest() *Manifest {
-	data, err := os.ReadFile(filepath.Join(s.Root, Dir, manifestName))
+	data, err := os.ReadFile(filepath.Join(workspace.CachePath(s.Repo), manifestName))
 	if err != nil {
 		return nil
 	}
@@ -149,10 +124,10 @@ func (s *Store) ReadManifest() *Manifest {
 
 // WriteManifest は今回の記録を書く。
 func (s *Store) WriteManifest(m *Manifest) error {
-	if err := EnsureGitignore(s.Root); err != nil {
+	if err := workspace.EnsureGitignore(s.Repo); err != nil {
 		return err
 	}
-	p := filepath.Join(s.Root, Dir, manifestName)
+	p := filepath.Join(workspace.CachePath(s.Repo), manifestName)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}

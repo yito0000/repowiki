@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -75,7 +74,7 @@ func TestDescribeDomain_Key(t *testing.T) {
 	g := domainTestGraph()
 	repo := t.TempDir()
 	fake := &recorder{}
-	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Root: filepath.Join(repo, ".repowiki")}, Models: Models{Page: "opus"}}
+	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	types := []string{"m/shop#Order", "m/shop#Customer"}
 	if res := DescribeDomain(context.Background(), opts, Glossary{}, types); res.Calls != 1 || len(res.Types["m/shop#Order"]) != 1 {
 		t.Fatalf("first = %+v", res)

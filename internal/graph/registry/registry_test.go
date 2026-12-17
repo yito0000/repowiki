@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/yito0000/repowiki/internal/graph"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 func write(t *testing.T, body string) string {
@@ -18,7 +20,7 @@ func write(t *testing.T, body string) string {
 	return root
 }
 
-const rel = ".repowiki/components.yaml"
+const rel = workspace.Components
 
 func TestLoadSave_RoundTrip(t *testing.T) {
 	root := write(t, "components:\n  - slug: storage\n    title: 保存\n    members: [m/store]\nexcluded: [m/tools]\n")

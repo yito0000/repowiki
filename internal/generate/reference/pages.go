@@ -13,6 +13,8 @@ import (
 	"github.com/yito0000/repowiki/internal/graph/registry"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/repofs"
+
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Links はページからほかのページとソースへの相対リンクを作る。render が実装を渡す。
@@ -359,7 +361,7 @@ func entryText(n graph.Node) string {
 func unsortedPage(in Input) Page {
 	p := Page{Path: UnsortedPath}
 	p.heading(1, "未分類")
-	p.para(fmt.Sprintf("%s のどの機能にも属していない入口、設定のキー、公開 API。--frozen を付けた生成では一覧に足さず、ここに載せる。", code(RelPath)), in.Unsorted...)
+	p.para(fmt.Sprintf("%s のどの機能にも属していない入口、設定のキー、公開 API。--frozen を付けた生成では一覧に足さず、ここに載せる。", code(string(workspace.Features))), in.Unsorted...)
 	for _, id := range in.Unsorted {
 		n, ok := in.Graph.Node(id)
 		if !ok {
