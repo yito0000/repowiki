@@ -16,12 +16,12 @@ import (
 	"github.com/yito0000/repowiki/internal/analyze/infra"
 	sqlanalyze "github.com/yito0000/repowiki/internal/analyze/sql"
 	vcsanalyze "github.com/yito0000/repowiki/internal/analyze/vcs"
-	"github.com/yito0000/repowiki/internal/config"
-	"github.com/yito0000/repowiki/internal/reference"
-	"github.com/yito0000/repowiki/internal/render"
-	"github.com/yito0000/repowiki/internal/repofs"
-	"github.com/yito0000/repowiki/internal/vcs"
-	"github.com/yito0000/repowiki/internal/verify"
+	"github.com/yito0000/repowiki/internal/generate/reference"
+	"github.com/yito0000/repowiki/internal/output/render"
+	"github.com/yito0000/repowiki/internal/output/verify"
+	"github.com/yito0000/repowiki/internal/platform/config"
+	"github.com/yito0000/repowiki/internal/platform/repofs"
+	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
 
 // analysis は解析の結果。構造グラフは Result.Graph にまとめて入る。

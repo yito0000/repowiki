@@ -10,17 +10,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yito0000/repowiki/internal/cache"
-	"github.com/yito0000/repowiki/internal/config"
-	"github.com/yito0000/repowiki/internal/designdoc"
+	"github.com/yito0000/repowiki/internal/generate/designdoc"
+	"github.com/yito0000/repowiki/internal/generate/reference"
+	"github.com/yito0000/repowiki/internal/generate/summarize"
+	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/llm"
-	"github.com/yito0000/repowiki/internal/llm/claudecode"
-	"github.com/yito0000/repowiki/internal/reference"
-	"github.com/yito0000/repowiki/internal/registry"
-	"github.com/yito0000/repowiki/internal/render"
-	"github.com/yito0000/repowiki/internal/summarize"
-	"github.com/yito0000/repowiki/internal/testdesign"
+	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/output/render"
+	"github.com/yito0000/repowiki/internal/platform/cache"
+	"github.com/yito0000/repowiki/internal/platform/config"
+	"github.com/yito0000/repowiki/internal/platform/llm"
+	"github.com/yito0000/repowiki/internal/platform/llm/claudecode"
 )
 
 // callBudget は一回の呼び出しの費用の上限（USD）。

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/yito0000/repowiki/internal/llm"
+	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
 // groupCalls は、束ねの呼び出しに渡されたパッケージを記録する偽の LLM を差し込む。

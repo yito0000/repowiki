@@ -17,9 +17,9 @@ import (
 //
 // allowedAnalyzeImports は、この境界の例外として認めた import である。足すときは、グラフに入れられない理由を書く。
 var allowedAnalyzeImports = map[string]string{
-	"internal/render -> internal/analyze/sql":    "DB 設計の出典（sql.Source）を、ページの組み立てに渡す",
-	"internal/designdoc -> internal/analyze/sql": "DB 設計の出典（sql.Source）から、表の定義を分けるかを決める",
-	"internal/designdoc -> internal/analyze/ci":  "CI の run の行を、ビルドの手順のコマンドに分ける（ci.ParseCommands）",
+	"internal/output/render -> internal/analyze/sql":      "DB 設計の出典（sql.Source）を、ページの組み立てに渡す",
+	"internal/generate/designdoc -> internal/analyze/sql": "DB 設計の出典（sql.Source）から、表の定義を分けるかを決める",
+	"internal/generate/designdoc -> internal/analyze/ci":  "CI の run の行を、ビルドの手順のコマンドに分ける（ci.ParseCommands）",
 }
 
 func TestAnalyzerBoundary(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/repofs"
+	"github.com/yito0000/repowiki/internal/platform/repofs"
 )
 
 // maxCaseLiteral は一つのケースのリテラルとして持つソースの長さの上限（バイト）。

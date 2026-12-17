@@ -3,7 +3,7 @@ unleash:
   # 変異体を並列に流すと CPU を取り合い、通るはずのテストが時間切れ（TIMED OUT）に数えられる。
   # TIMED OUT は Efficacy の分母に入らないので、生き残った変異体を隠す。
   # 待ち時間は「カバレッジを取ったときのテストの時間 × 係数」と下限の長い方。
-  # 既定の係数 5 では internal/summarize の 91 個が時間切れになり、係数 20 では時間切れが 0 になり、Lived が 2 から 85 に増えた。
+  # 既定の係数 5 では internal/generate/summarize の 91 個が時間切れになり、係数 20 では時間切れが 0 になり、Lived が 2 から 85 に増えた。
   timeout-coefficient: 20
   # テストの速いパッケージでは係数を掛けても短いので、下限も置く。
   timeout-min: 1m

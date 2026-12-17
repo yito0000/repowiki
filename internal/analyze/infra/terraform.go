@@ -15,7 +15,7 @@ import (
 	ctyjson "github.com/zclconf/go-cty/cty/json"
 
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/repofs"
+	"github.com/yito0000/repowiki/internal/platform/repofs"
 )
 
 // tfModule は一つのディレクトリ（Terraform のモジュール）から読んだもの。

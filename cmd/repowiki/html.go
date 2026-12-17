@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yito0000/repowiki/internal/htmlview"
-	"github.com/yito0000/repowiki/internal/render"
+	"github.com/yito0000/repowiki/internal/output/htmlview"
+	"github.com/yito0000/repowiki/internal/output/render"
 )
 
 const htmlUsage = "usage: repowiki html <repository path> --out <wiki dir> --dest <html dir> [--source-url <url>]\n"

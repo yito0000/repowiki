@@ -14,7 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/repofs"
+	"github.com/yito0000/repowiki/internal/platform/repofs"
 )
 
 // GitHubActions は GitHub Actions を表す WorkflowData.System の値。

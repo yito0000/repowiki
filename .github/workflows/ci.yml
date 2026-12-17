@@ -42,11 +42,11 @@ jobs:
       - env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$PR_BASE" HEAD -- internal/summarize/summarize.go internal/summarize/scheduler_fuzz_test.go internal/llm/llm.go internal/llm/usage.go internal/cache/cache.go; then
+          if git diff --quiet "$PR_BASE" HEAD -- internal/generate/summarize/summarize.go internal/generate/summarize/scheduler_fuzz_test.go internal/platform/llm/llm.go internal/platform/llm/usage.go internal/platform/cache/cache.go; then
             echo "要約の実行器とその依存に変更がないので飛ばす"
             exit 0
           fi
-          go test -run '^$' -fuzz FuzzRunnerStopAndResume -fuzztime 60s ./internal/summarize/
+          go test -run '^$' -fuzz FuzzRunnerStopAndResume -fuzztime 60s ./internal/generate/summarize/
 
   # 人間が承認した受け入れテスト（trailer に Acceptance-Approved か Acceptance-Pinned のあるコミット）を、後のコミットが変えていないかを検査する
   acceptance:

@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/repofs"
+	"github.com/yito0000/repowiki/internal/platform/repofs"
 )
 
 // skipDirs は降りないディレクトリ。.terraform は terraform init が取得したモジュールとプロバイダを置く。

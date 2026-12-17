@@ -16,15 +16,15 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/analyze/golang/tests"
+	"github.com/yito0000/repowiki/internal/generate/reference"
+	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
-	"github.com/yito0000/repowiki/internal/reference"
-	"github.com/yito0000/repowiki/internal/registry"
-	"github.com/yito0000/repowiki/internal/testdesign"
+	"github.com/yito0000/repowiki/internal/graph/registry"
 
-	"github.com/yito0000/repowiki/internal/config"
-	"github.com/yito0000/repowiki/internal/designdoc"
-	"github.com/yito0000/repowiki/internal/render"
-	"github.com/yito0000/repowiki/internal/vcs"
+	"github.com/yito0000/repowiki/internal/generate/designdoc"
+	"github.com/yito0000/repowiki/internal/output/render"
+	"github.com/yito0000/repowiki/internal/platform/config"
+	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
 
 // version は .evidence.json と --version に出す repowiki の版。
