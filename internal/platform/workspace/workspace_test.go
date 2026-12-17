@@ -48,6 +48,7 @@ func TestEnsureGitignore_Keeps(t *testing.T) {
 // 読み書きする場所を足すときは、ここに File を足して使う。利用者に見せる文の中のパス（空白を含む文字列）は数えない。
 func TestOnlyWorkspaceNamesItsFiles(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
+	self := filepath.Join(root, "internal", "platform", "workspace")
 	var found []string
 	for _, top := range []string{"cmd", "internal"} {
 		err := filepath.WalkDir(filepath.Join(root, top), func(p string, d fs.DirEntry, err error) error {
@@ -55,7 +56,7 @@ func TestOnlyWorkspaceNamesItsFiles(t *testing.T) {
 				return err
 			}
 			if d.IsDir() {
-				if d.Name() == "testdata" || d.Name() == "workspace" {
+				if d.Name() == "testdata" || p == self {
 					return filepath.SkipDir
 				}
 				return nil
@@ -73,6 +74,7 @@ func TestOnlyWorkspaceNamesItsFiles(t *testing.T) {
 					return true
 				}
 				s, _ := strconv.Unquote(lit.Value)
+				s = strings.TrimPrefix(s, "./")
 				if !strings.ContainsAny(s, " \t\n") && (s == Dir || strings.HasPrefix(s, Dir+"/")) {
 					found = append(found, filepath.ToSlash(p)+": "+lit.Value)
 				}
