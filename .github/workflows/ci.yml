@@ -27,7 +27,7 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
-  # 要約の実行器か、それが使う再試行、利用上限の監視、キャッシュを変えた PR では、場面を生成する fuzz を 60 秒流す
+  # 要約の実行器か、それが使う再試行、利用上限の監視、キャッシュ、fuzz テスト自身を変えた PR では、場面を生成する fuzz を 60 秒流す
   fuzz-summarize:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -42,7 +42,7 @@ jobs:
       - env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$PR_BASE" HEAD -- internal/summarize/summarize.go internal/llm/llm.go internal/llm/usage.go internal/cache/cache.go; then
+          if git diff --quiet "$PR_BASE" HEAD -- internal/summarize/summarize.go internal/summarize/scheduler_fuzz_test.go internal/llm/llm.go internal/llm/usage.go internal/cache/cache.go; then
             echo "要約の実行器とその依存に変更がないので飛ばす"
             exit 0
           fi
