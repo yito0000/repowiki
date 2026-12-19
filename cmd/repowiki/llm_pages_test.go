@@ -26,6 +26,7 @@ import (
 
 func main() {
 	http.HandleFunc("/orders", list)
+	http.HandleFunc("GET /orders/{id}", show)
 	http.ListenAndServe(":8080", nil)
 }
 
@@ -35,6 +36,8 @@ func list(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	}
 }
+
+func show(w http.ResponseWriter, r *http.Request) {}
 `,
 		"order/order.go": `// Package order has the orders.
 package order
@@ -115,6 +118,7 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		{"機能", "reference/everything.md", "LLM purpose of feature:everything"},
 		{"ドメインの型", "design/domain-model.md", "LLM role of example.com/shop/order#Order"},
 		{"ユースケース", "design/usecases.md", "LLM flow of http:example.com/shop#main ANY /orders"},
+		{"利用の流れ", "design/usage-flows.md", "## Everyday use\n\nSomeone gets it done."},
 		{"ビジネスの規則", "design/business-logic.md", "LLM rule of example.com/shop/order#Order.Validate"},
 		{"テストのケース", "modules/example.com/shop/pkg/order/index.md", "LLM cases of test:example.com/shop/order#TestValidate"},
 		{"エンドポイント", "design/api.md", "LLM io of http:example.com/shop#main ANY /orders"},
