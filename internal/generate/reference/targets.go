@@ -9,16 +9,19 @@ import (
 
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // Key は機能の一覧の YAML のキー。
 const Key = "features"
 
-// Header は features.yaml の先頭に書くコメント。
-const Header = "# repowiki が入口、設定のキー、公開 API を束ねた機能。書き換えると次の生成の入力になる。\n" +
-	"# slug はページの URL になるので、title だけを変えれば表示名だけが変わる。title は用語集としてほかのページの生成にも渡るので、変えるとそれらも作り直される。\n" +
-	"# members にはパッケージの ID も書け、そのパッケージの公開された関数と型すべてを指す。excluded に書いたノードは check で報告しない。\n"
+// Header は features.yaml の先頭に書くコメントを返す。
+func Header(lang i18n.Lang) string {
+	return lang.T("# repowiki が入口、設定のキー、公開 API を束ねた機能。書き換えると次の生成の入力になる。\n" +
+		"# slug はページの URL になるので、title だけを変えれば表示名だけが変わる。title は用語集としてほかのページの生成にも渡るので、変えるとそれらも作り直される。\n" +
+		"# members にはパッケージの ID も書け、そのパッケージの公開された関数と型すべてを指す。excluded に書いたノードは check で報告しない。\n")
+}
 
 // Kinds は features.yaml の members に入れてよいノードの種類。
 var Kinds = []graph.NodeKind{
