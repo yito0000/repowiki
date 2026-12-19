@@ -28,57 +28,17 @@ const callBudget = 2.0
 const componentsHeader = "# repowiki がパッケージを束ねたコンポーネント。書き換えると次の生成の入力になる。\n" +
 	"# slug はページのアンカーになるので、title だけを変えれば表示名だけが変わる。\n"
 
-// llmOutput は LLM が書いたものの集まり。
+// llmOutput は工程 2〜9 の結果。ページに載せるものと、プロダクト概要の呼び出しに引き継ぐもの。
 type llmOutput struct {
-	summaries    *render.Summaries
-	descriptions map[string][]llm.Block
-	// jobs はジョブのノード ID ごとの、ジョブが作るものと出す先の説明。
-	jobs map[string][]llm.Block
-	// tables はテーブルのノード ID ごとの用途の説明。
-	tables map[string][]llm.Block
-	// infra は IaC のリソースのノード ID ごとの説明。
-	infra map[string][]llm.Block
-	// features はパッケージの ID を展開した機能の一覧、featureDesc は機能の slug ごとのブロック、unsorted は --frozen で一覧に足さなかった対象。
-	features    *registry.Registry
-	featureDesc map[string][]llm.Block
-	unsorted    []string
-	// domain はドメインの型の一覧、domainDesc は型のノード ID ごとの説明。
-	domain     *registry.Registry
-	domainDesc map[string][]llm.Block
-	// tests はテスト関数のノード ID ごとのケースと分岐の判断。
-	tests map[string][]llm.Block
-	// usecases はユースケースの ID ごとの流れの説明、rules は規則に選ばれた関数の ID ごとの説明。
-	usecases, rules map[string][]llm.Block
-	// api は API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。
-	api map[string][]llm.Block
+	out *render.LLMOutput
 	// moduleKeys はモジュール要約のキー、pageKeys は設計書のページのパスごとの、LLM の呼び出しのキーをまとめたもの。
 	// プロダクト概要のキーの材料にする。
 	moduleKeys map[string]string
 	pageKeys   map[string]string
 	// failed は、失敗した呼び出しがあったこと。ページは書き出し、失敗した部分は次の実行で呼び直す。
 	failed bool
-	// opts と mon はプロダクト概要の呼び出しに引き継ぐ。
-	opts summarize.Options
-	mon  *llm.UsageMonitor
-}
-
-// fill は、LLM が書いたものをページの組み立てに渡す。
-func (lo *llmOutput) fill(site *render.Site, comps *registry.Registry) {
-	site.Summaries = lo.summaries
-	site.Components = comps
-	site.ComponentDescriptions = lo.descriptions
-	site.BuildDeployDescriptions = lo.jobs
-	site.TableDescriptions = lo.tables
-	site.InfraDescriptions = lo.infra
-	site.Features = lo.features
-	site.FeatureDescriptions = lo.featureDesc
-	site.UnsortedFeatures = lo.unsorted
-	site.APIDescriptions = lo.api
-	site.Domain = lo.domain
-	site.DomainDescriptions = lo.domainDesc
-	site.UseCaseDescriptions = lo.usecases
-	site.Rules = lo.rules
-	site.TestJudgments = lo.tests
+	opts   summarize.Options
+	mon    *llm.UsageMonitor
 }
 
 // llmOptions は LLM の工程に共通の設定を組み立てる。通常の実行と --dry-run で同じものを使い、キャッシュキーをそろえる。
@@ -198,7 +158,7 @@ func summarizeRepo(ctx context.Context, req GenerateRequest, s settings, repo st
 		if !req.Frozen && len(u.comps.Unassigned(g.pkgIDs)) > 0 {
 			left++
 		}
-		if lo.descriptions == nil {
+		if lo.out.ComponentDescriptions == nil {
 			left++
 		}
 		// プロダクト概要はほかの呼び出しの後の一回
@@ -389,21 +349,24 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 
 	left := jobs.Left + tables.Left + infraDesc.Left + featureDesc.Left + apiDesc.Left + domainDesc.Left + ucDesc.Left + ruleDesc.Left + testJudge.Left
 	return &llmOutput{
-		summaries:    &render.Summaries{Files: result.Files, Packages: result.Packages, Modules: result.Modules, Missing: result.Missing},
-		descriptions: descriptions,
-		jobs:         jobs.Jobs,
-		tables:       tables.Tables,
-		infra:        infraDesc.Resources,
-		features:     grp.expanded,
-		featureDesc:  featureDesc.Features,
-		unsorted:     grp.unsorted,
-		api:          apiDesc.Endpoints,
-		domain:       u.domain,
-		domainDesc:   domainDesc.Types,
-		usecases:     ucDesc.Blocks,
-		rules:        ruleDesc.Blocks,
-		tests:        testJudge.Blocks,
-		moduleKeys:   result.ModuleKeys,
+		out: &render.LLMOutput{
+			Summaries:               render.Summaries{Files: result.Files, Packages: result.Packages, Modules: result.Modules, Missing: result.Missing},
+			Components:              u.comps,
+			ComponentDescriptions:   descriptions,
+			Features:                grp.expanded,
+			FeatureDescriptions:     featureDesc.Features,
+			UnsortedFeatures:        grp.unsorted,
+			Domain:                  u.domain,
+			DomainDescriptions:      domainDesc.Types,
+			BuildDeployDescriptions: jobs.Jobs,
+			TableDescriptions:       tables.Tables,
+			InfraDescriptions:       infraDesc.Resources,
+			APIDescriptions:         apiDesc.Endpoints,
+			UseCaseDescriptions:     ucDesc.Blocks,
+			Rules:                   ruleDesc.Blocks,
+			TestJudgments:           testJudge.Blocks,
+		},
+		moduleKeys: result.ModuleKeys,
 		pageKeys: map[string]string{
 			designdoc.ArchitecturePath:   summarize.PageKey(componentsKey),
 			designdoc.BuildDeployPath:    summarize.PageKey(jobs.Keys...),
@@ -424,10 +387,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 // describeOverview は工程 10（プロダクト概要）である。ほかのすべての要約とページを決めた後に、目的と入口を書かせて site に渡す。
 // 利用上限で止まったら ErrUsageLimit を返す。失敗したら failed を true にする。
 func describeOverview(ctx context.Context, req GenerateRequest, s settings, lo *llmOutput, site *render.Site) (failed bool, err error) {
-	in := summarize.OverviewInput{Modules: lo.summaries.Modules, ModuleKeys: lo.moduleKeys}
-	if lo.features != nil {
-		in.Features = lo.features.Units
-	}
+	in := summarize.OverviewInput{Modules: lo.out.Summaries.Modules, ModuleKeys: lo.moduleKeys, Features: lo.out.Features.Units}
 	for _, p := range site.Pages() {
 		in.Pages = append(in.Pages, summarize.OverviewPage{Path: p.Path, Title: p.Title, Lead: p.Lead, Key: lo.pageKeys[p.Path]})
 	}
@@ -443,7 +403,7 @@ func describeOverview(ctx context.Context, req GenerateRequest, s settings, lo *
 		req.Warn(usageStopMessage(lo.mon, s.usageLimit, "describing the product overview", res.Left))
 		return false, ErrUsageLimit
 	}
-	site.Overview = res.Blocks
+	site.LLM.Overview = res.Blocks
 	for _, fl := range res.Failed {
 		req.Warn("describing the product overview failed: " + fl)
 		return true, nil

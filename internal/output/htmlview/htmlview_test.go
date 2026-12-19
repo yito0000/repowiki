@@ -32,7 +32,10 @@ func fixtureWiki(t *testing.T) (repo, wiki string) {
 	if err := ci.Analyze(repo, res.Graph, nil); err != nil {
 		t.Fatal(err)
 	}
-	s := &render.Site{Graph: res.Graph, RepoRoot: repo, OutDir: wiki, GOOS: res.GOOS, GOARCH: res.GOARCH, Repowiki: "v0.0.0-test", GoVersion: "go1.27.0"}
+	s := &render.Site{
+		Facts:   render.Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
+		Options: render.Options{OutDir: wiki, Repowiki: "v0.0.0-test"},
+	}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)

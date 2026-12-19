@@ -59,8 +59,8 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	}
 	p.heading(1, "プロダクト概要")
 	p.para("このリポジトリの目的と入口、生成した文書への目次を示す。", modIDs...)
-	if s.Overview != nil {
-		s.llmBlocks(l, p, 2, overviewSectionTitles, s.Overview)
+	if s.LLM != nil {
+		s.llmBlocks(l, p, 2, overviewSectionTitles, s.LLM.Overview)
 	}
 
 	p.heading(2, "目次")

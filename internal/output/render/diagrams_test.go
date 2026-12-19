@@ -55,7 +55,7 @@ func TestDiagrams_EmptyList(t *testing.T) {
 	// 図のないリポジトリの生成でも空の一覧が書かれる
 	g := graph.New()
 	g.AddNode(graph.Node{ID: "mod:example.com/r", Kind: graph.KindModule, Data: &graph.ModuleData{Path: "example.com/r", Dir: "."}})
-	files, err := (&Site{Graph: g, RepoRoot: "/repo", OutDir: "/repo/wiki"}).Build()
+	files, err := (&Site{Facts: Facts{Graph: g, RepoRoot: "/repo"}, Options: Options{OutDir: "/repo/wiki"}}).Build()
 	if err != nil {
 		t.Fatal(err)
 	}

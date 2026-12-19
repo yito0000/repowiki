@@ -46,12 +46,13 @@ func newFixture(t *testing.T) *fixture {
 		return llm.Block{Kind: llm.Paragraph, Section: "overview", Text: text, Basis: llm.Judgment, Evidence: ev}
 	}
 	site := &render.Site{
-		Graph: g, RepoRoot: repo, OutDir: f.out, GOOS: "linux", GOARCH: "amd64", Repowiki: "v0.0.0-test", GoVersion: goVersion,
-		Summaries: &render.Summaries{Packages: map[string][]llm.Block{"example.com/mod/core": {
+		Facts:   render.Facts{Graph: g, RepoRoot: repo, GOOS: "linux", GOARCH: "amd64", GoVersion: goVersion},
+		Options: render.Options{OutDir: f.out, Repowiki: "v0.0.0-test"},
+		LLM: &render.LLMOutput{Summaries: render.Summaries{Packages: map[string][]llm.Block{"example.com/mod/core": {
 			j("Callers call the `Run` method of `Runner.Run`.", "example.com/mod/core#Runner.Run"),
 			j("`Runner` has a method `Run`.", "example.com/mod/core#Runner"),
 			j("The package also offers `Execute`.", "example.com/mod/core"),
-		}}},
+		}}}},
 	}
 	files, err := site.Build()
 	if err != nil {

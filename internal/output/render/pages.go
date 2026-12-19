@@ -24,12 +24,12 @@ func (s *Site) modulePage(l linker, m graph.Node) *page {
 		intro += "（`go " + md.GoVersion + "`）"
 	}
 	p.para("モジュールの定義："+intro, m.ID)
-	if s.Summaries != nil {
-		if s.Summaries.Missing[m.ID] {
+	if s.LLM != nil {
+		if s.LLM.Summaries.Missing[m.ID] {
 			p.heading(2, "概要")
 			p.item("モジュールの要約は、LLM の呼び出しが失敗したため欠けている。", m.ID)
 		} else {
-			s.llmBlocks(l, p, 2, moduleSectionTitles, s.Summaries.Modules[m.ID])
+			s.llmBlocks(l, p, 2, moduleSectionTitles, s.LLM.Summaries.Modules[m.ID])
 		}
 	}
 
@@ -165,7 +165,7 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 	}
 
 	files := s.packageFiles(pkg)
-	if s.Summaries != nil {
+	if s.LLM != nil {
 		s.packageSummary(l, p, md.Path, pd.ImportPath, pkg, files)
 	}
 	var built []graph.Node // ビルドに含まれたファイル
@@ -241,7 +241,7 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 		cov = &c
 	}
 	p.blocks = append(p.blocks, testdesign.Section(testdesign.SectionInput{
-		Graph: s.Graph, Links: l, Page: p.path, Level: 2, Package: pkg, Judgments: s.TestJudgments, Coverage: cov,
+		Graph: s.Graph, Links: l, Page: p.path, Level: 2, Package: pkg, Judgments: s.llmOutput().TestJudgments, Coverage: cov,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	})...)
 
@@ -381,17 +381,17 @@ func directiveTool(cmd string) string {
 
 // packageSummary はパッケージ要約と、独立したページにしないファイルの要約を書く。欠けた要約はそのことを書く。
 func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg graph.Node, files []graph.Node) {
-	if s.Summaries.Missing[pkg.ID] {
+	if s.LLM.Summaries.Missing[pkg.ID] {
 		p.heading(2, "概要")
 		p.item("パッケージの要約は、LLM の呼び出しが失敗したため欠けている。", pkg.ID)
 	} else {
-		s.llmBlocks(l, p, 2, packageSectionTitles, s.Summaries.Packages[pkg.ID])
+		s.llmBlocks(l, p, 2, packageSectionTitles, s.LLM.Summaries.Packages[pkg.ID])
 	}
 
 	p.heading(2, "ファイルの解説")
 	var missing []graph.Node
 	for _, f := range files {
-		if s.Summaries.Missing[f.ID] {
+		if s.LLM.Summaries.Missing[f.ID] {
 			missing = append(missing, f)
 			continue
 		}
@@ -400,7 +400,7 @@ func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg
 			p.para("解説は "+mdLink(f.Name+" のページ", l.page(p.path, FilePagePath(modPath, importPath, f.Name)))+" にある。", f.ID)
 			continue
 		}
-		blocks := s.Summaries.Files[f.ID]
+		blocks := s.LLM.Summaries.Files[f.ID]
 		if len(blocks) == 0 {
 			continue
 		}

@@ -202,8 +202,8 @@ func Generate(ctx context.Context, req GenerateRequest) (GenerateResult, error) 
 			return GenerateResult{}, err
 		}
 		partial = lo.failed
-		lo.fill(site, u.comps)
-		if err := splitReference(req, repo, an, lo, site); err != nil {
+		site.LLM = lo.out
+		if err := splitReference(req, repo, an, site); err != nil {
 			return GenerateResult{}, err
 		}
 		if !req.Frozen {
@@ -261,23 +261,6 @@ func assemble(ctx context.Context, req GenerateRequest, s settings, repo, out st
 		}
 		filePages = kept
 	}
-	site := &render.Site{
-		Graph:     an.Graph,
-		RepoRoot:  repo,
-		OutDir:    out,
-		Pkgsite:   render.PkgsiteOptions{Mode: s.cfg.Pkgsite, PseudoVersion: s.cfg.PkgsitePseudoVersion},
-		VCS:       vcs.Read(ctx, repo),
-		GOOS:      an.GOOS,
-		GOARCH:    an.GOARCH,
-		Repowiki:  req.Version,
-		GoVersion: an.GoVersion,
-		FilePages: filePages,
-		MaxNodes:  s.llm.DiagramMaxNodes,
-		// ユースケースのシーケンス図は --no-llm でも描く
-		SequenceDepth: s.llm.SequenceMaxDepth,
-		CHA:           an.CallGraph == golang.CallGraphCHA,
-	}
-
 	recordedDB, err := render.LoadSplitDatabases(repo)
 	if err != nil {
 		return nil, pageLayout{}, fmt.Errorf("%s: %w", workspace.Pages, err)
@@ -286,10 +269,30 @@ func assemble(ctx context.Context, req GenerateRequest, s settings, repo, out st
 	for _, id := range heldDB {
 		req.Warn(fmt.Sprintf("--frozen: the database %s has more than %d tables but is not in %s; its tables stay in one page", id, designdoc.SplitTables, workspace.Pages))
 	}
-	site.DBSources = an.Schema.Sources
-	site.SplitDatabases = splitDB
-	site.Frozen = req.Frozen
-	site.InferForeignKeys = s.cfg.InferForeignKeys
+	site := &render.Site{
+		Facts: render.Facts{
+			Graph:     an.Graph,
+			RepoRoot:  repo,
+			VCS:       vcs.Read(ctx, repo),
+			GOOS:      an.GOOS,
+			GOARCH:    an.GOARCH,
+			GoVersion: an.GoVersion,
+			CHA:       an.CallGraph == golang.CallGraphCHA,
+			DBSources: an.Schema.Sources,
+		},
+		Options: render.Options{
+			OutDir:           out,
+			Repowiki:         req.Version,
+			Pkgsite:          render.PkgsiteOptions{Mode: s.cfg.Pkgsite, PseudoVersion: s.cfg.PkgsitePseudoVersion},
+			FilePages:        filePages,
+			SplitDatabases:   splitDB,
+			Frozen:           req.Frozen,
+			InferForeignKeys: s.cfg.InferForeignKeys,
+			MaxNodes:         s.llm.DiagramMaxNodes,
+			// ユースケースのシーケンス図は --no-llm でも描く
+			SequenceDepth: s.llm.SequenceMaxDepth,
+		},
+	}
 	if req.WithCoverage {
 		site.Coverage = coverage(ctx, repo, an, req.Warn)
 	}
@@ -297,7 +300,7 @@ func assemble(ctx context.Context, req GenerateRequest, s settings, repo, out st
 }
 
 // splitReference は、機能別リファレンスをモジュールごとに分けるかを決める。--frozen でなければ .repowiki/pages.yaml に記録する。
-func splitReference(req GenerateRequest, repo string, an *analysis, lo *llmOutput, site *render.Site) error {
+func splitReference(req GenerateRequest, repo string, an *analysis, site *render.Site) error {
 	recorded, err := render.LoadSplitReference(repo)
 	if err != nil {
 		return fmt.Errorf("%s: %w", workspace.Pages, err)
@@ -308,7 +311,7 @@ func splitReference(req GenerateRequest, repo string, an *analysis, lo *llmOutpu
 			req.Warn(fmt.Sprintf("--frozen: the modules are released with independent versions, but the reference is not split because %s has no split_reference", workspace.Pages))
 			split = reference.Split{}
 		} else {
-			for _, m := range referenceMoves(an.Graph, lo.features, split) {
+			for _, m := range referenceMoves(an.Graph, site.LLM.Features, split) {
 				req.Log("the reference is split by module; moved " + m)
 			}
 		}
