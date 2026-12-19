@@ -94,9 +94,8 @@ type settings struct {
 	usageLimit  int
 }
 
-// lang は、ページと .repowiki/ の一覧に書く固定の文言の言語を返す。
-// 対訳がそろうまで、設定によらず日本語にする。
-func (s settings) lang() i18n.Lang { return i18n.Ja }
+// lang は、ページと .repowiki/ の一覧に書く固定の文言の言語を返す。設定になければ、LLM の本文と同じ既定の言語にする。
+func (s settings) lang() i18n.Lang { return i18n.Of(s.llm.Language) }
 
 // loadSettings は .repowiki/config.yaml を読み、フラグの指定を重ねる。
 func loadSettings(req GenerateRequest, repo string) (settings, error) {

@@ -1,8 +1,8 @@
-# DB 設計
+# Database design
 
-スキーマ定義 `db/schema.sql` から組み立てた 2 のテーブルの ER 図とテーブル定義書を示す。
+This page shows the ER diagram and table definitions built from the schema definition `db/schema.sql` (tables: 2).
 
-## ER 図
+## ER diagram
 
 ```mermaid
 erDiagram
@@ -16,44 +16,44 @@ erDiagram
   e1 }o--|| e0 : "customer_id"
 ```
 
-## テーブル定義
+## Table definitions
 
 ### customers
 
-定義：[`db/schema.sql`](../../db/schema.sql#L1)
+Defined in [`db/schema.sql`](../../db/schema.sql#L1)
 
-#### 列
+#### Columns
 
-| 列 | 型 | NULL | 既定値 | キー | コメント |
+| Column | Type | NULL | Default | Key | Comment |
 | --- | --- | --- | --- | --- | --- |
-| `id` | `bigint unsigned` | 不可 | `AUTO_INCREMENT` | PK |  |
-| `name` | `varchar(255)` | 不可 |  |  |  |
+| `id` | `bigint unsigned` | No | `AUTO_INCREMENT` | PK |  |
+| `name` | `varchar(255)` | No |  |  |  |
 
-#### インデックスと制約
+#### Indexes and constraints
 
-| 名前 | 種類 | 列 | 定義 |
+| Name | Kind | Columns | Definition |
 | --- | --- | --- | --- |
-|  | 主キー | `id` |  |
+|  | Primary key | `id` |  |
 
 ### orders
 
-定義：[`db/schema.sql`](../../db/schema.sql#L7)
+Defined in [`db/schema.sql`](../../db/schema.sql#L7)
 
-コメント：orders placed by customers
+Comment: orders placed by customers
 
-#### 列
+#### Columns
 
-| 列 | 型 | NULL | 既定値 | キー | コメント |
+| Column | Type | NULL | Default | Key | Comment |
 | --- | --- | --- | --- | --- | --- |
-| `id` | `bigint unsigned` | 不可 | `AUTO_INCREMENT` | PK |  |
-| `customer_id` | `bigint unsigned` | 不可 |  | FK → `customers.id` |  |
-| `status` | `enum('pending', 'paid', 'shipped')` | 不可 | `'pending'` |  |  |
-| `created_at` | `datetime` | 不可 | `CURRENT_TIMESTAMP` |  |  |
+| `id` | `bigint unsigned` | No | `AUTO_INCREMENT` | PK |  |
+| `customer_id` | `bigint unsigned` | No |  | FK → `customers.id` |  |
+| `status` | `enum('pending', 'paid', 'shipped')` | No | `'pending'` |  |  |
+| `created_at` | `datetime` | No | `CURRENT_TIMESTAMP` |  |  |
 
-#### インデックスと制約
+#### Indexes and constraints
 
-| 名前 | 種類 | 列 | 定義 |
+| Name | Kind | Columns | Definition |
 | --- | --- | --- | --- |
-|  | 主キー | `id` |  |
-| `fk_orders_customer` | 外部キー | `customer_id` | → `customers` (`id`) |
-| [`idx_orders_customer_id`](../../db/schema.sql#L7) | インデックス | `customer_id` |  |
+|  | Primary key | `id` |  |
+| `fk_orders_customer` | Foreign key | `customer_id` | → `customers` (`id`) |
+| [`idx_orders_customer_id`](../../db/schema.sql#L7) | Index | `customer_id` |  |

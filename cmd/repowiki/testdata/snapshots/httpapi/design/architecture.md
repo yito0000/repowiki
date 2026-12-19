@@ -1,8 +1,8 @@
-# アーキテクチャ設計
+# Architecture
 
-パッケージの import の関係から、リポジトリの構成と依存の向きを示す。
+This page shows how the repository is structured and which way its dependencies point, based on the imports between packages.
 
-## パッケージ間の依存
+## Dependencies between packages
 
 ```mermaid
 flowchart LR
@@ -14,11 +14,11 @@ flowchart LR
   n0 --> n3
 ```
 
-## import の一覧
+## Imports
 
-| パッケージ | import するリポジトリ内のパッケージ |
+| Package | Imported packages in this repository |
 | --- | --- |
-| [example.com/httpapi](../modules/example.com/httpapi/pkg/index.md) | [example.com/httpapi/api](../modules/example.com/httpapi/pkg/api/index.md)、[example.com/httpapi/legacy](../modules/example.com/httpapi/pkg/legacy/index.md) |
+| [example.com/httpapi](../modules/example.com/httpapi/pkg/index.md) | [example.com/httpapi/api](../modules/example.com/httpapi/pkg/api/index.md), [example.com/httpapi/legacy](../modules/example.com/httpapi/pkg/legacy/index.md) |
 | [example.com/httpapi/api](../modules/example.com/httpapi/pkg/api/index.md) |  |
 | [example.com/httpapi/gen](../modules/example.com/httpapi/pkg/gen/index.md) |  |
 | [example.com/httpapi/legacy](../modules/example.com/httpapi/pkg/legacy/index.md) |  |

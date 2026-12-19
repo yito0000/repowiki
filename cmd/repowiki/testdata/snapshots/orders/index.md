@@ -1,19 +1,19 @@
-# プロダクト概要
+# Product overview
 
-このリポジトリの目的と入口、生成した文書への目次を示す。
+This page gives the purpose and entry points of the repository and links to the generated documents.
 
-## 目次
+## Contents
 
-### 設計書
+### Design documents
 
-- [アーキテクチャ設計](design/architecture.md)
+- [Architecture](design/architecture.md)
 
-- [DB 設計](design/database.md)
+- [Database design](design/database.md)
 
-- [ユースケース](design/usecases.md)
+- [Use cases](design/usecases.md)
 
-### モジュール
+### Modules
 
-| モジュール | ディレクトリ |
+| Module | Directory |
 | --- | --- |
 | [example.com/orders](modules/example.com/orders/index.md) | `.` |

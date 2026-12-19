@@ -1,23 +1,23 @@
 # example.com/httpapi/legacy
 
-モジュール [example.com/httpapi](../../index.md)、ディレクトリ [legacy](../../../../../../legacy)
+Module [example.com/httpapi](../../index.md), directory [legacy](../../../../../../legacy)
 
 Package legacy serves the old API under /legacy/.
 
-## 公開 API
+## Public API
 
-| 宣言 | 種類 | 概要 |
+| Declaration | Kind | Overview |
 | --- | --- | --- |
-| [`func Handler() http.Handler`](../../../../../../legacy/legacy.go#L7) | 関数 | Handler returns the handler of the old API. |
+| [`func Handler() http.Handler`](../../../../../../legacy/legacy.go#L7) | Function | Handler returns the handler of the old API. |
 
-## 依存先のパッケージ
+## Imported packages
 
-| パッケージ | 種別 |
+| Package | Origin |
 | --- | --- |
-| `net/http` | 標準ライブラリ |
+| `net/http` | Standard library |
 
-## ファイル
+## Files
 
-| ファイル | 行数 | 宣言 | 備考 |
+| File | Lines | Declarations | Remarks |
 | --- | --- | --- | --- |
 | [legacy.go](../../../../../../legacy/legacy.go#L1) | 12 | 1 |  |

@@ -1,10 +1,10 @@
 # example.com/orders
 
-モジュールの定義：[go.mod](../../../../go.mod#L1)（`go 1.22`）
+Module definition: [go.mod](../../../../go.mod#L1) (`go 1.22`)
 
-## パッケージ
+## Packages
 
-| パッケージ | 概要 |
+| Package | Overview |
 | --- | --- |
 | [example.com/orders/cmd/seed](pkg/cmd/seed/index.md) | Command seed fills the local database with sample data. |
 | [example.com/orders/seed](pkg/seed/index.md) | Package seed fills the database with sample data, from the seed command and from tests. |
