@@ -1,12 +1,12 @@
-# API 仕様
+# API specification
 
-コードから検出したエンドポイントと gRPC のサービスの一覧。入出力は、リポジトリ内の API 定義（OpenAPI 定義と .proto）と結ばれたものは定義から、結ばれていないものはハンドラのコードを読んだ LLM の判断として書く。
+This page lists the HTTP endpoints and gRPC services found in the code. Requests and responses come from the API definitions in the repository (OpenAPI and .proto) where they match the code. Otherwise they are the LLM's judgment from reading the handler.
 
 ## HTTP
 
-| メソッド | パス | 登録 | ハンドラ | 入出力 | 備考 |
+| Method | Path | Registered by | Handler | Request and response | Remarks |
 | --- | --- | --- | --- | --- | --- |
-| ANY | `/` | [`main`](../../main.go#L20) | 外部の [`mux.Router`](https://pkg.go.dev/github.com/gorilla/mux#Router) |  | 外部のハンドラの振る舞いは書かない |
+| ANY | `/` | [`main`](../../main.go#L20) | external [`mux.Router`](https://pkg.go.dev/github.com/gorilla/mux#Router) |  | The behavior of external handlers is not described |
 | GET | `/healthz` | [`main`](../../main.go#L20) | [`Health`](../../api/api.go#L35) |  |  |
 | ANY | `/legacy/*` | [`routes`](../../main.go#L13) | [`Handler`](../../legacy/legacy.go#L7) |  |  |
 | ANY | `/legacy/orders` | [`Handler`](../../legacy/legacy.go#L7) |  |  |  |

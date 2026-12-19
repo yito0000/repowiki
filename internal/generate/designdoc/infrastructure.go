@@ -2,12 +2,12 @@ package designdoc
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -44,19 +44,20 @@ func Infrastructure(in InfrastructureInput) *Page {
 		return nil
 	}
 	p := &Page{Path: InfrastructurePath}
-	p.heading(1, "インフラ構成")
+	lang := l.Lang()
+	p.heading(1, lang.T("インフラ構成"))
 	var all []string
 	for _, n := range resources {
 		all = append(all, n.ID)
 	}
-	p.para("このページは、リポジトリにある IaC の定義（Terraform、Kubernetes のマニフェスト、Compose、Helm のチャート）から読み取った、意図している構成を示す。"+
-		"実環境の状態（"+code("terraform state")+"、クラウドの API、"+code("kubectl")+" で見える状態）ではなく、定義の外で変えたリソースは載らない。", all...)
+	p.para(lang.T("このページは、リポジトリにある IaC の定義（Terraform、Kubernetes のマニフェスト、Compose、Helm のチャート）から読み取った、意図している構成を示す。"+
+		"実環境の状態（`terraform state`、クラウドの API、`kubectl` で見える状態）ではなく、定義の外で変えたリソースは載らない。"), all...)
 
 	nodes := append(append([]graph.Node(nil), resources...), calls...)
-	p.heading(2, "ネットワーク構成図")
+	p.heading(2, lang.T("ネットワーク構成図"))
 	envs, split := presenceEnvs(resources)
 	if split {
-		p.para("環境によってリソースの有無が変わるので、環境ごとに図を分ける。", presenceIDs(resources)...)
+		p.para(lang.T("環境によってリソースの有無が変わるので、環境ごとに図を分ける。"), presenceIDs(resources)...)
 		for _, env := range envs {
 			p.heading(3, env)
 			var ns []graph.Node
@@ -71,7 +72,7 @@ func Infrastructure(in InfrastructureInput) *Page {
 		infraDiagram(p, in, nodes)
 	}
 
-	envDifferences(p, g, resources)
+	envDifferences(lang, p, resources)
 	gaps(p, g, l, resources, calls)
 	resourceList(p, in, resources, calls)
 	return p
@@ -127,9 +128,9 @@ func presentIn(n graph.Node, env string) bool {
 }
 
 // infraLabel は図と一覧に使うノードの表示名を返す。
-func infraLabel(n graph.Node) string {
+func infraLabel(lang i18n.Lang, n graph.Node) string {
 	if d, ok := graph.Data[*graph.InfraModuleCallData](n); ok {
-		return "module." + d.Name + "（外部）"
+		return lang.F("module.%s（外部）", d.Name)
 	}
 	d, _ := graph.Data[*graph.InfraResourceData](n)
 	switch d.System {
@@ -138,11 +139,10 @@ func infraLabel(n graph.Node) string {
 	case graph.InfraCompose:
 		return "service " + d.Name
 	}
-	label := n.Name
 	if d.Multiple {
-		label += "（複数）"
+		return lang.F("%s（複数）", n.Name)
 	}
-	return label
+	return n.Name
 }
 
 // containerOf は Terraform のリソースを入れるネットワークの枠を返す。サブネットを参照していればサブネット、なければ VPC。
@@ -171,6 +171,7 @@ func containerOf(g *graph.Graph, n graph.Node, shown map[string]bool) string {
 // ノードが上限を超えたら、参照の多い順に上限まで載せ、残りを図の下に並べる。
 func infraDiagram(p *Page, in InfrastructureInput, nodes []graph.Node) {
 	g := in.Graph
+	lang := in.Links.Lang()
 	limit := in.MaxNodes
 	if limit <= 0 {
 		limit = DefaultMaxNodes
@@ -231,10 +232,10 @@ func infraDiagram(p *Page, in InfrastructureInput, nodes []graph.Node) {
 		}
 		parent[n.ID] = group
 		if isContainer(n) {
-			groups = append(groups, mermaid.Group{ID: n.ID, Label: infraLabel(n), Parent: group})
+			groups = append(groups, mermaid.Group{ID: n.ID, Label: infraLabel(lang, n), Parent: group})
 			continue
 		}
-		gnodes = append(gnodes, mermaid.GroupedNode{Node: mermaid.Node{ID: n.ID, Label: infraLabel(n)}, Group: group})
+		gnodes = append(gnodes, mermaid.GroupedNode{Node: mermaid.Node{ID: n.ID, Label: infraLabel(lang, n)}, Group: group})
 	}
 	var edges []mermaid.Edge
 	for _, n := range shownNodes {
@@ -254,12 +255,12 @@ func infraDiagram(p *Page, in InfrastructureInput, nodes []graph.Node) {
 			names = append(names, code(n.Name))
 			rev = append(rev, n.ID)
 		}
-		p.para("図に載せていないリソース（参照の少ない "+strconv.Itoa(len(rest))+"）："+strings.Join(names, "、"), rev...)
+		p.para(lang.F("図に載せていないリソース（参照の少ない %d）：%s", len(rest), lang.Join(names)), rev...)
 	}
 }
 
 // envDifferences は、環境ごとに値か有無が違うリソースを表にする。
-func envDifferences(p *Page, g *graph.Graph, resources []graph.Node) {
+func envDifferences(lang i18n.Lang, p *Page, resources []graph.Node) {
 	envSet := map[string]bool{}
 	for _, n := range resources {
 		d, _ := graph.Data[*graph.InfraResourceData](n)
@@ -278,8 +279,8 @@ func envDifferences(p *Page, g *graph.Graph, resources []graph.Node) {
 		envs = append(envs, e)
 	}
 	sort.Strings(envs)
-	p.heading(2, "環境ごとの違い")
-	header := append([]string{"リソース", "属性", "既定"}, envs...)
+	p.heading(2, lang.T("環境ごとの違い"))
+	header := append([]string{lang.T("リソース"), lang.T("属性"), lang.T("既定")}, envs...)
 	p.header(header...)
 	for _, n := range resources {
 		d, _ := graph.Data[*graph.InfraResourceData](n)
@@ -312,16 +313,16 @@ func envDifferences(p *Page, g *graph.Graph, resources []graph.Node) {
 			}
 		}
 		if len(d.Presence) > 0 {
-			cells := []string{code(n.Name), "有無", ""}
+			cells := []string{code(n.Name), lang.T("有無"), ""}
 			distinct := map[bool]bool{}
 			for _, e := range envs {
 				cell := ""
 				for _, pr := range d.Presence {
 					if pr.Env == e {
 						distinct[pr.Present] = true
-						cell = "なし"
+						cell = lang.T("なし")
 						if pr.Present {
-							cell = "あり"
+							cell = lang.T("あり")
 						}
 					}
 				}
@@ -343,14 +344,15 @@ func codeOrEmpty(s string) string {
 
 // gaps は、図に含まれないものを書く。展開しない外部のモジュール、描画しない Helm のチャート、静的に決められない count と for_each。
 func gaps(p *Page, g *graph.Graph, l Links, resources, calls []graph.Node) {
-	p.heading(2, "図に含まれないもの")
+	lang := l.Lang()
+	p.heading(2, lang.T("図に含まれないもの"))
 	for _, c := range calls {
 		d, _ := graph.Data[*graph.InfraModuleCallData](c)
 		src := code(d.Source)
 		if d.Version != "" {
 			src += " " + code(d.Version)
 		}
-		p.item("外部のモジュール "+mdLink(code(c.Name), l.Source(p.Path, c.Location.File, c.Location.StartLine))+"（"+src+"）は展開しておらず、中のリソースは図に含まれない", c.ID)
+		p.item(lang.F("外部のモジュール %s（%s）は展開しておらず、中のリソースは図に含まれない", mdLink(code(c.Name), l.Source(p.Path, c.Location.File, c.Location.StartLine)), src), c.ID)
 	}
 	for _, n := range resources {
 		d, _ := graph.Data[*graph.InfraResourceData](n)
@@ -364,13 +366,14 @@ func gaps(p *Page, g *graph.Graph, l Links, resources, calls []graph.Node) {
 					kinds = append(kinds, t.Kind)
 				}
 			}
-			text := "Helm のチャート " + mdLink(code(d.Name), l.Source(p.Path, n.Location.File, 0)) + " はテンプレートを描画しておらず、中のリソースは図に含まれない"
+			chart := mdLink(code(d.Name), l.Source(p.Path, n.Location.File, 0))
 			if len(kinds) > 0 {
-				text += "（テンプレートに書かれた種類：" + codes(kinds) + "）"
+				p.item(lang.F("Helm のチャート %s はテンプレートを描画しておらず、中のリソースは図に含まれない（テンプレートに書かれた種類：%s）", chart, codes(lang, kinds)), n.ID)
+			} else {
+				p.item(lang.F("Helm のチャート %s はテンプレートを描画しておらず、中のリソースは図に含まれない", chart), n.ID)
 			}
-			p.item(text, n.ID)
 		case d.Undetermined:
-			p.item(code(n.Name)+" の "+code("count")+" か "+code("for_each")+" は静的に決められず、環境によって有無や数が変わる", n.ID)
+			p.item(lang.F("%s の `count` か `for_each` は静的に決められず、環境によって有無や数が変わる", code(n.Name)), n.ID)
 		}
 	}
 }
@@ -379,7 +382,8 @@ func gaps(p *Page, g *graph.Graph, l Links, resources, calls []graph.Node) {
 func resourceList(p *Page, in InfrastructureInput, resources, calls []graph.Node) {
 	g, l := in.Graph, in.Links
 	_ = g
-	p.heading(2, "リソースの一覧")
+	lang := l.Lang()
+	p.heading(2, lang.T("リソースの一覧"))
 	bySystem := map[string][]graph.Node{}
 	for _, n := range resources {
 		d, _ := graph.Data[*graph.InfraResourceData](n)
@@ -399,13 +403,13 @@ func resourceList(p *Page, in InfrastructureInput, resources, calls []graph.Node
 			return ns[i].ID < ns[j].ID
 		})
 		p.heading(3, st.title)
-		header := []string{"種類", "名前", "定義", "主な属性"}
+		header := []string{lang.T("種類"), lang.T("名前"), lang.T("定義"), lang.T("主な属性")}
 		if in.Descriptions != nil {
-			header = append(header, "説明")
+			header = append(header, lang.T("説明"))
 		}
 		p.header(header...)
 		for _, n := range ns {
-			cells := []string{resourceKind(n), code(n.Name), mdLink(n.Location.File, l.Source(p.Path, n.Location.File, n.Location.StartLine)), mainAttributes(n)}
+			cells := []string{resourceKind(n), code(n.Name), mdLink(n.Location.File, l.Source(p.Path, n.Location.File, n.Location.StartLine)), mainAttributes(lang, n)}
 			if in.Descriptions == nil {
 				p.row(cells, n.ID)
 				continue
@@ -439,7 +443,7 @@ func resourceKind(n graph.Node) string {
 }
 
 // mainAttributes は定数で書かれた属性を短く並べる。
-func mainAttributes(n graph.Node) string {
+func mainAttributes(lang i18n.Lang, n graph.Node) string {
 	if d, ok := graph.Data[*graph.InfraModuleCallData](n); ok {
 		s := code(d.Source)
 		if d.Version != "" {
@@ -464,5 +468,5 @@ func mainAttributes(n graph.Node) string {
 			break
 		}
 	}
-	return strings.Join(parts, "、")
+	return lang.Join(parts)
 }

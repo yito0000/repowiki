@@ -47,7 +47,7 @@ func newFixture(t *testing.T) *fixture {
 	}
 	site := &render.Site{
 		Facts:   render.Facts{Graph: g, RepoRoot: repo, GOOS: "linux", GOARCH: "amd64", GoVersion: goVersion},
-		Options: render.Options{OutDir: f.out, Repowiki: "v0.0.0-test"},
+		Options: render.Options{OutDir: f.out, Language: "ja", Repowiki: "v0.0.0-test"},
 		LLM: &render.LLMOutput{Summaries: render.Summaries{Packages: map[string][]llm.Block{"example.com/mod/core": {
 			j("Callers call the `Run` method of `Runner.Run`.", "example.com/mod/core#Runner.Run"),
 			j("`Runner` has a method `Run`.", "example.com/mod/core#Runner"),

@@ -1,8 +1,8 @@
-# アーキテクチャ設計
+# Architecture
 
-パッケージの import の関係から、リポジトリの構成と依存の向きを示す。
+This page shows how the repository is structured and which way its dependencies point, based on the imports between packages.
 
-## パッケージ間の依存
+## Dependencies between packages
 
 ```mermaid
 flowchart LR
@@ -14,10 +14,10 @@ flowchart LR
   n1 --> n2
 ```
 
-## import の一覧
+## Imports
 
-| パッケージ | import するリポジトリ内のパッケージ |
+| Package | Imported packages in this repository |
 | --- | --- |
-| [example.com/orders/cmd/seed](../modules/example.com/orders/pkg/cmd/seed/index.md) | [example.com/orders/seed](../modules/example.com/orders/pkg/seed/index.md)、[example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |
+| [example.com/orders/cmd/seed](../modules/example.com/orders/pkg/cmd/seed/index.md) | [example.com/orders/seed](../modules/example.com/orders/pkg/seed/index.md), [example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |
 | [example.com/orders/seed](../modules/example.com/orders/pkg/seed/index.md) | [example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |
 | [example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |  |

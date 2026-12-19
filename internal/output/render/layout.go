@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // IndexPagePath はプロダクト概要のページの、出力先からのパス。出力先の直下に置く。
@@ -23,10 +25,11 @@ func PackagePagePath(modulePath, importPath string) string {
 	return path.Join("modules", modulePath, "pkg", rel, "index.md")
 }
 
-// linker はページからほかのページとソースへの相対リンクを作る。
+// linker はページからほかのページとソースへの相対リンクを作り、固定の文言の言語を持つ。
 type linker struct {
 	repoRoot string // 絶対パス
 	outDir   string // 絶対パス
+	lang     i18n.Lang
 }
 
 // page は from のページから to のページ（どちらも出力先からのパス）への相対リンクを返す。
@@ -53,10 +56,12 @@ func (l linker) source(from, file string, line int) string {
 	return link
 }
 
-// Page と Source は designdoc.Links を満たすための公開の入り口。
+// Page、Source、Lang は designdoc.Links を満たすための公開の入り口。
 func (l linker) Page(from, to string) string { return l.page(from, to) }
 
 func (l linker) Source(from, file string, line int) string { return l.source(from, file, line) }
+
+func (l linker) Lang() i18n.Lang { return l.lang }
 
 func escapePath(p string) string {
 	return (&url.URL{Path: p}).EscapedPath()

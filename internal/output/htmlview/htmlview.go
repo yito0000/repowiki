@@ -18,6 +18,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/output/render"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // Options は HTML の組み立ての入力。パスはすべて絶対パス。
@@ -40,17 +41,15 @@ type Result struct {
 	Static map[string]int
 	// NoDiagrams は wiki の出力先に .diagrams.json がないことを示す。
 	NoDiagrams bool
+	// Lang は wiki の固定の文言の言語。HTML のラベルもこの言語で書く。
+	Lang i18n.Lang
 }
 
 // ErrNoEvidence は wiki の出力先に .evidence.json がないことを示す。
 var ErrNoEvidence = errors.New("no " + render.EvidenceFileName)
 
-// 根拠の種類の印。
-const (
-	labelJudgment = "LLM の判断"
-	labelDoc      = "文書の記載"
-	labelUnlisted = "一覧にない記述"
-)
+// UnlistedLabel は、.evidence.json に記録のないブロックに付ける印。
+func UnlistedLabel(lang i18n.Lang) string { return lang.T("一覧にない記述") }
 
 // HTMLPath はページの、HTML の出力先からのパスを返す（.md を .html に替える）。
 func HTMLPath(page string) string { return strings.TrimSuffix(page, ".md") + ".html" }
@@ -72,7 +71,8 @@ func Build(o Options) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", render.DiagramsFileName, err)
 	}
-	res := &Result{Files: map[string][]byte{}, Unlisted: map[string]int{}, Static: map[string]int{}, NoDiagrams: dg == nil}
+	lang := ev.Lang()
+	res := &Result{Files: map[string][]byte{}, Unlisted: map[string]int{}, Static: map[string]int{}, NoDiagrams: dg == nil, Lang: lang}
 	byHash := map[string]map[string]render.EvidenceBlock{}
 	for _, b := range ev.Blocks {
 		if byHash[b.Page] == nil {
@@ -109,14 +109,14 @@ func Build(o Options) (*Result, error) {
 		body := c.blocks(parsed[p])
 		if p == "index.md" {
 			// プロダクト概要は index.html になるので、すべてのページの一覧をその末尾に置く
-			body += "<section class=\"page-list\">\n<h2 id=\"all-pages\">ページの一覧</h2>\n" + pageTree(".", built, titles, "") + "</section>\n"
-			c.toc = append(c.toc, tocEntry{level: 2, id: "all-pages", text: "ページの一覧"})
+			body += "<section class=\"page-list\">\n<h2 id=\"all-pages\">" + lang.T("ページの一覧") + "</h2>\n" + pageTree(".", built, titles, "") + "</section>\n"
+			c.toc = append(c.toc, tocEntry{level: 2, id: "all-pages", text: lang.T("ページの一覧")})
 		}
-		res.Files[HTMLPath(p)] = []byte(document(p, titles[p], body, pageTree(path.Dir(p), built, titles, p), c.toc))
+		res.Files[HTMLPath(p)] = []byte(document(lang, p, titles[p], body, pageTree(path.Dir(p), built, titles, p), c.toc))
 	}
 	if _, ok := parsed["index.md"]; !ok {
-		body := "<h1 id=\"all-pages\">ページの一覧</h1>\n<section class=\"page-list\">\n" + pageTree(".", built, titles, "") + "</section>\n"
-		res.Files["index.html"] = []byte(document("index.md", "ページの一覧", body, pageTree(".", built, titles, "index.md"), nil))
+		body := "<h1 id=\"all-pages\">" + lang.T("ページの一覧") + "</h1>\n<section class=\"page-list\">\n" + pageTree(".", built, titles, "") + "</section>\n"
+		res.Files["index.html"] = []byte(document(lang, "index.md", lang.T("ページの一覧"), body, pageTree(".", built, titles, "index.md"), nil))
 	}
 	return res, nil
 }
@@ -139,16 +139,17 @@ type tocEntry struct {
 
 // document はページの HTML の全体を組み立てる。page は wiki の出力先からのパスで、資源への相対パスの計算に使う。
 // tree は左に置くページの一覧、toc は右に置くページの中の目次（h2 と h3）。
-func document(page, title, body, tree string, toc []tocEntry) string {
+// html 要素の lang は、viewer.js が図の操作のラベルの言語を決めるのにも使う。
+func document(lang i18n.Lang, page, title, body, tree string, toc []tocEntry) string {
 	up := strings.Repeat("../", strings.Count(page, "/"))
 	var sb strings.Builder
-	sb.WriteString("<!doctype html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n")
+	sb.WriteString("<!doctype html>\n<html lang=\"" + string(lang) + "\">\n<head>\n<meta charset=\"utf-8\">\n")
 	sb.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	sb.WriteString("<title>" + html.EscapeString(plainText(title)) + "</title>\n")
 	sb.WriteString("<link rel=\"stylesheet\" href=\"" + up + "assets/viewer.css?v=" + assetVersion + "\">\n</head>\n<body>\n")
-	sb.WriteString("<header class=\"top\"><button type=\"button\" class=\"nav-toggle\" aria-label=\"ページの一覧\" aria-controls=\"site-nav\" aria-expanded=\"false\">☰</button>" +
-		"<a class=\"home\" href=\"" + up + "index.html\">トップ</a> <span class=\"path\">" + html.EscapeString(page) + "</span></header>\n")
-	sb.WriteString("<div class=\"layout\">\n<nav class=\"site-nav\" id=\"site-nav\" aria-label=\"ページの一覧\">\n" + tree + "</nav>\n")
+	sb.WriteString("<header class=\"top\"><button type=\"button\" class=\"nav-toggle\" aria-label=\"" + lang.T("ページの一覧") + "\" aria-controls=\"site-nav\" aria-expanded=\"false\">☰</button>" +
+		"<a class=\"home\" href=\"" + up + "index.html\">" + lang.T("トップ") + "</a> <span class=\"path\">" + html.EscapeString(page) + "</span></header>\n")
+	sb.WriteString("<div class=\"layout\">\n<nav class=\"site-nav\" id=\"site-nav\" aria-label=\"" + lang.T("ページの一覧") + "\">\n" + tree + "</nav>\n")
 	sb.WriteString("<main>\n" + body + "</main>\n")
 	// 同じ文言の h3（「この規則を通るユースケース」など）は節ごとに繰り返されるので、目次には載せない
 	h3 := map[string]int{}
@@ -164,7 +165,7 @@ func document(page, title, body, tree string, toc []tocEntry) string {
 		}
 	}
 	if len(entries) > 1 {
-		sb.WriteString("<nav class=\"toc\" aria-label=\"このページの目次\">\n<div class=\"toc-title\">このページ</div>\n<ul>\n")
+		sb.WriteString("<nav class=\"toc\" aria-label=\"" + lang.T("このページの目次") + "\">\n<div class=\"toc-title\">" + lang.T("このページ") + "</div>\n<ul>\n")
 		for _, e := range entries {
 			fmt.Fprintf(&sb, "<li class=\"toc-h%d\"><a href=\"#%s\">%s</a></li>\n", e.level, html.EscapeString(e.id), html.EscapeString(plainText(e.text)))
 		}
@@ -276,13 +277,13 @@ func (c *converter) mark(b block.Block) (class, label string) {
 	eb, ok := c.evidence[b.Hash()]
 	if !ok {
 		c.res.Unlisted[c.page]++
-		return "unlisted", labelUnlisted
+		return "unlisted", UnlistedLabel(c.res.Lang)
 	}
 	switch eb.Basis {
 	case string(block.Judgment):
-		return "judgment", labelJudgment
+		return "judgment", c.res.Lang.T("LLM の判断")
 	case string(block.Doc):
-		return "doc", labelDoc
+		return "doc", c.res.Lang.T("文書の記載")
 	}
 	return "", ""
 }
@@ -370,18 +371,18 @@ func (c *converter) blocks(bs []block.Block) string {
 	return sb.String()
 }
 
-// basisText は、根拠の印の付くブロックの本文を HTML にする。末尾の「根拠：」「出典：」からのリンクの列は、
-// 本文と見分けられるよう別の要素に入れる（internal/output/render の summaries が本文の後ろに空白を挟んで付ける）。
+// basisText は、根拠の印の付くブロックの本文を HTML にする。末尾の「根拠：」「出典：」（英語では Evidence: と Documented in:）からの
+// リンクの列は、本文と見分けられるよう別の要素に入れる（internal/output/render の summaries が本文の後ろに空白を挟んで付ける）。
+// 印と同じ語は LLM の本文にも現れうるので、どちらの印も探して、後ろにあるほうで分ける。
 func (c *converter) basisText(text, class string) string {
 	if class == "" {
 		return c.inline(text)
 	}
-	for _, label := range []string{" 根拠：", " 出典："} {
-		if i := strings.LastIndex(text, label); i > 0 {
-			return c.inline(text[:i]) + " <span class=\"basis-links\">" + c.inline(text[i+1:]) + "</span>"
-		}
+	i := max(strings.LastIndex(text, " "+c.res.Lang.T("根拠：")), strings.LastIndex(text, " "+c.res.Lang.T("出典：")))
+	if i <= 0 {
+		return c.inline(text)
 	}
-	return c.inline(text)
+	return c.inline(text[:i]) + " <span class=\"basis-links\">" + c.inline(text[i+1:]) + "</span>"
 }
 
 var slugDrop = regexp.MustCompile(`[^\p{L}\p{N}\p{M} _-]`)

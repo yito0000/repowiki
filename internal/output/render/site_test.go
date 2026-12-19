@@ -24,6 +24,12 @@ var update = flag.Bool("update", false, "update golden files")
 
 func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[string][]byte {
 	t.Helper()
+	return buildFixtureIn(t, "ja", info, pkgsite)
+}
+
+// buildFixtureIn は、固定の文言の言語を決めて testdata/repo のページを組み立てる。
+func buildFixtureIn(t *testing.T, language string, info vcs.Info, pkgsite PkgsiteOptions) map[string][]byte {
+	t.Helper()
 	repo, _ := filepath.Abs(filepath.Join("testdata", "repo"))
 	out := filepath.Join(repo, "wiki") // 書き出さず、リンクの計算にだけ使う
 	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
@@ -35,7 +41,7 @@ func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[strin
 	}
 	s := &Site{
 		Facts:   Facts{Graph: res.Graph, RepoRoot: repo, VCS: info, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
-		Options: Options{OutDir: out, Pkgsite: pkgsite, Repowiki: "v0.0.0-test"},
+		Options: Options{OutDir: out, Pkgsite: pkgsite, Language: language, Repowiki: "v0.0.0-test"},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -45,8 +51,16 @@ func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[strin
 }
 
 func TestBuild_Golden(t *testing.T) {
-	files := buildFixture(t, vcs.Info{}, PkgsiteOptions{})
-	golden := filepath.Join("testdata", "golden")
+	for language, golden := range map[string]string{"ja": "golden", "en": "golden_en"} {
+		t.Run(language, func(t *testing.T) {
+			compareGolden(t, filepath.Join("testdata", golden), buildFixtureIn(t, language, vcs.Info{}, PkgsiteOptions{}))
+		})
+	}
+}
+
+// compareGolden は、組み立てたファイルの一覧と中身が golden と同じことを確かめる。
+func compareGolden(t *testing.T, golden string, files map[string][]byte) {
+	t.Helper()
 	if *update {
 		os.RemoveAll(golden)
 		for p, data := range files {
@@ -292,6 +306,25 @@ func TestBuild_DiagramEvidence(t *testing.T) {
 
 // TestBuild_LLMGolden は LLM の要約を組み込んだページを固定する。根拠と出典のリンク、節の順、欠けた要約の書き方を確かめる。
 func TestBuild_LLMGolden(t *testing.T) {
+	files := buildLLMFixture(t, "ja")
+	compareLLMGolden(t, "golden_llm", files)
+	core := string(files["modules/example.com/mod/pkg/core/index.md"])
+	if strings.Contains(core, "dropped") || strings.Contains(core, "## 構成") {
+		t.Error("a block without existing evidence and its empty section must not be written")
+	}
+	if strings.Index(core, "## 概要") > strings.Index(core, "## 使い方") {
+		t.Error("sections must follow the defined order")
+	}
+}
+
+// TestBuild_LLMGoldenEnglish は、同じ要約を英語の見出しと印で組み込んだページを固定する。
+func TestBuild_LLMGoldenEnglish(t *testing.T) {
+	compareLLMGolden(t, "golden_llm_en", buildLLMFixture(t, "en"))
+}
+
+// buildLLMFixture は、決まった要約を入れて testdata/repo のページを組み立てる。
+func buildLLMFixture(t *testing.T, language string) map[string][]byte {
+	t.Helper()
 	repo, _ := filepath.Abs(filepath.Join("testdata", "repo"))
 	out := filepath.Join(repo, "wiki")
 	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: repo, OutDir: out})
@@ -318,13 +351,19 @@ func TestBuild_LLMGolden(t *testing.T) {
 			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
 			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
 		}},
-		Options: Options{OutDir: out, Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
+		Options: Options{OutDir: out, Language: language, Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
 	}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)
 	}
-	golden := filepath.Join("testdata", "golden_llm")
+	return files
+}
+
+// compareLLMGolden は、LLM の要約が入るページだけを golden と比べる。
+func compareLLMGolden(t *testing.T, name string, files map[string][]byte) {
+	t.Helper()
+	golden := filepath.Join("testdata", name)
 	for _, p := range []string{"modules/example.com/mod/pkg/core/index.md", "modules/example.com/mod/pkg/core/native.go.md", "modules/example.com/mod/index.md", "index.md"} {
 		full := filepath.Join(golden, filepath.FromSlash(p))
 		if *update {
@@ -336,13 +375,6 @@ func TestBuild_LLMGolden(t *testing.T) {
 			t.Errorf("%s differs from golden (run go test -update):\n%s", p, files[p])
 		}
 	}
-	core := string(files["modules/example.com/mod/pkg/core/index.md"])
-	if strings.Contains(core, "dropped") || strings.Contains(core, "## 構成") {
-		t.Error("a block without existing evidence and its empty section must not be written")
-	}
-	if strings.Index(core, "## 概要") > strings.Index(core, "## 使い方") {
-		t.Error("sections must follow the defined order")
-	}
 }
 
 func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
@@ -352,7 +384,7 @@ func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH}, Options: Options{OutDir: out}}
+	s := &Site{Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH}, Options: Options{OutDir: out, Language: "ja"}}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)

@@ -9,6 +9,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -16,6 +17,7 @@ type testLinks struct{}
 
 func (testLinks) Page(from, to string) string               { return to }
 func (testLinks) Source(from, file string, line int) string { return "src/" + file }
+func (testLinks) Lang() i18n.Lang                           { return i18n.Ja }
 
 func llmBlock(from string, b llm.Block) block.Block {
 	return block.Block{Kind: block.Paragraph, Text: b.Text, Basis: block.Judgment, Evidence: b.Evidence}

@@ -17,6 +17,7 @@ import (
 	"github.com/yito0000/repowiki/internal/output/render"
 	"github.com/yito0000/repowiki/internal/platform/cache"
 	"github.com/yito0000/repowiki/internal/platform/config"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/llm/claudecode"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
@@ -25,8 +26,11 @@ import (
 // callBudget は一回の呼び出しの費用の上限（USD）。
 const callBudget = 2.0
 
-const componentsHeader = "# repowiki がパッケージを束ねたコンポーネント。書き換えると次の生成の入力になる。\n" +
-	"# slug はページのアンカーになるので、title だけを変えれば表示名だけが変わる。\n"
+// componentsHeader は components.yaml の先頭に書くコメントを返す。
+func componentsHeader(lang i18n.Lang) string {
+	return lang.T("# repowiki がパッケージを束ねたコンポーネント。書き換えると次の生成の入力になる。\n" +
+		"# slug はページのアンカーになるので、title だけを変えれば表示名だけが変わる。\n")
+}
 
 // llmOutput は工程 2〜9 の結果。ページに載せるものと、プロダクト概要の呼び出しに引き継ぐもの。
 type llmOutput struct {
@@ -107,7 +111,7 @@ func estimateLLM(req GenerateRequest, s settings, repo string, an *analysis, u u
 	}
 	logEstimate(req.Log, runner.Plan(), an, u.feats)
 	glossary := summarize.NewGlossary(u.feats.Units, u.comps.Units).Add("domain", u.domain.Units)
-	ucs := designdoc.UseCases(an.Graph, s.llm.SequenceMaxDepth)
+	ucs := designdoc.UseCases(an.Graph, s.llm.SequenceMaxDepth, s.lang())
 	ruleCands := designdoc.RuleCandidates(an.Graph, designdoc.DomainTypes(an.Graph, u.domain))
 	logUseCaseEstimate(req.Log, opts, glossary, ucs, s.llm.SequenceMaxDepth, ruleCands)
 	req.Log("dry run: no LLM calls were made and nothing was written")
@@ -246,7 +250,7 @@ func (r *llmRun) group(ctx context.Context, result *summarize.Result) grouping {
 			req.Warn(fmt.Sprintf("--frozen: %d packages are not in %s and are listed as unsorted: %s", len(unassigned), workspace.Components, strings.Join(unassigned, ", ")))
 		} else if err := summarize.GroupPackages(ctx, r.opts, u.comps, unassigned, result.Packages); err != nil {
 			r.fail(fmt.Sprintf("grouping packages into components failed: %v", err))
-		} else if err := u.comps.Save(r.repo, workspace.Components, componentsHeader); err != nil {
+		} else if err := u.comps.Save(r.repo, workspace.Components, componentsHeader(r.s.lang())); err != nil {
 			r.fail(fmt.Sprintf("cannot write %s: %v", workspace.Components, err))
 		}
 	}
@@ -265,7 +269,7 @@ func (r *llmRun) group(ctx context.Context, result *summarize.Result) grouping {
 		} else if err := summarize.GroupFeatures(ctx, r.opts, u.feats, unassigned, result.Packages, result.Modules); err != nil {
 			r.fail(fmt.Sprintf("grouping into features failed: %v", err))
 			out.featuresGrouped = false
-		} else if err := u.feats.Save(r.repo, workspace.Features, reference.Header); err != nil {
+		} else if err := u.feats.Save(r.repo, workspace.Features, reference.Header(r.s.lang())); err != nil {
 			r.fail(fmt.Sprintf("cannot write %s: %v", workspace.Features, err))
 		}
 	}
@@ -284,7 +288,7 @@ func (r *llmRun) group(ctx context.Context, result *summarize.Result) grouping {
 		} else if err := summarize.SelectDomain(ctx, r.opts, u.domain, cands, designdoc.DomainCandidateLimit); err != nil {
 			r.fail(fmt.Sprintf("choosing the domain types failed: %v", err))
 			out.domainSelected = false
-		} else if err := u.domain.Save(r.repo, workspace.Domain, designdoc.DomainHeader); err != nil {
+		} else if err := u.domain.Save(r.repo, workspace.Domain, designdoc.DomainHeader(r.s.lang())); err != nil {
 			r.fail(fmt.Sprintf("cannot write %s: %v", workspace.Domain, err))
 		}
 	}
@@ -321,7 +325,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	var featureInputs []summarize.FeatureInput
 	for _, un := range grp.expanded.Units {
 		in := summarize.FeatureInput{Unit: un, Members: un.Members}
-		for _, ex := range reference.Examples(g, r.repo, un.Members) {
+		for _, ex := range reference.Examples(r.s.lang(), g, r.repo, un.Members) {
 			in.Examples = append(in.Examples, summarize.FeatureExample{Label: ex.Label, Code: ex.Code, Evidence: ex.Evidence})
 		}
 		featureInputs = append(featureInputs, in)
@@ -333,7 +337,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	failAll("describing the domain types", domainDesc.Failed)
 	// ユースケースの流れ：ユースケースごとに一回（多ければ起点のパッケージごと）。規則：候補をページごとに一回（多ければパッケージごと）
 	depth := r.s.llm.SequenceMaxDepth
-	ucs := designdoc.UseCases(g, depth)
+	ucs := designdoc.UseCases(g, depth, r.s.lang())
 	ruleCands := designdoc.RuleCandidates(g, designdoc.DomainTypes(g, u.domain))
 	logUseCaseEstimate(r.req.Log, opts, glossary, ucs, depth, ruleCands)
 	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, depth)

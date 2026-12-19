@@ -1,7 +1,6 @@
 package reference
 
 import (
-	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -11,15 +10,17 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/repofs"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
-// Links はページからほかのページとソースへの相対リンクを作る。render が実装を渡す。
+// Links はページからほかのページとソースへの相対リンクを作り、固定の文言の言語を渡す。render が実装を渡す。
 type Links interface {
 	Page(from, to string) string
 	Source(from, file string, line int) string
+	Lang() i18n.Lang
 }
 
 // Page は組み立てたページ。Path は出力先からのスラッシュ区切りのパス。
@@ -135,22 +136,23 @@ func Pages(in Input) []Page {
 
 func indexPages(in Input, mods map[string]string) []Page {
 	g := in.Graph
+	lang := in.Links.Lang()
 	idx := Page{Path: IndexPath}
-	idx.heading(1, "機能別リファレンス")
+	idx.heading(1, lang.T("機能別リファレンス"))
 	if in.Split.Undetermined {
 		var ids []string
 		for _, m := range g.NodesOfKind(graph.KindModule) {
 			ids = append(ids, m.ID)
 		}
-		idx.para("リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できなかった。リファレンスは一つにまとめている。", ids...)
+		idx.para(lang.T("リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できなかった。リファレンスは一つにまとめている。"), ids...)
 	}
 	if !in.Split.ByModule {
-		idx.heading(2, "機能")
+		idx.heading(2, lang.Plural("機能"))
 		for _, u := range in.Features.Units {
 			idx.item(mdLink(u.Title, in.Links.Page(idx.Path, FeaturePath("", u.Slug))), u.Members...)
 		}
 		if len(in.Unsorted) > 0 {
-			idx.item(mdLink("未分類", in.Links.Page(idx.Path, UnsortedPath)), in.Unsorted...)
+			idx.item(mdLink(lang.T("未分類"), in.Links.Page(idx.Path, UnsortedPath)), in.Unsorted...)
 		}
 		return []Page{idx}
 	}
@@ -164,13 +166,13 @@ func indexPages(in Input, mods map[string]string) []Page {
 		modPaths = append(modPaths, m)
 	}
 	sort.Strings(modPaths)
-	idx.heading(2, "モジュール")
-	idx.para("モジュールごとに独立したバージョンでリリースされているため、リファレンスをモジュールごとに分けている。")
+	idx.heading(2, lang.Plural("モジュール"))
+	idx.para(lang.T("モジュールごとに独立したバージョンでリリースされているため、リファレンスをモジュールごとに分けている。"))
 	pages := []Page{}
 	for _, m := range modPaths {
 		mp := Page{Path: moduleIndexPath(m)}
-		mp.heading(1, "機能別リファレンス："+m)
-		mp.heading(2, "機能")
+		mp.heading(1, lang.F("機能別リファレンス：%s", m))
+		mp.heading(2, lang.Plural("機能"))
 		var all []string
 		for _, u := range byMod[m] {
 			mp.item(mdLink(u.Title, in.Links.Page(mp.Path, FeaturePath(m, u.Slug))), u.Members...)
@@ -179,7 +181,7 @@ func indexPages(in Input, mods map[string]string) []Page {
 		if mn, ok := g.Node(graph.ModuleID(m)); ok {
 			all = append(all, mn.ID)
 			if md, ok := graph.Data[*graph.ModuleData](mn); ok {
-				mp.heading(2, "連携")
+				mp.heading(2, lang.T("連携"))
 				for _, r := range md.Requires {
 					dep, ok := g.Node(graph.ModuleID(r.Path))
 					if !ok {
@@ -189,7 +191,7 @@ func indexPages(in Input, mods map[string]string) []Page {
 					if _, has := byMod[r.Path]; !has {
 						target = IndexPath
 					}
-					mp.item(fmt.Sprintf("%s に依存する。%s", code(r.Path), mdLink(r.Path+" のリファレンス", in.Links.Page(mp.Path, target))), mn.ID, dep.ID)
+					mp.item(lang.F("%s に依存する。%s", code(r.Path), mdLink(lang.F("%s のリファレンス", r.Path), in.Links.Page(mp.Path, target))), mn.ID, dep.ID)
 				}
 			}
 		}
@@ -197,21 +199,22 @@ func indexPages(in Input, mods map[string]string) []Page {
 		pages = append(pages, mp)
 	}
 	if len(in.Unsorted) > 0 {
-		idx.item(mdLink("未分類", in.Links.Page(idx.Path, UnsortedPath)), in.Unsorted...)
+		idx.item(mdLink(lang.T("未分類"), in.Links.Page(idx.Path, UnsortedPath)), in.Unsorted...)
 	}
 	return append([]Page{idx}, pages...)
 }
 
 func featurePage(in Input, u registry.Unit, module string) Page {
 	g := in.Graph
+	lang := in.Links.Lang()
 	p := Page{Path: FeaturePath(module, u.Slug)}
 	desc := in.Descriptions[u.Slug]
 	p.heading(1, u.Title)
 
-	p.heading(2, "目的")
+	p.heading(2, lang.T("目的"))
 	p.llm(in, desc, "purpose")
 
-	p.heading(2, "使い方")
+	p.heading(2, lang.T("使い方"))
 	p.llm(in, desc, "usage")
 	var entries, api []graph.Node
 	var configs []graph.Node
@@ -232,13 +235,13 @@ func featurePage(in Input, u registry.Unit, module string) Page {
 		}
 	}
 	if len(entries) > 0 {
-		p.heading(3, "入口")
+		p.heading(3, lang.T("入口"))
 		for _, n := range entries {
-			p.item(entryText(n), n.ID)
+			p.item(entryText(lang, n), n.ID)
 		}
 	}
 	if len(api) > 0 {
-		p.heading(3, "公開 API")
+		p.heading(3, lang.T("公開 API"))
 		byPkg := map[string][]graph.Node{}
 		var pkgs []string
 		for _, n := range api {
@@ -261,21 +264,21 @@ func featurePage(in Input, u registry.Unit, module string) Page {
 				links = append(links, mdLink(code(n.Name), target))
 				ev = append(ev, n.ID)
 			}
-			p.item(code(pid)+"："+strings.Join(links, "、"), ev...)
+			p.item(lang.F("%s：%s", code(pid), lang.Join(links)), ev...)
 		}
 	}
 
 	if len(configs) > 0 {
-		p.heading(2, "設定項目")
+		p.heading(2, lang.T("設定項目"))
 		meaning := map[string][]llm.Block{}
 		for _, b := range desc {
 			if b.Section == "config" {
 				meaning[b.Target] = append(meaning[b.Target], b)
 			}
 		}
-		header := []string{"キー", "型", "既定値"}
+		header := []string{lang.T("キー"), lang.T("型"), lang.T("既定値")}
 		if in.Descriptions != nil {
-			header = append(header, "意味（LLM の判断）")
+			header = append(header, lang.T("意味（LLM の判断）"))
 		}
 		p.Blocks = append(p.Blocks, block.Block{Kind: block.Row, Header: true, Cells: header})
 		for _, n := range configs {
@@ -303,74 +306,75 @@ func featurePage(in Input, u registry.Unit, module string) Page {
 		}
 	}
 
-	exs := Examples(g, in.RepoRoot, u.Members)
-	p.heading(2, "例")
+	exs := Examples(lang, g, in.RepoRoot, u.Members)
+	p.heading(2, lang.T("例"))
 	for _, ex := range exs {
 		label := ex.Label
 		if ex.File != "" {
-			label += "（" + mdLink(path.Base(ex.File), in.Links.Source(p.Path, ex.File, ex.Line)) + "）"
+			label = lang.F("%s（%s）", label, mdLink(path.Base(ex.File), in.Links.Source(p.Path, ex.File, ex.Line)))
 		}
 		p.para(label, ex.Evidence)
 		p.fact(block.Block{Kind: block.Code, Lang: ex.Lang, Text: ex.Code}, ex.Evidence)
 	}
 	p.llm(in, desc, "examples")
 
-	p.heading(2, "注意点")
+	p.heading(2, lang.T("注意点"))
 	p.llm(in, desc, "caveats")
 	return p
 }
 
-func entryText(n graph.Node) string {
+func entryText(lang i18n.Lang, n graph.Node) string {
 	switch d := n.Data.(type) {
 	case *graph.CommandData:
-		s := "コマンド " + code(d.Path)
+		s := lang.F("コマンド %s", code(d.Path))
 		if d.Short != "" {
-			s += "：" + d.Short
+			s = lang.F("%s：%s", s, d.Short)
 		}
 		return s
 	case *graph.FlagData:
 		cmd := strings.TrimPrefix(d.Command, "cli:")
-		s := "フラグ " + code(cmd+" --"+d.Name)
+		s := lang.F("フラグ %s", code(cmd+" --"+d.Name))
 		var attrs []string
 		if d.Type != "" {
 			attrs = append(attrs, d.Type)
 		}
 		if d.Default != "" {
-			attrs = append(attrs, "既定値 "+code(d.Default))
+			attrs = append(attrs, lang.F("既定値 %s", code(d.Default)))
 		}
 		if len(attrs) > 0 {
-			s += "（" + strings.Join(attrs, "、") + "）"
+			s = lang.F("%s（%s）", s, lang.Join(attrs))
 		}
 		if d.Usage != "" {
-			s += "：" + d.Usage
+			s = lang.F("%s：%s", s, d.Usage)
 		}
 		return s
 	case *graph.EndpointData:
 		s := "HTTP " + code(d.Method+" "+d.Path)
 		if d.PrefixUnknown {
-			s += "（パスの前置きを特定できない）"
+			s = lang.F("%s（パスの前置きを特定できない）", s)
 		}
 		return s
 	case *graph.ServiceData:
-		return "gRPC のサービス " + code(d.Name)
+		return lang.F("gRPC のサービス %s", code(d.Name))
 	}
 	return code(n.ID)
 }
 
 func unsortedPage(in Input) Page {
+	lang := in.Links.Lang()
 	p := Page{Path: UnsortedPath}
-	p.heading(1, "未分類")
-	p.para(fmt.Sprintf("%s のどの機能にも属していない入口、設定のキー、公開 API。--frozen を付けた生成では一覧に足さず、ここに載せる。", code(string(workspace.Features))), in.Unsorted...)
+	p.heading(1, lang.T("未分類"))
+	p.para(lang.F("%s のどの機能にも属していない入口、設定のキー、公開 API。--frozen を付けた生成では一覧に足さず、ここに載せる。", code(string(workspace.Features))), in.Unsorted...)
 	for _, id := range in.Unsorted {
 		n, ok := in.Graph.Node(id)
 		if !ok {
 			continue
 		}
-		text := entryText(n)
+		text := entryText(lang, n)
 		if cd, ok := graph.Data[*graph.ConfigKeyData](n); ok {
-			text = "設定のキー " + code(cd.Key)
+			text = lang.F("設定のキー %s", code(cd.Key))
 		} else if n.Kind != graph.KindCommand && n.Kind != graph.KindFlag && n.Kind != graph.KindEndpoint && n.Kind != graph.KindService {
-			text = "公開 API " + code(n.ID)
+			text = lang.F("公開 API %s", code(n.ID))
 		}
 		p.item(text, id)
 	}
@@ -397,8 +401,8 @@ const (
 )
 
 // Examples は機能の members から例のコードを集める。Example 関数、testdata の設定ファイル、文書の節のコードブロックの順に並べる。
-// Example 関数は実行しない。
-func Examples(g *graph.Graph, repoRoot string, members []string) []Example {
+// Example 関数は実行しない。l は Label の言語。文書の節のコードブロックの Label だけが変わる。
+func Examples(l i18n.Lang, g *graph.Graph, repoRoot string, members []string) []Example {
 	var out []Example
 	var pkgs []string
 	pkgSeen := map[string]bool{}
@@ -494,7 +498,7 @@ func Examples(g *graph.Graph, repoRoot string, members []string) []Example {
 			if docs >= maxDocExamples || !containsAny(cb.Text, needles) {
 				continue
 			}
-			out = append(out, Example{Label: code(d.File) + " の「" + d.Heading() + "」", Lang: cb.Lang, Code: strings.TrimRight(cb.Text, "\n"), Evidence: n.ID, File: d.File, Line: n.Location.StartLine})
+			out = append(out, Example{Label: l.F("%s の「%s」", code(d.File), d.Heading()), Lang: cb.Lang, Code: strings.TrimRight(cb.Text, "\n"), Evidence: n.ID, File: d.File, Line: n.Location.StartLine})
 			docs++
 		}
 	}

@@ -46,7 +46,7 @@ func TestGenerate_NoLLMArchitecture(t *testing.T) {
 		t.Fatalf("exit %d: %s %s", code, stdout, stderr)
 	}
 	page := snapshot(t, out)["design/architecture.md"]
-	if !strings.Contains(page, "## パッケージ間の依存") || !strings.Contains(page, "## import の一覧") || strings.Contains(page, "## コンポーネント") {
+	if !strings.Contains(page, "## Dependencies between packages") || !strings.Contains(page, "## Imports") || strings.Contains(page, "## Components") {
 		t.Errorf("page:\n%s", page)
 	}
 	if _, err := os.Stat(filepath.Join(repo, ".repowiki", "components.yaml")); !os.IsNotExist(err) {
@@ -104,7 +104,7 @@ func TestGenerate_Frozen(t *testing.T) {
 	if data, _ := os.ReadFile(compPath); string(data) != comp || len(*calls) != 0 {
 		t.Errorf("components.yaml changed or grouping called: %s %v", data, *calls)
 	}
-	if page := snapshot(t, out)["design/architecture.md"]; !strings.Contains(page, "### 未分類") {
+	if page := snapshot(t, out)["design/architecture.md"]; !strings.Contains(page, "### Unsorted") {
 		t.Errorf("page:\n%s", page)
 	}
 	if _, err := os.Stat(filepath.Join(repo, ".repowiki", "pages.yaml")); !os.IsNotExist(err) {

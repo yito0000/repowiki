@@ -1,16 +1,16 @@
 # example.com/httpapi
 
-モジュールの定義：[go.mod](../../../../go.mod#L1)（`go 1.22`）
+Module definition: [go.mod](../../../../go.mod#L1) (`go 1.22`)
 
-## 外部のモジュールへの依存
+## Dependencies on external modules
 
-| モジュール | バージョン | 間接 | 置き換え先 |
+| Module | Version | Indirect | Replaced by |
 | --- | --- | --- | --- |
 | `github.com/gorilla/mux` | `v1.8.0` |  | `../../stubs/mux` |
 
-## パッケージ
+## Packages
 
-| パッケージ | 概要 |
+| Package | Overview |
 | --- | --- |
 | [example.com/httpapi](pkg/index.md) | Command httpapi serves the order API. |
 | [example.com/httpapi/api](pkg/api/index.md) | Package api implements the handlers of the order API. |

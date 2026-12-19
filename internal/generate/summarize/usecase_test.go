@@ -11,6 +11,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/cache"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -37,7 +38,7 @@ func useCase(t *testing.T, ucs []designdoc.UseCase, title string) designdoc.UseC
 func TestUseCasePrompt(t *testing.T) {
 	g := shopGraph(t)
 	opts := Options{Graph: g, Models: Models{Page: "opus"}, Language: "ja"}
-	post := useCase(t, designdoc.UseCases(g, 5), "POST /orders")
+	post := useCase(t, designdoc.UseCases(g, 5, i18n.Ja), "POST /orders")
 	got, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, 5)
 	got = strings.ReplaceAll(got, "\r\n", "\n")
 	checkPromptGolden(t, "usecase", got)
@@ -60,7 +61,7 @@ func TestDescribeUseCases_Depth(t *testing.T) {
 	repo := t.TempDir()
 	fake := &recorder{}
 	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
-	ucs := []designdoc.UseCase{useCase(t, designdoc.UseCases(g, 5), "POST /orders")}
+	ucs := []designdoc.UseCase{useCase(t, designdoc.UseCases(g, 5, i18n.Ja), "POST /orders")}
 	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, 5); res.Calls != 1 {
 		t.Fatalf("first = %+v", res)
 	}
@@ -107,7 +108,7 @@ func (failFake) Complete(context.Context, llm.Request) (llm.Response, error) {
 func TestGroupUseCases_Budget(t *testing.T) {
 	g := shopGraph(t)
 	opts := Options{Graph: g, Models: Models{Page: "opus"}}
-	ucs := designdoc.UseCases(g, 5)
+	ucs := designdoc.UseCases(g, 5, i18n.Ja)
 	defer func(l, b int) { useCaseGroupLimit, useCaseBudget = l, b }(useCaseGroupLimit, useCaseBudget)
 	useCaseGroupLimit = 0
 	t.Run("上限に収まれば起点のパッケージごとに一回にまとまる", func(t *testing.T) {

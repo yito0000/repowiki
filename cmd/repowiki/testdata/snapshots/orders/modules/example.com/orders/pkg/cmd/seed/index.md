@@ -1,22 +1,22 @@
 # example.com/orders/cmd/seed
 
-モジュール [example.com/orders](../../../index.md)、ディレクトリ [cmd/seed](../../../../../../../cmd/seed)
+Module [example.com/orders](../../../index.md), directory [cmd/seed](../../../../../../../cmd/seed)
 
 Command seed fills the local database with sample data.
 
-## 依存先のパッケージ
+## Imported packages
 
-| パッケージ | 種別 |
+| Package | Origin |
 | --- | --- |
-| `context` | 標準ライブラリ |
-| `database/sql` | 標準ライブラリ |
-| [example.com/orders/seed](../../seed/index.md) | リポジトリ内 |
-| [example.com/orders/store](../../store/index.md) | リポジトリ内 |
-| `log` | 標準ライブラリ |
-| `os` | 標準ライブラリ |
+| `context` | Standard library |
+| `database/sql` | Standard library |
+| [example.com/orders/seed](../../seed/index.md) | This repository |
+| [example.com/orders/store](../../store/index.md) | This repository |
+| `log` | Standard library |
+| `os` | Standard library |
 
-## ファイル
+## Files
 
-| ファイル | 行数 | 宣言 | 備考 |
+| File | Lines | Declarations | Remarks |
 | --- | --- | --- | --- |
 | [main.go](../../../../../../../cmd/seed/main.go#L1) | 22 | 1 |  |

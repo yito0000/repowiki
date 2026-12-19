@@ -79,7 +79,7 @@ func runHTML(_ context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "repowiki html: %v\n", err)
 		return exitError
 	}
-	if err := htmlview.Write(dest, res.Files); err != nil {
+	if err := htmlview.Write(dest, res.Files, res.Lang); err != nil {
 		fmt.Fprintf(stderr, "repowiki html: %s: %v\n", destFlag, err)
 		return exitError
 	}
@@ -97,7 +97,7 @@ func runHTML(_ context.Context, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "repowiki html: %s: %d %s\n", p, counts[p], what)
 		}
 	}
-	report(res.Unlisted, "blocks not in "+render.EvidenceFileName+" (marked as 一覧にない記述)")
+	report(res.Unlisted, "blocks not in "+render.EvidenceFileName+" (marked as "+htmlview.UnlistedLabel(res.Lang)+")")
 	if !res.NoDiagrams {
 		report(res.Static, "diagrams without matching data in "+render.DiagramsFileName+" (zoom and move only)")
 	}

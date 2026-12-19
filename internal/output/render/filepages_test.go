@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 func fileGraph(files map[string]int) *graph.Graph {
@@ -26,7 +27,7 @@ func TestDecideFilePages(t *testing.T) {
 
 	// 閾値を下回っても、記録にあれば独立したページのまま
 	repo := t.TempDir()
-	if err := SaveFilePages(repo, got); err != nil {
+	if err := SaveFilePages(repo, got, i18n.Ja); err != nil {
 		t.Fatal(err)
 	}
 	rec, _ := LoadFilePages(repo)
@@ -41,7 +42,7 @@ func TestDecideFilePages(t *testing.T) {
 	if len(got) != 0 {
 		t.Errorf("deleted file must leave the record: %v", got)
 	}
-	SaveFilePages(repo, got)
+	SaveFilePages(repo, got, i18n.Ja)
 	if rec, _ := LoadFilePages(repo); len(rec) != 0 {
 		t.Errorf("record = %v", rec)
 	}
@@ -66,10 +67,10 @@ func TestDecideFilePages_Decls(t *testing.T) {
 
 func TestSplitDatabases_KeepsFiles(t *testing.T) {
 	repo := t.TempDir()
-	if err := SaveFilePages(repo, []string{"p/big.go"}); err != nil {
+	if err := SaveFilePages(repo, []string{"p/big.go"}, i18n.Ja); err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveSplitDatabases(repo, []string{"db/migrations"}); err != nil {
+	if err := SaveSplitDatabases(repo, []string{"db/migrations"}, i18n.Ja); err != nil {
 		t.Fatal(err)
 	}
 	files, _ := LoadFilePages(repo)
@@ -78,7 +79,7 @@ func TestSplitDatabases_KeepsFiles(t *testing.T) {
 		t.Errorf("files = %v, split = %v", files, dbs)
 	}
 	// ファイルの記録を書き直しても、分けたデータベースの記録は残る
-	SaveFilePages(repo, nil)
+	SaveFilePages(repo, nil, i18n.Ja)
 	if dbs, _ := LoadSplitDatabases(repo); !slices.Equal(dbs, []string{"db/migrations"}) {
 		t.Errorf("split = %v", dbs)
 	}

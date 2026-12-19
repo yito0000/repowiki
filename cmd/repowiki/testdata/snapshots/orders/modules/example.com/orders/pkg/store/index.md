@@ -1,26 +1,26 @@
 # example.com/orders/store
 
-モジュール [example.com/orders](../../index.md)、ディレクトリ [store](../../../../../../store)
+Module [example.com/orders](../../index.md), directory [store](../../../../../../store)
 
 Package store reads and writes the orders in MySQL.
 
-## 公開 API
+## Public API
 
-| 宣言 | 種類 | 概要 |
+| Declaration | Kind | Overview |
 | --- | --- | --- |
-| [`type Store struct`](../../../../../../store/store.go#L10) | 型 | Store wraps the database. |
-| [`func (s *Store) AddCustomer(ctx context.Context, name string) (int64, error)`](../../../../../../store/store.go#L13) | メソッド | AddCustomer inserts a customer and returns its ID. |
-| [`func (s *Store) AddOrder(ctx context.Context, customerID int64) error`](../../../../../../store/store.go#L22) | メソッド | AddOrder inserts a pending order of the customer. |
+| [`type Store struct`](../../../../../../store/store.go#L10) | Type | Store wraps the database. |
+| [`func (s *Store) AddCustomer(ctx context.Context, name string) (int64, error)`](../../../../../../store/store.go#L13) | Method | AddCustomer inserts a customer and returns its ID. |
+| [`func (s *Store) AddOrder(ctx context.Context, customerID int64) error`](../../../../../../store/store.go#L22) | Method | AddOrder inserts a pending order of the customer. |
 
-## 依存先のパッケージ
+## Imported packages
 
-| パッケージ | 種別 |
+| Package | Origin |
 | --- | --- |
-| `context` | 標準ライブラリ |
-| `database/sql` | 標準ライブラリ |
+| `context` | Standard library |
+| `database/sql` | Standard library |
 
-## ファイル
+## Files
 
-| ファイル | 行数 | 宣言 | 備考 |
+| File | Lines | Declarations | Remarks |
 | --- | --- | --- | --- |
 | [store.go](../../../../../../store/store.go#L1) | 25 | 3 |  |

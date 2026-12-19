@@ -40,14 +40,15 @@ func API(in APIInput) *Page {
 		return nil
 	}
 	p := &Page{Path: APIPath}
-	p.heading(1, "API 仕様")
+	lang := in.Links.Lang()
+	p.heading(1, lang.T("API 仕様"))
 	var all []string
 	for _, ns := range [][]graph.Node{endpoints, services} {
 		for _, n := range ns {
 			all = append(all, n.ID)
 		}
 	}
-	p.para("コードから検出したエンドポイントと gRPC のサービスの一覧。入出力は、リポジトリ内の API 定義（OpenAPI 定義と .proto）と結ばれたものは定義から、結ばれていないものはハンドラのコードを読んだ LLM の判断として書く。", all...)
+	p.para(lang.T("コードから検出したエンドポイントと gRPC のサービスの一覧。入出力は、リポジトリ内の API 定義（OpenAPI 定義と .proto）と結ばれたものは定義から、結ばれていないものはハンドラのコードを読んだ LLM の判断として書く。"), all...)
 
 	if len(endpoints) > 0 {
 		sort.SliceStable(endpoints, func(i, j int) bool {
@@ -59,8 +60,7 @@ func API(in APIInput) *Page {
 			return a.Method < b.Method
 		})
 		p.heading(2, "HTTP")
-		header := []string{"メソッド", "パス", "登録", "ハンドラ", "入出力", "備考"}
-		p.header(header...)
+		p.header(lang.T("メソッド"), lang.T("パス"), lang.T("登録"), lang.T("ハンドラ"), lang.T("入出力"), lang.T("備考"))
 		for _, n := range endpoints {
 			p.endpointRow(in, n)
 		}
@@ -68,16 +68,16 @@ func API(in APIInput) *Page {
 
 	if len(services) > 0 {
 		p.heading(2, "gRPC")
-		p.header("サービス", "メソッド", "リクエスト", "レスポンス", "定義")
+		p.header(lang.T("サービス"), lang.T("メソッド"), lang.T("リクエスト"), lang.T("レスポンス"), lang.T("定義"))
 		for _, s := range services {
 			sd, _ := graph.Data[*graph.ServiceData](s)
 			methods := g.Incoming(s.ID, graph.EdgeSpecifies)
 			if len(methods) == 0 {
-				reg := ""
+				def := lang.T("リポジトリに .proto の定義が見つからない")
 				if rn, ok := g.Node(sd.Register); ok {
-					reg = "登録 " + mdLink(code(rn.Name), in.Links.Source(p.Path, rn.Location.File, rn.Location.StartLine)) + "。"
+					def = lang.F("登録 %s。リポジトリに .proto の定義が見つからない", mdLink(code(rn.Name), in.Links.Source(p.Path, rn.Location.File, rn.Location.StartLine)))
 				}
-				p.row([]string{code(sd.Name), "", "", "", reg + "リポジトリに .proto の定義が見つからない"}, s.ID, sd.Register)
+				p.row([]string{code(sd.Name), "", "", "", def}, s.ID, sd.Register)
 				continue
 			}
 			for _, e := range methods {
@@ -102,9 +102,9 @@ func API(in APIInput) *Page {
 		}
 	}
 	if len(orphans) > 0 {
-		p.heading(2, "API 定義にだけあるもの")
+		p.heading(2, lang.T("API 定義にだけあるもの"))
 		for _, n := range orphans {
-			p.item(code(n.Name)+"（"+mdLink(n.Location.File, in.Links.Source(p.Path, n.Location.File, n.Location.StartLine))+"）はコードの入口と結び付かなかった。", n.ID)
+			p.item(lang.F("%s（%s）はコードの入口と結び付かなかった。", code(n.Name), mdLink(n.Location.File, in.Links.Source(p.Path, n.Location.File, n.Location.StartLine))), n.ID)
 		}
 	}
 	return p
@@ -119,11 +119,12 @@ func streamed(name string, stream bool) string {
 
 func (p *Page) endpointRow(in APIInput, n graph.Node) {
 	g := in.Graph
+	lang := in.Links.Lang()
 	d, _ := graph.Data[*graph.EndpointData](n)
 	ev := []string{n.ID}
 	reg := ""
 	if d.ViaImport {
-		reg = "import による登録（" + code(d.Source) + "）"
+		reg = lang.F("import による登録（%s）", code(d.Source))
 	} else if rn, ok := g.Node(d.Registrar); ok {
 		reg = mdLink(code(rn.Name), in.Links.Source(p.Path, rn.Location.File, rn.Location.StartLine))
 		ev = append(ev, rn.ID)
@@ -140,8 +141,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 				name = mdLink(name, in.Links.Source(p.Path, decl.Location.File, decl.Location.StartLine))
 				ev = append(ev, decl.ID)
 			}
-			handlers = append(handlers, name+"（インターフェース）")
-			note := "ハンドラの実装を一つに決められなかった"
+			handlers = append(handlers, lang.F("%s（インターフェース）", name))
 			var cands []string
 			for _, c := range hd.Candidates {
 				label := code(shortDecl(c))
@@ -152,24 +152,26 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 				cands = append(cands, label)
 			}
 			if len(cands) > 0 {
-				note += "（候補：" + strings.Join(cands, "、") + "）"
+				unresolved = append(unresolved, lang.F("ハンドラの実装を一つに決められなかった（候補：%s）", lang.Join(cands)))
+			} else {
+				unresolved = append(unresolved, lang.T("ハンドラの実装を一つに決められなかった"))
 			}
-			unresolved = append(unresolved, note)
 			continue
 		}
 		if !ok {
 			// 構造グラフにない外部の宣言は名前だけを書く
 			external = true
-			handlers = append(handlers, "外部の "+code(shortDecl(e.To)))
+			handlers = append(handlers, lang.F("外部の %s", code(shortDecl(e.To))))
 			continue
 		}
 		if xd, ok := graph.Data[*graph.ExternalData](h); ok {
 			external = true
-			text := "外部の " + mdLink(code(shortDecl(h.ID)), xd.PkgGoDevURL())
+			decl := mdLink(code(shortDecl(h.ID)), xd.PkgGoDevURL())
 			if m := rfcRe.FindStringSubmatch(xd.Doc); m != nil {
-				text += "（" + mdLink("RFC "+m[1], "https://www.rfc-editor.org/rfc/rfc"+m[1]) + "）"
+				handlers = append(handlers, lang.F("外部の %s（%s）", decl, mdLink("RFC "+m[1], "https://www.rfc-editor.org/rfc/rfc"+m[1])))
+			} else {
+				handlers = append(handlers, lang.F("外部の %s", decl))
 			}
-			handlers = append(handlers, text)
 			ev = append(ev, h.ID)
 			continue
 		}
@@ -187,7 +189,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 		ev = append(ev, op.ID)
 		var parts []string
 		if len(od.Request) > 0 {
-			parts = append(parts, "リクエスト "+codes(od.Request))
+			parts = append(parts, lang.F("リクエスト %s", codes(lang, od.Request)))
 		}
 		for _, r := range od.Responses {
 			if r.Schema != "" {
@@ -196,25 +198,25 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 				parts = append(parts, r.Status)
 			}
 		}
-		text := strings.Join(parts, "、")
+		text := lang.Join(parts)
 		if text == "" {
-			text = "入出力の定義なし"
+			text = lang.T("入出力の定義なし")
 		}
-		io = append(io, text+"（"+mdLink(od.File, in.Links.Source(p.Path, od.File, op.Location.StartLine))+"）")
+		io = append(io, lang.F("%s（%s）", text, mdLink(od.File, in.Links.Source(p.Path, od.File, op.Location.StartLine))))
 	}
 
 	var notes []string
 	if d.PrefixUnknown {
-		notes = append(notes, "パスの前置きを静的に特定できないため、登録の行のパスのまま載せている")
+		notes = append(notes, lang.T("パスの前置きを静的に特定できないため、登録の行のパスのまま載せている"))
 	}
 	if d.ViaImport && d.Exposure == graph.ExposureUnknown {
-		notes = append(notes, "公開されるかを静的に判定できなかった")
+		notes = append(notes, lang.T("公開されるかを静的に判定できなかった"))
 	}
 	notes = append(notes, unresolved...)
 	if external {
-		notes = append(notes, "外部のハンドラの振る舞いは書かない")
+		notes = append(notes, lang.T("外部のハンドラの振る舞いは書かない"))
 	}
-	cells := []string{d.Method, code(d.Path), reg, strings.Join(handlers, "、"), strings.Join(io, " "), strings.Join(notes, "。")}
+	cells := []string{d.Method, code(d.Path), reg, lang.Join(handlers), strings.Join(io, " "), strings.Join(notes, lang.T("。"))}
 
 	// 定義と結ばれず、外部のハンドラでも実装の決まらないハンドラでもないものは、LLM の説明を判断の行にする
 	if len(io) == 0 && !external && len(unresolved) == 0 && in.Descriptions != nil {

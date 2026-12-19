@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // assets は HTML の出力先の assets/ に書き出す同梱物。README.md（取得元の記録）は書き出さない。
@@ -22,8 +24,6 @@ var assets embed.FS
 
 // MarkerName は HTML の出力先の直下に置く目印のファイル。前回書き出したファイルの一覧を持つ。
 const MarkerName = ".repowiki-html"
-
-const markerHeader = "# repowiki html が書き出したファイル。次の html の実行で、ここにあって作らなかったファイルを消す。\n"
 
 // ErrNotOurs は、HTML の出力先が空でなく、目印もないことを示す。
 var ErrNotOurs = errors.New("the destination is not empty and has no " + MarkerName + "; choose an empty directory or one written by repowiki html")
@@ -59,8 +59,8 @@ func Assets() (map[string][]byte, error) {
 
 // Write は files（HTML の出力先からのパスと内容）と同梱物と目印を dest に書き出す。
 // 目印のない空でない出力先には何も書かない。目印があれば、前回の一覧にあって今回作らなかったファイルと、空になったディレクトリを消す。
-// 内容が同じファイルは書き直さない。
-func Write(dest string, files map[string][]byte) error {
+// 内容が同じファイルは書き直さない。lang は目印の先頭のコメントの言語。
+func Write(dest string, files map[string][]byte, lang i18n.Lang) error {
 	prev, err := readMarker(dest)
 	if err != nil {
 		return err
@@ -104,7 +104,8 @@ func Write(dest string, files map[string][]byte) error {
 			return err
 		}
 	}
-	marker := []byte(markerHeader + strings.Join(paths, "\n") + "\n")
+	header := lang.T("# repowiki html が書き出したファイル。次の html の実行で、ここにあって作らなかったファイルを消す。\n")
+	marker := []byte(header + strings.Join(paths, "\n") + "\n")
 	full := filepath.Join(dest, MarkerName)
 	if old, err := os.ReadFile(full); err == nil && bytes.Equal(old, marker) {
 		return nil
@@ -113,6 +114,7 @@ func Write(dest string, files map[string][]byte) error {
 }
 
 // readMarker は目印の一覧を読む。出力先がないか空なら nil を、空でなく目印もなければ ErrNotOurs を返す。
+// # で始まる行は読み飛ばすので、先頭のコメントの言語によらず読める。
 func readMarker(dest string) ([]string, error) {
 	entries, err := os.ReadDir(dest)
 	if errors.Is(err, os.ErrNotExist) {

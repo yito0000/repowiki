@@ -7,6 +7,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // EvidenceFileName は出力先の直下に置く根拠の一覧のファイル名。
@@ -14,10 +16,20 @@ const EvidenceFileName = ".evidence.json"
 
 // Evidence は .evidence.json の内容。
 type Evidence struct {
-	Version   int             `json:"version"`
-	Repowiki  string          `json:"repowiki"`
-	GoVersion string          `json:"goVersion"`
-	Blocks    []EvidenceBlock `json:"blocks"`
+	Version   int    `json:"version"`
+	Repowiki  string `json:"repowiki"`
+	GoVersion string `json:"goVersion"`
+	// Language はページの固定の文言の言語（ja か en）。空なら、言語を記録していなかった版が日本語で書いたもの。
+	Language string          `json:"language,omitempty"`
+	Blocks   []EvidenceBlock `json:"blocks"`
+}
+
+// Lang はページの固定の文言の言語を返す。
+func (e *Evidence) Lang() i18n.Lang {
+	if e.Language == "" {
+		return i18n.Ja
+	}
+	return i18n.Of(e.Language)
 }
 
 // EvidenceBlock は一つのブロックの記録。ページのパスと本文のハッシュで識別する。
