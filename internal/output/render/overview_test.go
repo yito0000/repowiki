@@ -1,6 +1,7 @@
 package render
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,5 +136,58 @@ func TestOverview_TableOfContentsOrder(t *testing.T) {
 	}
 	if strings.Contains(got, "design/database/users.md") {
 		t.Errorf("table pages must not be in the table of contents:\n%s", got)
+	}
+}
+
+// TestOverview_DesignDocumentsInReadingOrder は、設計書が、渡した順でもパスの順でもなく、全体から細部への順に並ぶことを確かめる。
+func TestOverview_DesignDocumentsInReadingOrder(t *testing.T) {
+	g := moduleGraph(t, &graph.ModuleData{Path: "example.com/r", Dir: "."})
+	order := []string{"usecases", "api", "architecture", "domain-model", "business-logic", "database", "infrastructure", "build-deploy", "release", "testing", "another", "zzz"}
+	var pages []PageInfo
+	for _, name := range order {
+		pages = append(pages, PageInfo{Path: "design/" + name + ".md", Title: name, Evidence: []string{"mod:example.com/r"}})
+	}
+	slices.SortFunc(pages, func(a, b PageInfo) int { return strings.Compare(a.Path, b.Path) })
+	got := overviewText(t, &Site{Facts: Facts{Graph: g}}, pages)
+	last := strings.Index(got, "### 設計書")
+	if last < 0 || !strings.Contains(got, "読む順に並べている。") {
+		t.Fatalf("the design documents must be introduced as a reading order:\n%s", got)
+	}
+	for _, name := range order {
+		i := strings.Index(got, "](design/"+name+".md)")
+		if i < last {
+			t.Errorf("%s is missing or out of the reading order:\n%s", name, got)
+		}
+		last = i
+	}
+
+	// 設計書が一つもなければ、並べ方の説明だけを残さない
+	if got := overviewText(t, &Site{Facts: Facts{Graph: g}}, nil); strings.Contains(got, "設計書") {
+		t.Errorf("without design documents there must be no section for them:\n%s", got)
+	}
+}
+
+// TestOverview_ModulesAreTheLastSection は、モジュールの表が目次になく、ページの最後の「詳細」にあることを確かめる。
+func TestOverview_ModulesAreTheLastSection(t *testing.T) {
+	g := moduleGraph(t,
+		&graph.ModuleData{Path: "example.com/a", Dir: "a", Requires: []graph.Require{{Path: "example.com/b"}}},
+		&graph.ModuleData{Path: "example.com/b", Dir: "b"})
+	pages := []PageInfo{{Path: "design/architecture.md", Title: "アーキテクチャ設計", Evidence: []string{"mod:example.com/a"}}}
+	got := overviewText(t, &Site{Facts: Facts{Graph: g}}, pages)
+	var heads []string
+	for _, line := range strings.Split(got, "\n") {
+		if strings.HasPrefix(line, "## ") {
+			heads = append(heads, line)
+		}
+	}
+	if want := []string{"## 目次", "## モジュール間の依存", "## 詳細"}; !slices.Equal(heads, want) {
+		t.Errorf("sections = %v, want %v", heads, want)
+	}
+	before, details, _ := strings.Cut(got, "## 詳細")
+	if link := "](modules/example.com/a/index.md)"; strings.Contains(before, link) || !strings.Contains(details, link) {
+		t.Errorf("the module pages must be linked only from the last section:\n%s", got)
+	}
+	if !strings.Contains(details, "全体を知るために読む必要はない。") {
+		t.Errorf("the last section must say when to read the module pages:\n%s", got)
 	}
 }

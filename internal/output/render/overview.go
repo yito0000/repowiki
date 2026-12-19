@@ -2,6 +2,7 @@ package render
 
 import (
 	"path"
+	"slices"
 	"sort"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/generate/reference"
+	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
@@ -51,8 +53,33 @@ func pageInfos(pages []*page) []PageInfo {
 // isDesignPage は設計書の入口のページか（design/ の直下）を返す。テーブルごとのページは含めない。
 func isDesignPage(p string) bool { return path.Dir(p) == "design" }
 
+// designReadingOrder は、目次に設計書を並べる順。初めて読む人が上から読めるように、アプリケーションの全体が分かるものから細部へ並べる。
+var designReadingOrder = []string{
+	designdoc.UseCasesPath, designdoc.APIPath, designdoc.ArchitecturePath, designdoc.DomainPath, designdoc.BusinessLogicPath,
+	designdoc.DatabasePath, designdoc.InfrastructurePath, designdoc.BuildDeployPath, designdoc.ReleasePath, testdesign.PagePath,
+}
+
+// designPages は、pages のうち設計書の入口のページを読む順に返す。順を決めていないページは、後ろにパスの順で置く。
+func designPages(pages []PageInfo) []PageInfo {
+	var out []PageInfo
+	for _, info := range pages {
+		if isDesignPage(info.Path) {
+			out = append(out, info)
+		}
+	}
+	rank := func(p string) int {
+		if i := slices.Index(designReadingOrder, p); i >= 0 {
+			return i
+		}
+		return len(designReadingOrder)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return rank(out[i].Path) < rank(out[j].Path) })
+	return out
+}
+
 // overviewPage はプロダクト概要のページを組み立てる。pages は、ほかのページを書き出す形にしたもの。
-// 目次は、この生成で実際に作られたページだけで組み立て、機能別リファレンス、設計書、モジュールの順に並べる。
+// 目次は、この生成で実際に作られたページだけで組み立て、機能別リファレンス、設計書の順に並べる。
+// モジュールの表は、全体を知りたい人の目に先に入らないように、目次ではなくページの最後に置く。
 func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	p := &page{path: IndexPagePath}
 	lang := l.lang
@@ -88,13 +115,21 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	}
 	// 設計書
 	p.heading(3, lang.T("設計書"))
-	for _, info := range pages {
-		if isDesignPage(info.Path) {
+	if designs := designPages(pages); len(designs) > 0 {
+		p.para(lang.T("全体が分かる文書から細部の文書へ、読む順に並べている。"), modIDs...)
+		for _, info := range designs {
 			p.item(mdLink(info.Title, l.page(p.path, info.Path)), info.Evidence...)
 		}
 	}
-	// モジュール
-	p.heading(3, lang.Plural("モジュール"))
+
+	if d, ev := moduleDiagram(s.Graph, s.MaxNodes); len(d.Lines) > 0 {
+		p.heading(2, lang.T("モジュール間の依存"))
+		p.para(lang.T("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。"), ev...)
+		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: d.Source(), Diagram: &d}, ev...)
+	}
+
+	p.heading(2, lang.T("詳細"))
+	p.para(lang.T("モジュールとパッケージのページは、コードを関数や型の単位で説明する。全体を知るために読む必要はない。コードを読むときや変えるときに使う。"), modIDs...)
 	p.header(lang.T("モジュール"), lang.T("ディレクトリ"))
 	for _, m := range mods {
 		md, _ := graph.Data[*graph.ModuleData](m)
@@ -102,12 +137,6 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 			continue
 		}
 		p.row([]string{mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path))), code(md.Dir)}, m.ID)
-	}
-
-	if d, ev := moduleDiagram(s.Graph, s.MaxNodes); len(d.Lines) > 0 {
-		p.heading(2, lang.T("モジュール間の依存"))
-		p.para(lang.T("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。"), ev...)
-		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: d.Source(), Diagram: &d}, ev...)
 	}
 	return p
 }

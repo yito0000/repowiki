@@ -14,16 +14,11 @@ Use the `core` package as a library. 根拠：[`example.com/mod/core`](../core)
 
 ### 設計書
 
+全体が分かる文書から細部の文書へ、読む順に並べている。
+
 - [アーキテクチャ設計](design/architecture.md)
 
 - [テスト設計](design/testing.md)
-
-### モジュール
-
-| モジュール | ディレクトリ |
-| --- | --- |
-| [example.com/mod](modules/example.com/mod/index.md) | `.` |
-| [example.com/mod/tools](modules/example.com/mod/tools/index.md) | `tools` |
 
 ## モジュール間の依存
 
@@ -35,3 +30,12 @@ flowchart LR
   n1["tools"]
   n0 --> n1
 ```
+
+## 詳細
+
+モジュールとパッケージのページは、コードを関数や型の単位で説明する。全体を知るために読む必要はない。コードを読むときや変えるときに使う。
+
+| モジュール | ディレクトリ |
+| --- | --- |
+| [example.com/mod](modules/example.com/mod/index.md) | `.` |
+| [example.com/mod/tools](modules/example.com/mod/tools/index.md) | `tools` |

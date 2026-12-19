@@ -43,18 +43,13 @@
 <p>このリポジトリの目的と入口、生成した文書への目次を示す。</p>
 <h2 id="目次">目次</h2>
 <h3 id="設計書">設計書</h3>
+<p>全体が分かる文書から細部の文書へ、読む順に並べている。</p>
 <ul>
 <li><a href="design/architecture.html">アーキテクチャ設計</a></li>
 <li><a href="design/build-deploy.html">ビルドとデプロイ</a></li>
 <li><a href="design/release.html">構成管理とリリース</a></li>
 <li><a href="design/testing.html">テスト設計</a></li>
 </ul>
-<h3 id="モジュール">モジュール</h3>
-<div class="table"><table>
-<tr><th>モジュール</th><th>ディレクトリ</th></tr>
-<tr><td><a href="modules/example.com/mod/index.html">example.com/mod</a></td><td><code>.</code></td></tr>
-<tr><td><a href="modules/example.com/mod/tools/index.html">example.com/mod/tools</a></td><td><code>tools</code></td></tr>
-</table></div>
 <h2 id="モジュール間の依存">モジュール間の依存</h2>
 <p>各モジュールの <code>go.mod</code> の <code>require</code> と、リポジトリ内を指す <code>replace</code> から描いた。矢印は依存する側から依存される側へ向く。</p>
 <figure class="diagram" data-kind="flowchart">
@@ -64,6 +59,13 @@
   n1[&#34;tools&#34;]
   n0 --&gt; n1</pre>
 </figure>
+<h2 id="詳細">詳細</h2>
+<p>モジュールとパッケージのページは、コードを関数や型の単位で説明する。全体を知るために読む必要はない。コードを読むときや変えるときに使う。</p>
+<div class="table"><table>
+<tr><th>モジュール</th><th>ディレクトリ</th></tr>
+<tr><td><a href="modules/example.com/mod/index.html">example.com/mod</a></td><td><code>.</code></td></tr>
+<tr><td><a href="modules/example.com/mod/tools/index.html">example.com/mod/tools</a></td><td><code>tools</code></td></tr>
+</table></div>
 <section class="page-list">
 <h2 id="all-pages">ページの一覧</h2>
 <ul>
@@ -117,8 +119,8 @@
 <ul>
 <li class="toc-h2"><a href="#目次">目次</a></li>
 <li class="toc-h3"><a href="#設計書">設計書</a></li>
-<li class="toc-h3"><a href="#モジュール">モジュール</a></li>
 <li class="toc-h2"><a href="#モジュール間の依存">モジュール間の依存</a></li>
+<li class="toc-h2"><a href="#詳細">詳細</a></li>
 <li class="toc-h2"><a href="#all-pages">ページの一覧</a></li>
 </ul>
 </nav>
