@@ -12,6 +12,7 @@ import (
 
 	"github.com/yito0000/repowiki/internal/pipeline"
 	"github.com/yito0000/repowiki/internal/platform/llm"
+	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
 // version は .evidence.json と --version に出す repowiki の版。
@@ -121,7 +122,7 @@ func parseGenerate(args []string, stderr io.Writer) (generateFlags, []string, er
 	fs.BoolVar(&f.allowCredits, "allow-credits", false, "do not stop on the subscription usage, and continue with usage credits")
 	fs.StringVar(&f.callgraph, "callgraph", pipeline.DefaultCallGraph, "algorithm of the call graph: vta or cha")
 	fs.BoolVar(&f.withCoverage, "with-coverage", false, "run the tests of the repository with go test -coverprofile and show the statement coverage (runs the code under analysis)")
-	fs.BoolVar(&f.frozen, "frozen", false, "keep .repowiki/components.yaml, features.yaml, domain.yaml, and pages.yaml unchanged; new packages and entry points are listed as unsorted instead of being added (without this flag, only new items are added, and existing entries, titles, and hand edits are kept)")
+	fs.BoolVar(&f.frozen, "frozen", false, fmt.Sprintf("keep %s, %s, %s, and %s unchanged; new packages and entry points are listed as unsorted instead of being added (without this flag, only new items are added, and existing entries, titles, and hand edits are kept)", workspace.Components, workspace.Features, workspace.Domain, workspace.Pages))
 
 	var positional []string
 	for {

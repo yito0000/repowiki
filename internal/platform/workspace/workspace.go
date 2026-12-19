@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"errors"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 )
@@ -68,7 +67,7 @@ func EnsureGitignore(repoRoot string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	name := path.Base(CacheDir)
+	name := strings.TrimPrefix(CacheDir, Dir+"/")
 	for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
 		if t := strings.TrimSpace(line); t == name+"/" || t == name || t == "/"+name+"/" {
 			return nil
