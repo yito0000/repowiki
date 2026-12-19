@@ -322,6 +322,38 @@ func TestEntry_CLIAndGRPC(t *testing.T) {
 	}
 }
 
+// TestEntry_FlagSetWithoutFlags は、フラグを一つも定義しない flag.FlagSet のサブコマンドも、
+// フラグを持つサブコマンドと同じく入口になることを確かめる。
+// ユースケースの図はコマンドの位置を含む関数から始まるので、位置がサブコマンドの関数の中にあることも見る。
+func TestEntry_FlagSetWithoutFlags(t *testing.T) {
+	g := analyzeFixture(t, "subcommands", Options{}).Graph
+	funcs := map[string]string{"cli:todo add": "runAdd", "cli:todo done": "runDone", "cli:todo init": "runInit", "cli:todo list": "runList"}
+	got := []string{}
+	for _, n := range g.NodesOfKind(graph.KindCommand) {
+		if n.ID == "cli:todo" {
+			continue
+		}
+		got = append(got, n.ID)
+		fn, ok := g.Node("example.com/todo#" + funcs[n.ID])
+		if !ok {
+			continue
+		}
+		if n.Location.File != fn.Location.File || n.Location.StartLine < fn.Location.StartLine || n.Location.StartLine > fn.Location.EndLine {
+			t.Errorf("%s is at %+v, want inside %s", n.ID, n.Location, funcs[n.ID])
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"cli:todo add", "cli:todo done", "cli:todo init", "cli:todo list"}; !slices.Equal(got, want) {
+		t.Errorf("subcommands = %q, want %q", got, want)
+	}
+	children := outgoing(g, "cli:todo", graph.EdgeContains)
+	for id := range funcs {
+		if !slices.Contains(children, id) {
+			t.Errorf("cli:todo must contain %s; have %q", id, children)
+		}
+	}
+}
+
 func TestEntry_Config(t *testing.T) {
 	g := analyzeFixture(t, "entry", Options{}).Graph
 	n, ok := g.Node("config:example.com/entry/config#Config server.port")
