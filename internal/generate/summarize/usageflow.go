@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
 	"github.com/yito0000/repowiki/internal/graph"
@@ -64,7 +65,11 @@ func DescribeUsageFlows(ctx context.Context, opts Options, glossary Glossary, en
 		res.Failed = append(res.Failed, fmt.Sprintf("usage flows: %v", err))
 		return res
 	}
-	resp, err := opts.Client.Complete(ctx, llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Budget: opts.Budget, Schema: usageFlowSchema(entries, clues)})
+	check := func(raw json.RawMessage) error {
+		_, err := decodeUsageFlows(raw, entries, clues)
+		return err
+	}
+	resp, err := opts.Client.Complete(ctx, llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Budget: opts.Budget, Schema: usageFlowSchema(entries, clues), Check: check})
 	res.Calls++
 	res.Cost += resp.Cost
 	if err != nil {
@@ -83,7 +88,8 @@ func DescribeUsageFlows(ctx context.Context, opts Options, glossary Glossary, en
 	return res
 }
 
-// decodeUsageFlows は応答から流れを取り出す。渡していない入口と手掛かりは捨てる。題か目的がないものと、二段に満たないものは、流れごと捨てる。
+// decodeUsageFlows は応答から流れを取り出す。渡していない入口と手掛かり、文のない段は捨てる。題か目的がないものと、二段に満たないものは、流れごと捨てる。
+// llm.MaxTextLen より長い文があれば、ブロックの応答と同じく、応答の全体を誤りにする。
 func decodeUsageFlows(raw json.RawMessage, entries []designdoc.UsageEntry, clues []string) ([]designdoc.UsageFlow, error) {
 	var out struct {
 		Flows []designdoc.UsageFlow `json:"flows"`
@@ -92,10 +98,17 @@ func decodeUsageFlows(raw json.RawMessage, entries []designdoc.UsageEntry, clues
 		return nil, err
 	}
 	var flows []designdoc.UsageFlow
-	for _, f := range out.Flows {
+	for i, f := range out.Flows {
+		texts := []string{f.Title, f.Purpose}
+		for _, s := range f.Steps {
+			texts = append(texts, s.Text)
+		}
+		if slices.ContainsFunc(texts, func(s string) bool { return utf8.RuneCountInString(s) > llm.MaxTextLen }) {
+			return nil, fmt.Errorf("flow %d has a text longer than %d characters", i, llm.MaxTextLen)
+		}
 		f.Clues = slices.DeleteFunc(f.Clues, func(id string) bool { return !slices.Contains(clues, id) })
 		f.Steps = slices.DeleteFunc(f.Steps, func(s designdoc.UsageStep) bool {
-			return !slices.ContainsFunc(entries, func(e designdoc.UsageEntry) bool { return e.ID == s.Entry })
+			return strings.TrimSpace(s.Text) == "" || !slices.ContainsFunc(entries, func(e designdoc.UsageEntry) bool { return e.ID == s.Entry })
 		})
 		if strings.TrimSpace(f.Title) != "" && strings.TrimSpace(f.Purpose) != "" && len(f.Steps) >= 2 && len(flows) < usageFlowLimit {
 			flows = append(flows, f)

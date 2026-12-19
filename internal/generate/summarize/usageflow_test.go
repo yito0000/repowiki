@@ -165,6 +165,41 @@ func TestDescribeUsageFlows_Failure(t *testing.T) {
 	}
 }
 
+// TestDescribeUsageFlows_Text は、長すぎる文を含む応答を再試行してから失敗にし、文のない段は捨てることを確かめる。
+func TestDescribeUsageFlows_Text(t *testing.T) {
+	g, entries := clueGraph(t)
+	long := strings.Repeat("あ", llm.MaxTextLen+1)
+	for name, raw := range map[string]string{
+		"title":   strings.Replace(oneFlow, "Order", long, 1),
+		"purpose": strings.Replace(oneFlow, "A customer orders.", long, 1),
+		"step":    strings.Replace(oneFlow, "Open it.", long, 1),
+	} {
+		t.Run("長すぎる "+name, func(t *testing.T) {
+			fake := &flowFake{raw: raw}
+			opts := flowOptions(t, g, &llm.Retrying{Client: fake, Retries: 2})
+			res := DescribeUsageFlows(context.Background(), opts, Glossary{}, entries, nil)
+			if len(fake.calls) != 3 || len(res.Flows) != 0 || len(res.Failed) != 1 {
+				t.Errorf("calls = %d, flows = %d, failed = %d", len(fake.calls), len(res.Flows), len(res.Failed))
+			}
+		})
+	}
+
+	// 上限は文字の数で、ちょうどなら通る
+	fake := &flowFake{raw: strings.Replace(oneFlow, "Open it.", strings.Repeat("あ", llm.MaxTextLen), 1)}
+	if res := DescribeUsageFlows(context.Background(), flowOptions(t, g, fake), Glossary{}, entries, nil); len(res.Flows) != 1 || len(res.Failed) != 0 {
+		t.Errorf("a text at the limit must be kept: failed = %v", res.Failed)
+	}
+
+	fake = &flowFake{raw: `{"flows":[
+		{"title":"Order","purpose":"p","clues":[],"steps":[{"entry":"POST /orders","text":"a"},{"entry":"GET /orders","text":" \n"},{"entry":"GET /orders/{id}","text":"b"}]},
+		{"title":"One step left","purpose":"p","clues":[],"steps":[{"entry":"POST /orders","text":"a"},{"entry":"GET /orders","text":""}]}
+	]}`}
+	res := DescribeUsageFlows(context.Background(), flowOptions(t, g, fake), Glossary{}, entries, nil)
+	if len(res.Flows) != 1 || !slices.Equal(res.Flows[0].Steps, []designdoc.UsageStep{{Entry: "POST /orders", Text: "a"}, {Entry: "GET /orders/{id}", Text: "b"}}) {
+		t.Errorf("a step without a text must be dropped: %+v", res.Flows)
+	}
+}
+
 // TestDescribeUsageFlows_Stopped は、利用上限で止まったときに失敗ではなく残りとして数えることを確かめる。
 func TestDescribeUsageFlows_Stopped(t *testing.T) {
 	g, entries := clueGraph(t)

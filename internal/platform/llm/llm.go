@@ -67,6 +67,8 @@ type Request struct {
 	Budget float64
 	// Schema はブロックの配列以外の形の応答を求めるときのスキーマ。指定すると応答は Raw で受け取り、ブロックの検査はしない。
 	Schema json.RawMessage
+	// Check は Schema を指定したときの応答の検査。誤りを返すと ErrInvalidResponse として再試行する。nil なら検査しない。
+	Check func(raw json.RawMessage) error
 }
 
 // Response は一回の呼び出しの結果。
@@ -227,9 +229,15 @@ func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
 	for {
 		resp, err := c.Client.Complete(ctx, r)
 		if err == nil && len(r.Schema) > 0 {
-			return resp, nil
-		}
-		if err == nil {
+			if r.Check == nil {
+				return resp, nil
+			}
+			cerr := r.Check(resp.Raw)
+			if cerr == nil {
+				return resp, nil
+			}
+			err = fmt.Errorf("%w: %v", ErrInvalidResponse, cerr)
+		} else if err == nil {
 			blocks, verr := Validate(r, resp.Blocks)
 			if verr == nil {
 				resp.Blocks = blocks
