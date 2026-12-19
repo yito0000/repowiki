@@ -115,4 +115,23 @@ func TestUsageClues(t *testing.T) {
 			t.Errorf("clues = %v", got)
 		}
 	})
+
+	t.Run("一つのパスのメソッド違いが多いものより、違うパスが多く現れるものを残す", func(t *testing.T) {
+		g, entries := clueGraph(t)
+		for _, m := range []string{"GET", "PUT", "PATCH", "DELETE"} {
+			id := m + " /users/{id}"
+			if err := g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Name: id, Data: &graph.EndpointData{Method: m, Path: "/users/{id}"}}); err != nil {
+				t.Fatal(err)
+			}
+			entries = append(entries, designdoc.UsageEntry{ID: id, Title: id})
+		}
+		for i := range usageClueLimit {
+			if err := g.AddNode(graph.Node{ID: fmt.Sprintf("test:a%02d", i), Kind: graph.KindTestFunc, Data: &graph.TestFuncData{Source: `get("/users/1")`}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := ids(usageClues(g, entries)); len(got) != usageClueLimit || got[0] != "test:flow" {
+			t.Errorf("clues = %v, want test:flow first", got)
+		}
+	})
 }

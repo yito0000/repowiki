@@ -17,9 +17,12 @@ type usageClue struct {
 	id, kind, text string
 	// entries は現れた入口の ID。
 	entries []string
+	// places は現れた入口の探し方の数。メソッドだけが違う入口は同じ探し方になり、一つと数える。
+	places int
 }
 
-// usageClues は手掛かりを、現れる入口の多いものから usageClueLimit まで返す。
+// usageClues は手掛かりを、places の多いもの、現れる入口の多いものの順に usageClueLimit まで返す。
+// 入口の数だけで比べると、一つのパスを一度呼ぶだけのテストが、メソッドの数の分だけ、順の書かれたテストより前に来る。
 func usageClues(g *graph.Graph, entries []designdoc.UsageEntry) []usageClue {
 	matchers := map[string]*entryMatcher{}
 	for _, e := range entries {
@@ -30,11 +33,14 @@ func usageClues(g *graph.Graph, entries []designdoc.UsageEntry) []usageClue {
 	var out []usageClue
 	add := func(id, kind, text string) {
 		c := usageClue{id: id, kind: kind, text: text}
+		places := map[string]bool{}
 		for _, e := range entries {
 			if m := matchers[e.ID]; m != nil && m.match(text) {
 				c.entries = append(c.entries, e.ID)
+				places[m.re.String()] = true
 			}
 		}
+		c.places = len(places)
 		if len(c.entries) >= 2 {
 			out = append(out, c)
 		}
@@ -50,6 +56,9 @@ func usageClues(g *graph.Graph, entries []designdoc.UsageEntry) []usageClue {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].places != out[j].places {
+			return out[i].places > out[j].places
+		}
 		if len(out[i].entries) != len(out[j].entries) {
 			return len(out[i].entries) > len(out[j].entries)
 		}
