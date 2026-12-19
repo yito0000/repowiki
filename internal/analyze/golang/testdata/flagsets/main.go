@@ -1,0 +1,34 @@
+// Command solo has FlagSets that are not subcommands.
+package main
+
+import (
+	"flag"
+	"os"
+)
+
+func main() {
+	parseSelf(os.Args[1:])
+	parseUnnamed(os.Args[1:])
+	parseDynamic(os.Args[1], os.Args[2:])
+	runSync(os.Args[2:])
+}
+
+func parseSelf(args []string) {
+	fs := flag.NewFlagSet("solo", flag.ExitOnError)
+	fs.Parse(args)
+}
+
+func parseUnnamed(args []string) {
+	fs := flag.NewFlagSet("", flag.ExitOnError)
+	fs.Parse(args)
+}
+
+func parseDynamic(name string, args []string) {
+	fs := flag.NewFlagSet(name, flag.ExitOnError)
+	fs.Parse(args)
+}
+
+func runSync(args []string) {
+	fs := flag.NewFlagSet("sync", flag.ExitOnError)
+	fs.Parse(args)
+}
