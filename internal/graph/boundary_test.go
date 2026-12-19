@@ -14,13 +14,15 @@ import (
 )
 
 // layers は internal/ の直下のディレクトリ（層）と、それぞれの層が import してよいほかの層である。同じ層の中の import は許す。
-// 上から output、generate、analyze、graph、platform と並び、上の層から下の層へだけ依存する。
+// 上から pipeline、output、generate、analyze、graph、platform と並び、上の層から下の層へだけ依存する。
+// pipeline は generate と check の手順で、工程を順に呼ぶので、ほかのすべての層を使う。
 // platform は外部との接続で、どの層からも使ってよく、platform 自身はほかの層に依存しない。
 //
 // analyze と generate は互いに依存しない。要約、生成、出力は解析の結果を構造グラフを通してだけ受け取り、解析器の内部の型を直接見ない。
 // こうしておけば、解析器を足すときに構造グラフへの変換だけを書けば済む。
 // 型情報や構文木が要る抽出は解析器の側で済ませ、結果をノードと属性としてグラフに入れる。
 var layers = map[string][]string{
+	"pipeline": {"output", "generate", "analyze", "graph", "platform"},
 	"output":   {"generate", "graph", "platform"},
 	"generate": {"graph", "platform"},
 	"analyze":  {"graph", "platform"},

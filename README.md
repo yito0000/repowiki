@@ -457,7 +457,8 @@ CI は、push と PR のたびと、週に一度（月曜 0:00 UTC）、これ�
 
 | パッケージ | 役割 |
 | --- | --- |
-| `cmd/repowiki` | CLI の入口 |
+| `cmd/repowiki` | CLI の入口。フラグを読んで pipeline を呼び、結果と警告を表示する |
+| `internal/pipeline` | generate と check の手順。処理の流れの工程を順に呼ぶ |
 | `internal/graph` | 言語に依存しないコード構造グラフ。言語ごとの解析器はこの型に変換する |
 | `internal/analyze/golang` | Go のリポジトリを型情報付きで読み、構造グラフに変換する |
 | `internal/output/render` | 構造グラフからページを組み立て、Markdown と根拠の一覧 `.evidence.json`、図の補助データ `.diagrams.json` を書き出す |

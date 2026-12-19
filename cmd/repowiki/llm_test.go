@@ -286,21 +286,6 @@ func TestRun_LLMUsageLimitAtOverview(t *testing.T) {
 	}
 }
 
-func TestGoMinorVersion(t *testing.T) {
-	for in, want := range map[string]string{
-		"go1.27.3":            "go1.27",
-		"go1.27":              "go1.27",
-		"go1.28rc1":           "go1.28",
-		"go1.27.3 X:jsonv2":   "go1.27",
-		"devel go1.28-abcdef": "devel go1.28-abcdef",
-		"":                    "",
-	} {
-		if got := goMinorVersion(in); got != want {
-			t.Errorf("goMinorVersion(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 // TestRun_LLMVersionChange は、repowiki の版だけが変わった生成で LLM を呼ばないことを確かめる。
 func TestRun_LLMVersionChange(t *testing.T) {
 	calls := fakeLLM(t, nil)
