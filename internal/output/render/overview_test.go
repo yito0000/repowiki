@@ -27,7 +27,8 @@ func overviewText(t *testing.T, s *Site, pages []PageInfo) string {
 	if s.RepoRoot == "" {
 		s.RepoRoot, s.OutDir = "/repo", "/repo/wiki"
 	}
-	l := linker{repoRoot: s.RepoRoot, outDir: s.OutDir}
+	s.Language = "ja"
+	l := s.linker()
 	p := s.overviewPage(l, pages)
 	blocks := s.finalize(p.blocks)
 	block.AssignSections(blocks)
@@ -36,7 +37,7 @@ func overviewText(t *testing.T, s *Site, pages []PageInfo) string {
 
 func TestOverview_NoDatabaseLink(t *testing.T) {
 	g := moduleGraph(t, &graph.ModuleData{Path: "example.com/r", Dir: "."})
-	files, err := (&Site{Facts: Facts{Graph: g, RepoRoot: "/repo"}, Options: Options{OutDir: "/repo/wiki"}}).Build()
+	files, err := (&Site{Facts: Facts{Graph: g, RepoRoot: "/repo"}, Options: Options{OutDir: "/repo/wiki", Language: "ja"}}).Build()
 	if err != nil {
 		t.Fatal(err)
 	}

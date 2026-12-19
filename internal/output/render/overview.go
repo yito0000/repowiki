@@ -10,6 +10,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // PageInfo は組み立てたページの、プロダクト概要の目次と LLM の入力に使う情報。
@@ -20,8 +21,10 @@ type PageInfo struct {
 	Evidence []string
 }
 
-// overviewSectionTitles はプロダクト概要の LLM の節の見出し。
-var overviewSectionTitles = []sectionTitle{{"purpose", "目的"}, {"entrypoints", "入口"}}
+// overviewSectionTitles はプロダクト概要の LLM の節の見出しを返す。
+func overviewSectionTitles(lang i18n.Lang) []sectionTitle {
+	return []sectionTitle{{"purpose", lang.T("目的")}, {"entrypoints", lang.T("入口")}}
+}
 
 // pageInfos は書き出す形にしたページから、目次の材料を取り出す。パスの順に並べる。
 func pageInfos(pages []*page) []PageInfo {
@@ -52,23 +55,24 @@ func isDesignPage(p string) bool { return path.Dir(p) == "design" }
 // 目次は、この生成で実際に作られたページだけで組み立て、機能別リファレンス、設計書、モジュールの順に並べる。
 func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	p := &page{path: IndexPagePath}
+	lang := l.lang
 	mods := s.Graph.NodesOfKind(graph.KindModule)
 	var modIDs []string
 	for _, m := range mods {
 		modIDs = append(modIDs, m.ID)
 	}
-	p.heading(1, "プロダクト概要")
-	p.para("このリポジトリの目的と入口、生成した文書への目次を示す。", modIDs...)
+	p.heading(1, lang.T("プロダクト概要"))
+	p.para(lang.T("このリポジトリの目的と入口、生成した文書への目次を示す。"), modIDs...)
 	if s.LLM != nil {
-		s.llmBlocks(l, p, 2, overviewSectionTitles, s.LLM.Overview)
+		s.llmBlocks(l, p, 2, overviewSectionTitles(lang), s.LLM.Overview)
 	}
 
-	p.heading(2, "目次")
+	p.heading(2, lang.T("目次"))
 	// 機能別リファレンス
-	p.heading(3, "機能別リファレンス")
+	p.heading(3, lang.T("機能別リファレンス"))
 	if s.ReferenceSplit.Undetermined && len(mods) > 1 {
-		p.para("リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できず、リファレンスを一つにまとめている。"+
-			"タグを取得して（`git fetch --tags`）生成し直すと、分け方を判定できる。", modIDs...)
+		p.para(lang.T("リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できず、リファレンスを一つにまとめている。"+
+			"タグを取得して（`git fetch --tags`）生成し直すと、分け方を判定できる。"), modIDs...)
 	}
 	var refModules []PageInfo
 	for _, info := range pages {
@@ -80,18 +84,18 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	}
 	for _, info := range refModules {
 		m := strings.TrimSuffix(strings.TrimPrefix(info.Path, reference.Dir+"/"), "/index.md")
-		p.item(mdLink(m+" のリファレンス", l.page(p.path, info.Path)), info.Evidence...)
+		p.item(mdLink(lang.F("%s のリファレンス", m), l.page(p.path, info.Path)), info.Evidence...)
 	}
 	// 設計書
-	p.heading(3, "設計書")
+	p.heading(3, lang.T("設計書"))
 	for _, info := range pages {
 		if isDesignPage(info.Path) {
 			p.item(mdLink(info.Title, l.page(p.path, info.Path)), info.Evidence...)
 		}
 	}
 	// モジュール
-	p.heading(3, "モジュール")
-	p.header("モジュール", "ディレクトリ")
+	p.heading(3, lang.Plural("モジュール"))
+	p.header(lang.T("モジュール"), lang.T("ディレクトリ"))
 	for _, m := range mods {
 		md, _ := graph.Data[*graph.ModuleData](m)
 		if md == nil {
@@ -101,8 +105,8 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	}
 
 	if d, ev := moduleDiagram(s.Graph, s.MaxNodes); len(d.Lines) > 0 {
-		p.heading(2, "モジュール間の依存")
-		p.para("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。", ev...)
+		p.heading(2, lang.T("モジュール間の依存"))
+		p.para(lang.T("各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。"), ev...)
 		p.fact(block.Block{Kind: block.Code, Lang: "mermaid", Text: d.Source(), Diagram: &d}, ev...)
 	}
 	return p

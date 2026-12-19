@@ -34,7 +34,7 @@ func fixtureWiki(t *testing.T) (repo, wiki string) {
 	}
 	s := &render.Site{
 		Facts:   render.Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
-		Options: render.Options{OutDir: wiki, Repowiki: "v0.0.0-test"},
+		Options: render.Options{OutDir: wiki, Language: "ja", Repowiki: "v0.0.0-test"},
 	}
 	files, err := s.Build()
 	if err != nil {

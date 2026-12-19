@@ -2,6 +2,7 @@
   "version": 1,
   "repowiki": "devel",
   "goVersion": "<go version>",
+  "language": "ja",
   "blocks": [
     {
       "page": "design/api.md",

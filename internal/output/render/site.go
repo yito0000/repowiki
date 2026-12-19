@@ -17,6 +17,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
@@ -79,6 +80,8 @@ type LLMOutput struct {
 type Options struct {
 	// OutDir は出力先の絶対パス。ソースへの相対リンクの計算に使う。
 	OutDir string
+	// Language は設定ファイルの language の値。見出しなどの固定の文言を、ja か ja- で始まれば日本語、それ以外なら英語で書く。
+	Language string
 	// Repowiki は .evidence.json に記録する repowiki の版。
 	Repowiki string
 	Pkgsite  PkgsiteOptions
@@ -133,7 +136,7 @@ func (p *page) item(text string, evidence ...string) {
 // Build はすべてのページと .evidence.json を組み立て、出力先からのパスと内容の対応を返す。
 // プロダクト概要（index.md）は、ほかのページを組み立てた後に、実際に作られたページの一覧から組み立てる。
 func (s *Site) Build() (map[string][]byte, error) {
-	l := linker{repoRoot: s.RepoRoot, outDir: s.OutDir}
+	l := s.linker()
 	pages := s.finalPages(l)
 	ov := s.overviewPage(l, pageInfos(pages))
 	ov.blocks = s.finalize(ov.blocks)
@@ -141,7 +144,7 @@ func (s *Site) Build() (map[string][]byte, error) {
 	pages = append(pages, ov)
 
 	files := map[string][]byte{}
-	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion}
+	ev := &Evidence{Version: 1, Repowiki: s.Repowiki, GoVersion: s.GoVersion, Language: string(l.lang)}
 	dg := &Diagrams{Version: 1}
 	for _, p := range pages {
 		files[p.path] = []byte(block.Write(p.blocks))
@@ -171,7 +174,11 @@ func (s *Site) Build() (map[string][]byte, error) {
 // Pages は、プロダクト概要を除くページを組み立て、目次と LLM の入力に使う情報をパスの順に返す。
 // プロダクト概要の説明を LLM に書かせる前に、作られるページを決めるために使う。
 func (s *Site) Pages() []PageInfo {
-	return pageInfos(s.finalPages(linker{repoRoot: s.RepoRoot, outDir: s.OutDir}))
+	return pageInfos(s.finalPages(s.linker()))
+}
+
+func (s *Site) linker() linker {
+	return linker{repoRoot: s.RepoRoot, outDir: s.OutDir, lang: i18n.Of(s.Language)}
 }
 
 // finalPages はプロダクト概要を除くページを組み立て、書き出す形（finalize と節の割り当てをしたもの）にする。

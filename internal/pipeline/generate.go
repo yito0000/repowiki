@@ -19,6 +19,7 @@ import (
 	"github.com/yito0000/repowiki/internal/graph/registry"
 	"github.com/yito0000/repowiki/internal/output/render"
 	"github.com/yito0000/repowiki/internal/platform/config"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/vcs"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
@@ -92,6 +93,10 @@ type settings struct {
 	concurrency int
 	usageLimit  int
 }
+
+// lang は、ページと .repowiki/ の一覧に書く固定の文言の言語を返す。
+// 対訳がそろうまで、設定によらず日本語にする。
+func (s settings) lang() i18n.Lang { return i18n.Ja }
 
 // loadSettings は .repowiki/config.yaml を読み、フラグの指定を重ねる。
 func loadSettings(req GenerateRequest, repo string) (settings, error) {
@@ -203,11 +208,11 @@ func Generate(ctx context.Context, req GenerateRequest) (GenerateResult, error) 
 		}
 		partial = lo.failed
 		site.LLM = lo.out
-		if err := splitReference(req, repo, an, site); err != nil {
+		if err := splitReference(req, s, repo, an, site); err != nil {
 			return GenerateResult{}, err
 		}
 		if !req.Frozen {
-			if err := layout.save(repo); err != nil {
+			if err := layout.save(repo, s.lang()); err != nil {
 				return GenerateResult{}, err
 			}
 		}
@@ -235,11 +240,11 @@ type pageLayout struct {
 	filePages, splitDB []string
 }
 
-func (l pageLayout) save(repo string) error {
-	if err := render.SaveFilePages(repo, l.filePages); err != nil {
+func (l pageLayout) save(repo string, lang i18n.Lang) error {
+	if err := render.SaveFilePages(repo, l.filePages, lang); err != nil {
 		return err
 	}
-	return render.SaveSplitDatabases(repo, l.splitDB)
+	return render.SaveSplitDatabases(repo, l.splitDB, lang)
 }
 
 // assemble は、解析の事実だけでページを組み立てる準備をする。ファイルとデータベースのページの分け方を決め、--with-coverage ならカバレッジを測る。
@@ -282,6 +287,7 @@ func assemble(ctx context.Context, req GenerateRequest, s settings, repo, out st
 		},
 		Options: render.Options{
 			OutDir:           out,
+			Language:         string(s.lang()),
 			Repowiki:         req.Version,
 			Pkgsite:          render.PkgsiteOptions{Mode: s.cfg.Pkgsite, PseudoVersion: s.cfg.PkgsitePseudoVersion},
 			FilePages:        filePages,
@@ -300,7 +306,7 @@ func assemble(ctx context.Context, req GenerateRequest, s settings, repo, out st
 }
 
 // splitReference は、機能別リファレンスをモジュールごとに分けるかを決める。--frozen でなければ .repowiki/pages.yaml に記録する。
-func splitReference(req GenerateRequest, repo string, an *analysis, site *render.Site) error {
+func splitReference(req GenerateRequest, s settings, repo string, an *analysis, site *render.Site) error {
 	recorded, err := render.LoadSplitReference(repo)
 	if err != nil {
 		return fmt.Errorf("%s: %w", workspace.Pages, err)
@@ -320,7 +326,7 @@ func splitReference(req GenerateRequest, repo string, an *analysis, site *render
 	if req.Frozen {
 		return nil
 	}
-	return render.SaveSplitReference(repo, split.ByModule)
+	return render.SaveSplitReference(repo, split.ByModule, s.lang())
 }
 
 // coverage は --with-coverage のとき、モジュールごとに解析対象のテストを go test -coverprofile で実行し、パッケージごとの文単位のカバレッジを返す。

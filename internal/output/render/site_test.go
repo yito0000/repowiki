@@ -35,7 +35,7 @@ func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[strin
 	}
 	s := &Site{
 		Facts:   Facts{Graph: res.Graph, RepoRoot: repo, VCS: info, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
-		Options: Options{OutDir: out, Pkgsite: pkgsite, Repowiki: "v0.0.0-test"},
+		Options: Options{OutDir: out, Pkgsite: pkgsite, Language: "ja", Repowiki: "v0.0.0-test"},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -318,7 +318,7 @@ func TestBuild_LLMGolden(t *testing.T) {
 			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
 			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
 		}},
-		Options: Options{OutDir: out, Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
+		Options: Options{OutDir: out, Language: "ja", Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -352,7 +352,7 @@ func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH}, Options: Options{OutDir: out}}
+	s := &Site{Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH}, Options: Options{OutDir: out, Language: "ja"}}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)

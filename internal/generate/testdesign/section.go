@@ -12,13 +12,15 @@ import (
 
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
-// Links はページからソースとほかのページへの相対リンクを作る。render が実装を渡す。
+// Links はページからソースとほかのページへの相対リンクを作り、固定の文言の言語を渡す。render が実装を渡す。
 type Links interface {
 	Page(from, to string) string
 	Source(from, file string, line int) string
+	Lang() i18n.Lang
 }
 
 // Coverage は一つのパッケージの文単位のカバレッジ。

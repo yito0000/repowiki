@@ -12,24 +12,27 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/testdesign"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
 func (s *Site) modulePage(l linker, m graph.Node) *page {
 	md, _ := graph.Data[*graph.ModuleData](m)
 	p := &page{path: ModulePagePath(md.Path)}
+	lang := l.lang
 	p.heading(1, md.Path)
-	intro := mdLink("go.mod", l.source(p.path, m.Location.File, m.Location.StartLine))
+	goMod := mdLink("go.mod", l.source(p.path, m.Location.File, m.Location.StartLine))
 	if md.GoVersion != "" {
-		intro += "（`go " + md.GoVersion + "`）"
+		p.para(lang.F("モジュールの定義：%s（`go %s`）", goMod, md.GoVersion), m.ID)
+	} else {
+		p.para(lang.F("モジュールの定義：%s", goMod), m.ID)
 	}
-	p.para("モジュールの定義："+intro, m.ID)
 	if s.LLM != nil {
 		if s.LLM.Summaries.Missing[m.ID] {
-			p.heading(2, "概要")
-			p.item("モジュールの要約は、LLM の呼び出しが失敗したため欠けている。", m.ID)
+			p.heading(2, lang.T("概要"))
+			p.item(lang.T("モジュールの要約は、LLM の呼び出しが失敗したため欠けている。"), m.ID)
 		} else {
-			s.llmBlocks(l, p, 2, moduleSectionTitles, s.LLM.Summaries.Modules[m.ID])
+			s.llmBlocks(l, p, 2, moduleSectionTitles(lang), s.LLM.Summaries.Modules[m.ID])
 		}
 	}
 
@@ -45,8 +48,8 @@ func (s *Site) modulePage(l linker, m graph.Node) *page {
 		return ""
 	}
 
-	p.heading(2, "リポジトリ内のモジュールへの依存")
-	p.header("モジュール", "バージョン", "置き換え先")
+	p.heading(2, lang.T("リポジトリ内のモジュールへの依存"))
+	p.header(lang.T("モジュール"), lang.T("バージョン"), lang.T("置き換え先"))
 	for _, r := range md.Requires {
 		target := graph.ModuleID(r.Path)
 		if _, ok := s.Graph.Node(target); !ok {
@@ -55,8 +58,8 @@ func (s *Site) modulePage(l linker, m graph.Node) *page {
 		p.row([]string{mdLink(r.Path, l.page(p.path, ModulePagePath(r.Path))), code(r.Version), replaceOf(r)}, m.ID, target)
 	}
 
-	p.heading(2, "外部のモジュールへの依存")
-	p.header("モジュール", "バージョン", "間接", "置き換え先")
+	p.heading(2, lang.T("外部のモジュールへの依存"))
+	p.header(lang.T("モジュール"), lang.T("バージョン"), lang.T("間接"), lang.T("置き換え先"))
 	for _, r := range md.Requires {
 		if _, ok := s.Graph.Node(graph.ModuleID(r.Path)); ok {
 			continue
@@ -68,8 +71,8 @@ func (s *Site) modulePage(l linker, m graph.Node) *page {
 		p.row([]string{code(r.Path), code(r.Version), indirect, replaceOf(r)}, m.ID)
 	}
 
-	p.heading(2, "パッケージ")
-	p.header("パッケージ", "概要")
+	p.heading(2, lang.Plural("パッケージ"))
+	p.header(lang.T("パッケージ"), lang.T("概要"))
 	for _, e := range s.Graph.Outgoing(m.ID, graph.EdgeContains) {
 		n, ok := s.Graph.Node(e.To)
 		pd, _ := graph.Data[*graph.PackageData](n)
@@ -103,16 +106,24 @@ func (s *Site) packageFiles(pkg graph.Node) []graph.Node {
 	return out
 }
 
-var declKindLabel = map[graph.NodeKind]string{
-	graph.KindType:      "型",
-	graph.KindInterface: "インターフェース",
-	graph.KindFunction:  "関数",
-	graph.KindMethod:    "メソッド",
+// declKindLabel は宣言の種類の名前を返す。
+func declKindLabel(lang i18n.Lang, kind graph.NodeKind) string {
+	switch kind {
+	case graph.KindType:
+		return lang.T("型")
+	case graph.KindInterface:
+		return lang.T("インターフェース")
+	case graph.KindFunction:
+		return lang.T("関数")
+	case graph.KindMethod:
+		return lang.T("メソッド")
+	}
+	return ""
 }
 
 // importRegistrationCaveats は、このパッケージの import で DefaultServeMux に登録されるが、公開されないと判定したエンドポイントを
 // 注意点の節に書く。importers は import するパッケージのパスから、import するファイルの ID への対応。
-func (s *Site) importRegistrationCaveats(p *page, pkg graph.Node, importers map[string][]string) {
+func (s *Site) importRegistrationCaveats(lang i18n.Lang, p *page, pkg graph.Node, importers map[string][]string) {
 	bySource := map[string][]graph.Node{}
 	var sources []string
 	for _, n := range s.Graph.NodesOfKind(graph.KindEndpoint) {
@@ -136,7 +147,7 @@ func (s *Site) importRegistrationCaveats(p *page, pkg graph.Node, importers map[
 		return
 	}
 	sort.Strings(sources)
-	p.heading(2, "注意点")
+	p.heading(2, lang.T("注意点"))
 	for _, src := range sources {
 		var paths []string
 		ev := []string{pkg.ID}
@@ -145,8 +156,8 @@ func (s *Site) importRegistrationCaveats(p *page, pkg graph.Node, importers map[
 			paths = append(paths, code(d.Path))
 			ev = append(ev, n.ID)
 		}
-		p.item(code(src)+" を import しているため、"+strings.Join(paths, "、")+" が http.DefaultServeMux に登録される。"+
-			"このパッケージのサーバは http.DefaultServeMux を公開していないので、これらは外から届かない。", ev...)
+		p.item(lang.F("%s を import しているため、%s が http.DefaultServeMux に登録される。"+
+			"このパッケージのサーバは http.DefaultServeMux を公開していないので、これらは外から届かない。", code(src), lang.Join(paths)), ev...)
 	}
 }
 
@@ -154,8 +165,9 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 	md, _ := graph.Data[*graph.ModuleData](m)
 	pd, _ := graph.Data[*graph.PackageData](pkg)
 	p := &page{path: PackagePagePath(md.Path, pd.ImportPath)}
+	lang := l.lang
 	p.heading(1, pd.ImportPath)
-	p.para("モジュール "+mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path)))+"、ディレクトリ "+mdLink(pd.Dir, l.source(p.path, pd.Dir, 0)), pkg.ID)
+	p.para(lang.F("モジュール %s、ディレクトリ %s", mdLink(md.Path, l.page(p.path, ModulePagePath(md.Path))), mdLink(pd.Dir, l.source(p.path, pd.Dir, 0))), pkg.ID)
 	for _, para := range strings.Split(pd.Doc, "\n\n") {
 		if strings.TrimSpace(para) == "" {
 			continue
@@ -177,11 +189,11 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 
 	// API リファレンス：pkg.go.dev にリンクするか、公開 API の一覧を書く
 	if u := pkgsiteURL(s.Pkgsite, md.Path, md.Dir, pd.ImportPath, s.VCS); u != "" {
-		p.heading(2, "API リファレンス")
-		p.para("公開 API は "+mdLink(strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://"), u)+" を参照する。", pkg.ID)
+		p.heading(2, lang.T("API リファレンス"))
+		p.para(lang.F("公開 API は %s を参照する。", mdLink(strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://"), u)), pkg.ID)
 	} else {
-		p.heading(2, "公開 API")
-		p.header("宣言", "種類", "概要")
+		p.heading(2, lang.T("公開 API"))
+		p.header(lang.T("宣言"), lang.T("種類"), lang.T("概要"))
 		var decls []graph.Node
 		for _, f := range built {
 			if fd, _ := graph.Data[*graph.FileData](f); fd.Test {
@@ -197,13 +209,13 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 		sort.Slice(decls, func(i, j int) bool { return decls[i].ID < decls[j].ID })
 		for _, n := range decls {
 			dd, _ := graph.Data[*graph.DeclData](n)
-			p.row([]string{mdLink(code(dd.Signature), l.source(p.path, n.Location.File, n.Location.StartLine)), declKindLabel[n.Kind], dd.Synopsis}, n.ID)
+			p.row([]string{mdLink(code(dd.Signature), l.source(p.path, n.Location.File, n.Location.StartLine)), declKindLabel(lang, n.Kind), dd.Synopsis}, n.ID)
 		}
 	}
 
 	// 依存先のパッケージ（テストを除くファイルの import）
-	p.heading(2, "依存先のパッケージ")
-	p.header("パッケージ", "種別")
+	p.heading(2, lang.T("依存先のパッケージ"))
+	p.header(lang.T("パッケージ"), lang.T("種別"))
 	importers := map[string][]string{}
 	for _, f := range built {
 		fd, _ := graph.Data[*graph.FileData](f)
@@ -223,17 +235,17 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 		ev := importers[imp]
 		if target, ok := s.Graph.Node(imp); ok && target.Kind == graph.KindPackage {
 			tpd, _ := graph.Data[*graph.PackageData](target)
-			p.row([]string{mdLink(imp, l.page(p.path, PackagePagePath(tpd.Module, imp))), "リポジトリ内"}, append([]string{target.ID}, ev...)...)
+			p.row([]string{mdLink(imp, l.page(p.path, PackagePagePath(tpd.Module, imp))), lang.T("リポジトリ内")}, append([]string{target.ID}, ev...)...)
 			continue
 		}
-		kind := "外部"
+		kind := lang.T("外部")
 		if first, _, _ := strings.Cut(imp, "/"); !strings.Contains(first, ".") {
-			kind = "標準ライブラリ"
+			kind = lang.T("標準ライブラリ")
 		}
 		p.row([]string{code(imp), kind}, ev...)
 	}
 
-	s.importRegistrationCaveats(p, pkg, importers)
+	s.importRegistrationCaveats(lang, p, pkg, importers)
 
 	// テスト設計：テスト関数を持つパッケージだけ
 	var cov *testdesign.Coverage
@@ -246,27 +258,27 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 	})...)
 
 	// ファイル
-	p.heading(2, "ファイル")
-	p.header("ファイル", "行数", "宣言", "備考")
+	p.heading(2, lang.Plural("ファイル"))
+	p.header(lang.T("ファイル"), lang.T("行数"), lang.Plural("宣言"), lang.T("備考"))
 	for _, f := range built {
 		fd, _ := graph.Data[*graph.FileData](f)
 		var notes []string
 		if fd.Test {
-			notes = append(notes, "テスト")
+			notes = append(notes, lang.T("テスト"))
 		}
 		if fd.Generated {
-			notes = append(notes, "生成コード")
+			notes = append(notes, lang.T("生成コード"))
 		}
 		if fd.BuildConstraint != "" {
 			notes = append(notes, code("//go:build "+fd.BuildConstraint))
 		}
 		decls := len(s.Graph.Outgoing(f.ID, graph.EdgeContains))
-		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), strconv.Itoa(f.Location.EndLine), strconv.Itoa(decls), strings.Join(notes, "、")}, f.ID)
+		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), strconv.Itoa(f.Location.EndLine), strconv.Itoa(decls), lang.Join(notes)}, f.ID)
 	}
 
 	// 生成コード
-	p.heading(2, "生成コード")
-	p.header("ファイル", "ツール", "生成の入力", "再生成")
+	p.heading(2, lang.T("生成コード"))
+	p.header(lang.T("ファイル"), lang.T("ツール"), lang.T("生成の入力"), lang.T("再生成"))
 	for _, f := range built {
 		fd, _ := graph.Data[*graph.FileData](f)
 		if !fd.Generated {
@@ -286,11 +298,11 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 			regen = append(regen, mdLink(code("//go:generate "+d.cmd), l.source(p.path, d.file, d.line)))
 			ev = append(ev, d.file)
 		}
-		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), code(fd.Generator), strings.Join(inputs, "、"), strings.Join(regen, "、")}, ev...)
+		p.row([]string{mdLink(f.Name, l.source(p.path, f.ID, f.Location.StartLine)), code(fd.Generator), lang.Join(inputs), lang.Join(regen)}, ev...)
 	}
 
 	// 除外されたファイル
-	p.heading(2, "このビルド構成（"+s.GOOS+"/"+s.GOARCH+"）で除外されたファイル")
+	p.heading(2, lang.F("このビルド構成（%s/%s）で除外されたファイル", s.GOOS, s.GOARCH))
 	for _, f := range files {
 		fd, _ := graph.Data[*graph.FileData](f)
 		if fd == nil || fd.Excluded == "" {
@@ -298,14 +310,13 @@ func (s *Site) packagePage(l linker, m, pkg graph.Node) *page {
 		}
 		reason := "cgo"
 		if fd.Excluded == graph.ExcludedBuildConstraints {
-			reason = "ビルド制約"
 			if fd.BuildConstraint != "" {
-				reason += "（" + code("//go:build "+fd.BuildConstraint) + "）"
+				reason = lang.F("ビルド制約（%s）", code("//go:build "+fd.BuildConstraint))
 			} else {
-				reason += "（ファイル名）"
+				reason = lang.T("ビルド制約（ファイル名）")
 			}
 		}
-		p.item(mdLink(f.Name, l.source(p.path, f.ID, 0))+"："+reason, f.ID)
+		p.item(lang.F("%s：%s", mdLink(f.Name, l.source(p.path, f.ID, 0)), reason), f.ID)
 	}
 	return p
 }
@@ -381,14 +392,15 @@ func directiveTool(cmd string) string {
 
 // packageSummary はパッケージ要約と、独立したページにしないファイルの要約を書く。欠けた要約はそのことを書く。
 func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg graph.Node, files []graph.Node) {
+	lang := l.lang
 	if s.LLM.Summaries.Missing[pkg.ID] {
-		p.heading(2, "概要")
-		p.item("パッケージの要約は、LLM の呼び出しが失敗したため欠けている。", pkg.ID)
+		p.heading(2, lang.T("概要"))
+		p.item(lang.T("パッケージの要約は、LLM の呼び出しが失敗したため欠けている。"), pkg.ID)
 	} else {
-		s.llmBlocks(l, p, 2, packageSectionTitles, s.LLM.Summaries.Packages[pkg.ID])
+		s.llmBlocks(l, p, 2, packageSectionTitles(lang), s.LLM.Summaries.Packages[pkg.ID])
 	}
 
-	p.heading(2, "ファイルの解説")
+	p.heading(2, lang.T("ファイルの解説"))
 	var missing []graph.Node
 	for _, f := range files {
 		if s.LLM.Summaries.Missing[f.ID] {
@@ -397,7 +409,7 @@ func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg
 		}
 		if s.isFilePage(f.ID) {
 			p.heading(3, f.Name)
-			p.para("解説は "+mdLink(f.Name+" のページ", l.page(p.path, FilePagePath(modPath, importPath, f.Name)))+" にある。", f.ID)
+			p.para(lang.F("解説は %s にある。", mdLink(lang.F("%s のページ", f.Name), l.page(p.path, FilePagePath(modPath, importPath, f.Name)))), f.ID)
 			continue
 		}
 		blocks := s.LLM.Summaries.Files[f.ID]
@@ -405,12 +417,12 @@ func (s *Site) packageSummary(l linker, p *page, modPath, importPath string, pkg
 			continue
 		}
 		p.heading(3, f.Name)
-		s.llmBlocks(l, p, 4, fileSectionTitles, blocks)
+		s.llmBlocks(l, p, 4, fileSectionTitles(lang), blocks)
 	}
 	if len(missing) > 0 {
-		p.heading(3, "欠けた要約")
+		p.heading(3, lang.T("欠けた要約"))
 		for _, f := range missing {
-			p.item(mdLink(f.Name, l.source(p.path, f.ID, 0))+" の要約は、LLM の呼び出しが失敗したため欠けている。", f.ID)
+			p.item(lang.F("%s の要約は、LLM の呼び出しが失敗したため欠けている。", mdLink(f.Name, l.source(p.path, f.ID, 0))), f.ID)
 		}
 	}
 }

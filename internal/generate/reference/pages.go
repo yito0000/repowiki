@@ -11,15 +11,17 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/repofs"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
 
-// Links はページからほかのページとソースへの相対リンクを作る。render が実装を渡す。
+// Links はページからほかのページとソースへの相対リンクを作り、固定の文言の言語を渡す。render が実装を渡す。
 type Links interface {
 	Page(from, to string) string
 	Source(from, file string, line int) string
+	Lang() i18n.Lang
 }
 
 // Page は組み立てたページ。Path は出力先からのスラッシュ区切りのパス。
