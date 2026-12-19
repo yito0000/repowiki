@@ -7,6 +7,7 @@ import (
 
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // Page は組み立てたページ。Path は出力先からのスラッシュ区切りのパス。
@@ -15,12 +16,14 @@ type Page struct {
 	Blocks []block.Block
 }
 
-// Links はページからほかのページとソースへの相対リンクを作る。render が実装を渡す。
+// Links はページからほかのページとソースへの相対リンクを作り、固定の文言の言語を渡す。render が実装を渡す。
 type Links interface {
 	// Page は from のページから to のページへの相対リンクを返す。
 	Page(from, to string) string
 	// Source は from のページから、リポジトリのルートからのパス file への相対リンクを返す。
 	Source(from, file string, line int) string
+	// Lang は固定の文言の言語を返す。
+	Lang() i18n.Lang
 }
 
 func (p *Page) heading(level int, text string) {
@@ -61,12 +64,12 @@ func code(s string) string {
 	return "`" + s + "`"
 }
 
-func codes(ss []string) string {
+func codes(lang i18n.Lang, ss []string) string {
 	out := make([]string, len(ss))
 	for i, s := range ss {
 		out[i] = code(s)
 	}
-	return strings.Join(out, "、")
+	return lang.Join(out)
 }
 
 func mdLink(text, target string) string {

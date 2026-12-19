@@ -10,6 +10,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // ReleasePath は設計書「構成管理とリリース」のページのパス。
@@ -67,7 +68,8 @@ func Release(g *graph.Graph, l Links) *Page {
 	}
 
 	p := &Page{Path: ReleasePath}
-	p.heading(1, "構成管理とリリース")
+	lang := l.Lang()
+	p.heading(1, lang.T("構成管理とリリース"))
 	var all []string
 	for _, ns := range [][]graph.Node{triggered, releases} {
 		for _, n := range ns {
@@ -81,85 +83,84 @@ func Release(g *graph.Graph, l Links) *Page {
 	for _, m := range modules {
 		all = append(all, m.ID)
 	}
-	p.para("ブランチの運用、リリースの手順、バージョニングを、CI の定義、git のタグ、リリースの設定から読み取れる事実と、リポジトリ内の文書の記載に分けて示す。"+
-		"ブランチ戦略の名前と手作業の手順は、文書に書かれている場合だけ載せる。", all...)
+	p.para(lang.T("ブランチの運用、リリースの手順、バージョニングを、CI の定義、git のタグ、リリースの設定から読み取れる事実と、リポジトリ内の文書の記載に分けて示す。"+
+		"ブランチ戦略の名前と手作業の手順は、文書に書かれている場合だけ載せる。"), all...)
 
 	// ブランチの運用
-	p.heading(2, "ブランチの運用")
-	p.header("ワークフロー", "イベント", "ブランチ", "デプロイするジョブ")
+	p.heading(2, lang.T("ブランチの運用"))
+	p.header(lang.T("ワークフロー"), lang.T("イベント"), lang.Plural("ブランチ"), lang.T("デプロイするジョブ"))
 	for _, w := range triggered {
 		wd, _ := graph.Data[*graph.WorkflowData](w)
-		deploys, ev := deployJobs(g, w.ID)
+		deploys, ev := deployJobs(lang, g, w.ID)
 		for _, t := range wd.Triggers {
 			if len(t.Branches) == 0 && len(t.BranchesIgnore) == 0 {
 				continue
 			}
-			branches := codes(t.Branches)
-			if len(t.BranchesIgnore) > 0 {
-				if branches != "" {
-					branches += "；"
-				}
-				branches += "除く " + codes(t.BranchesIgnore)
+			var branches []string
+			if len(t.Branches) > 0 {
+				branches = append(branches, codes(lang, t.Branches))
 			}
-			p.row([]string{mdLink(w.Name, l.Source(p.Path, wd.Path, 0)), code(t.Event), branches, deploys}, append([]string{w.ID}, ev...)...)
+			if len(t.BranchesIgnore) > 0 {
+				branches = append(branches, lang.F("除く %s", codes(lang, t.BranchesIgnore)))
+			}
+			p.row([]string{mdLink(w.Name, l.Source(p.Path, wd.Path, 0)), code(t.Event), strings.Join(branches, lang.T("；")), deploys}, append([]string{w.ID}, ev...)...)
 		}
 	}
 	for _, c := range branchDocs {
-		p.item(citation(p, l, c.node)+"がブランチ戦略の名前（"+strings.Join(c.words, "、")+"）に触れている", c.node.ID)
+		p.item(lang.F("%s の%sの節がブランチ戦略の名前（%s）に触れている", code(c.node.Location.File), sectionLink(p, l, c.node), lang.Join(c.words)), c.node.ID)
 	}
 
 	// リリースの手順
-	p.heading(2, "リリースの手順")
-	p.header("ワークフロー", "きっかけ", "リリースを行うステップ")
+	p.heading(2, lang.T("リリースの手順"))
+	p.header(lang.T("ワークフロー"), lang.T("きっかけ"), lang.T("リリースを行うステップ"))
 	for _, w := range triggered {
 		wd, _ := graph.Data[*graph.WorkflowData](w)
 		var when []string
 		for _, t := range wd.Triggers {
 			switch {
 			case len(t.Tags) > 0:
-				when = append(when, code(t.Event)+" のタグ "+codes(t.Tags))
+				when = append(when, lang.F("%s のタグ %s", code(t.Event), codes(lang, t.Tags)))
+			case t.Event == "release" && len(t.Types) > 0:
+				when = append(when, lang.F("%s の %s", code(t.Event), codes(lang, t.Types)))
 			case t.Event == "release":
-				label := code("release")
-				if len(t.Types) > 0 {
-					label += " の " + codes(t.Types)
-				}
-				when = append(when, label)
+				when = append(when, code(t.Event))
 			}
 		}
-		steps, ev := releaseSteps(g, w.ID)
+		steps, ev := releaseSteps(lang, g, w.ID)
 		if len(when) == 0 && len(steps) == 0 {
 			continue
 		}
-		p.row([]string{mdLink(w.Name, l.Source(p.Path, wd.Path, 0)), strings.Join(when, "、"), strings.Join(steps, "、")}, append([]string{w.ID}, ev...)...)
+		p.row([]string{mdLink(w.Name, l.Source(p.Path, wd.Path, 0)), lang.Join(when), lang.Join(steps)}, append([]string{w.ID}, ev...)...)
 	}
 	for _, r := range releases {
 		d, _ := graph.Data[*graph.ReleaseTargetData](r)
 		var dests []string
 		for _, dst := range d.Destinations {
-			dests = append(dests, DestinationLabel(dst))
+			dests = append(dests, destinationLabel(lang, dst))
 		}
-		text := "GoReleaser の設定 " + mdLink(code(d.File), l.Source(p.Path, d.File, 0)) + " がリリースの成果物を作る"
+		config := mdLink(code(d.File), l.Source(p.Path, d.File, 0))
+		details := mdLink(lang.T("ビルドとデプロイ"), l.Page(p.Path, BuildDeployPath))
 		if len(dests) > 0 {
-			text += "。配布先：" + strings.Join(dests, "、")
+			p.item(lang.F("GoReleaser の設定 %s がリリースの成果物を作る。配布先：%s（詳細は%s）", config, lang.Join(dests), details), r.ID)
+		} else {
+			p.item(lang.F("GoReleaser の設定 %s がリリースの成果物を作る（詳細は%s）", config, details), r.ID)
 		}
-		text += "（詳細は" + mdLink("ビルドとデプロイ", l.Page(p.Path, BuildDeployPath)) + "）"
-		p.item(text, r.ID)
 	}
 	for _, c := range releaseDocs {
-		p.item(citation(p, l, c.node)+"にリリースについての記載がある", c.node.ID)
+		p.item(lang.F("%s の%sの節にリリースについての記載がある", code(c.node.Location.File), sectionLink(p, l, c.node)), c.node.ID)
 	}
 
 	// バージョニング
-	p.heading(2, "バージョニング")
+	p.heading(2, lang.T("バージョニング"))
 	var modIDs []string
 	for _, m := range modules {
 		modIDs = append(modIDs, m.ID)
 	}
 	if len(tags) == 0 {
-		p.para("クローンにタグが一つもないため、タグの形式を判定できなかった。"+
-			"浅いクローン（"+code("actions/checkout")+" の既定）ではタグが取得されないので、"+code("fetch-depth: 0")+" で取得してから生成するとタグの形式が載る。", modIDs...)
+		p.para(lang.T("クローンにタグが一つもないため、タグの形式を判定できなかった。"+
+			"浅いクローン（`actions/checkout` の既定）ではタグが取得されないので、`fetch-depth: 0` で取得してから生成するとタグの形式が載る。"), modIDs...)
 	} else {
-		tagForms(p, tags, modules)
+		tagForms(lang, p, tags, modules)
 	}
 	for _, m := range modules {
 		md, _ := graph.Data[*graph.ModuleData](m)
@@ -167,33 +168,33 @@ func Release(g *graph.Graph, l Links) *Page {
 			continue
 		}
 		if mm := majorPath.FindStringSubmatch(md.Path); mm != nil {
-			p.item("モジュール "+code(md.Path)+" のパスはメジャーバージョンの "+code("/v"+mm[1])+" で終わる", m.ID)
+			p.item(lang.F("モジュール %s のパスはメジャーバージョンの %s で終わる", code(md.Path), code("/v"+mm[1])), m.ID)
 		} else {
-			p.item("モジュール "+code(md.Path)+" のパスはメジャーバージョンの接尾辞（"+code("/v2")+" など）を持たない", m.ID)
+			p.item(lang.F("モジュール %s のパスはメジャーバージョンの接尾辞（`/v2` など）を持たない", code(md.Path)), m.ID)
 		}
 	}
 	changelogHeadings(p, l, changelog)
 	for _, c := range compatDocs {
-		p.item(citation(p, l, c.node)+"が互換性の方針に関わる言葉（"+strings.Join(c.words, "、")+"）に触れている", c.node.ID)
+		p.item(lang.F("%s の%sの節が互換性の方針に関わる言葉（%s）に触れている", code(c.node.Location.File), sectionLink(p, l, c.node), lang.Join(c.words)), c.node.ID)
 	}
 	return p
 }
 
 // deployJobs は、ワークフローのうちデプロイ先（environment）を持つジョブを返す。
-func deployJobs(g *graph.Graph, wf string) (string, []string) {
+func deployJobs(lang i18n.Lang, g *graph.Graph, wf string) (string, []string) {
 	var out, ev []string
 	for _, j := range jobsOf(g, wf) {
 		jd, _ := graph.Data[*graph.JobData](j)
 		if jd.Environment != "" {
-			out = append(out, code(jd.Key)+"（"+code(jd.Environment)+"）")
+			out = append(out, lang.F("%s（%s）", code(jd.Key), code(jd.Environment)))
 			ev = append(ev, j.ID)
 		}
 	}
-	return strings.Join(out, "、"), ev
+	return lang.Join(out), ev
 }
 
 // releaseSteps は、ワークフローのうち、リリースを自動化するアクションを使うか、リリースの設定を呼ぶステップを返す。
-func releaseSteps(g *graph.Graph, wf string) ([]string, []string) {
+func releaseSteps(lang i18n.Lang, g *graph.Graph, wf string) ([]string, []string) {
 	var out, ev []string
 	for _, j := range jobsOf(g, wf) {
 		jd, _ := graph.Data[*graph.JobData](j)
@@ -212,7 +213,7 @@ func releaseSteps(g *graph.Graph, wf string) ([]string, []string) {
 				}
 			}
 			if label != "" {
-				out = append(out, "ジョブ "+code(jd.Key)+" の "+label)
+				out = append(out, lang.F("ジョブ %s の %s", code(jd.Key), label))
 				ev = append(ev, j.ID, s.ID)
 			}
 		}
@@ -222,6 +223,7 @@ func releaseSteps(g *graph.Graph, wf string) ([]string, []string) {
 
 // changelogHeadings は CHANGELOG の見出し（二段めまで）を新しいものから並べる。
 func changelogHeadings(p *Page, l Links, sections []graph.Node) {
+	lang := l.Lang()
 	byFile := map[string][]graph.Node{}
 	var files []string
 	for _, n := range sections {
@@ -245,11 +247,12 @@ func changelogHeadings(p *Page, l Links, sections []graph.Node) {
 			listed = append(listed, mdLink(n.Name, l.Source(p.Path, n.Location.File, n.Location.StartLine)))
 			ev = append(ev, n.ID)
 		}
-		text := mdLink(code(f), l.Source(p.Path, f, 0)) + " の見出し：" + strings.Join(listed, "、")
-		if len(ns) > len(listed) {
-			text += " ほか " + strconv.Itoa(len(ns)-len(listed)) + " 件"
+		file := mdLink(code(f), l.Source(p.Path, f, 0))
+		if more := len(ns) - len(listed); more > 0 {
+			p.item(lang.F("%s の見出し：%s ほか %d 件", file, lang.Join(listed), more), ev...)
+		} else {
+			p.item(lang.F("%s の見出し：%s", file, lang.Join(listed)), ev...)
 		}
-		p.item(text, ev...)
 	}
 }
 
@@ -338,9 +341,9 @@ func wordByte(b byte) bool {
 	return b == '-' || b == '_' || ('0' <= b && b <= '9') || ('a' <= b && b <= 'z') || ('A' <= b && b <= 'Z')
 }
 
-// citation は文書の節を「<ファイル> の「<見出し>」の節」の形のリンクにする。
-func citation(p *Page, l Links, n graph.Node) string {
-	return code(n.Location.File) + " の" + mdLink("「"+n.Name+"」", l.Source(p.Path, n.Location.File, n.Location.StartLine)) + "の節"
+// sectionLink は文書の節へのリンクを、見出しの文字列で作る。
+func sectionLink(p *Page, l Links, n graph.Node) string {
+	return mdLink(l.Lang().F("「%s」", n.Name), l.Source(p.Path, n.Location.File, n.Location.StartLine))
 }
 
 // isChangelog は CHANGELOG の文書かを返す。
@@ -395,7 +398,7 @@ func classifyTag(name string) (tagForm, string) {
 }
 
 // tagForms は、タグの形ごとの件数、接頭辞のないタグの新しい順の一覧、接頭辞ごとの表を書く。
-func tagForms(p *Page, tags, modules []graph.Node) {
+func tagForms(lang i18n.Lang, p *Page, tags, modules []graph.Node) {
 	count := map[tagForm]int{}
 	byPrefix := map[string][]string{}
 	var plain []string
@@ -417,28 +420,35 @@ func tagForms(p *Page, tags, modules []graph.Node) {
 	for _, n := range listed {
 		ev = append(ev, graph.TagID(n))
 	}
-	text := "タグは " + strconv.Itoa(len(tags)) + " 件あり、そのうち " + strconv.Itoa(count[tagSemver]) + " 件が " + code("v1.2.3") + " の形（semver）である。"
+	text := []string{lang.F("タグは %d 件あり、そのうち %d 件が `v1.2.3` の形（semver）である。", len(tags), count[tagSemver])}
 	if count[tagBare] > 0 || count[tagPrefixed] > 0 {
 		var rest []string
 		for _, f := range []struct {
-			form  tagForm
-			label string
-		}{{tagBare, code("v") + " のない " + code("1.2.3") + " の形が "}, {tagPrefixed, "接頭辞付きの形が "}, {tagOther, "そのほかが "}} {
+			form tagForm
+			text string
+		}{
+			{tagBare, lang.F("`v` のない `1.2.3` の形が %d 件", count[tagBare])},
+			{tagPrefixed, lang.F("接頭辞付きの形が %d 件", count[tagPrefixed])},
+			{tagOther, lang.F("そのほかが %d 件", count[tagOther])},
+		} {
 			if count[f.form] > 0 {
-				rest = append(rest, f.label+strconv.Itoa(count[f.form])+" 件")
+				rest = append(rest, f.text)
 			}
 		}
-		text += "ほかに、" + strings.Join(rest, "、") + "ある。"
+		text = append(text, lang.F("ほかに、%sある。", lang.Join(rest)))
 	}
 	if len(listed) > 0 {
-		if len(byPrefix) > 0 {
-			text += "接頭辞のないタグは、"
+		names, more := codes(lang, listed), len(plain)-len(listed)
+		switch {
+		case len(byPrefix) > 0 && more > 0:
+			text = append(text, lang.F("接頭辞のないタグは、新しい順に %s ほか %d 件。", names, more))
+		case len(byPrefix) > 0:
+			text = append(text, lang.F("接頭辞のないタグは、新しい順に %s。", names))
+		case more > 0:
+			text = append(text, lang.F("新しい順に %s ほか %d 件。", names, more))
+		default:
+			text = append(text, lang.F("新しい順に %s。", names))
 		}
-		text += "新しい順に " + codes(listed)
-		if len(plain) > len(listed) {
-			text += " ほか " + strconv.Itoa(len(plain)-len(listed)) + " 件"
-		}
-		text += "。"
 	}
 
 	var prefixes []string
@@ -452,11 +462,11 @@ func tagForms(p *Page, tags, modules []graph.Node) {
 			ev = append(ev, graph.TagID(byPrefix[pre][0]))
 		}
 	}
-	p.para(text, ev...)
+	p.para(lang.Sentences(text...), ev...)
 	if len(prefixes) == 0 {
 		return
 	}
-	p.header("接頭辞", "件数", "最新のタグ", "モジュール")
+	p.header(lang.T("接頭辞"), lang.T("件数"), lang.T("最新のタグ"), lang.T("モジュール"))
 	for _, pre := range prefixes {
 		names := byPrefix[pre]
 		rev := []string{graph.TagID(names[0])}

@@ -34,14 +34,15 @@ func Page(in PageInput) []block.Block {
 	if len(funcs) == 0 {
 		return nil
 	}
+	lang := in.Links.Lang()
 	var out []block.Block
 	add := func(b block.Block) { out = append(out, b) }
 	heading := func(level int, text string) { add(block.Block{Kind: block.Heading, Level: level, Text: text}) }
-	heading(1, "テスト設計")
-	add(fact(block.Block{Kind: block.Paragraph, Text: "テストの構造は、テストファイルを実行せずに構文と型の情報から取り出した事実である。方針は、リポジトリの文書に書かれている場合だけ、その節を出典にして載せる。"}, ids(funcs)...))
+	heading(1, lang.T("テスト設計"))
+	add(fact(block.Block{Kind: block.Paragraph, Text: lang.T("テストの構造は、テストファイルを実行せずに構文と型の情報から取り出した事実である。方針は、リポジトリの文書に書かれている場合だけ、その節を出典にして載せる。")}, ids(funcs)...))
 
-	heading(2, "テストの種類")
-	add(block.Block{Kind: block.Row, Header: true, Cells: []string{"種類", "数"}})
+	heading(2, lang.T("テストの種類"))
+	add(block.Block{Kind: block.Row, Header: true, Cells: []string{lang.T("種類"), lang.T("数")}})
 	byKind := map[string][]graph.Node{}
 	var table, parallel []graph.Node
 	cases := 0
@@ -62,10 +63,10 @@ func Page(in PageInput) []block.Block {
 		}
 	}
 	if len(table) > 0 {
-		add(fact(block.Block{Kind: block.Paragraph, Text: fmt.Sprintf("テーブル駆動テストは %d あり、ケースは合わせて %d。", len(table), cases)}, ids(table)...))
+		add(fact(block.Block{Kind: block.Paragraph, Text: lang.F("テーブル駆動テストは %d あり、ケースは合わせて %d。", len(table), cases)}, ids(table)...))
 	}
 	if len(parallel) > 0 {
-		add(fact(block.Block{Kind: block.Paragraph, Text: fmt.Sprintf("t.Parallel を呼ぶテスト関数は %d。", len(parallel))}, ids(parallel)...))
+		add(fact(block.Block{Kind: block.Paragraph, Text: lang.F("t.Parallel を呼ぶテスト関数は %d。", len(parallel))}, ids(parallel)...))
 	}
 
 	// 統合テストの分離：ビルドタグを持つテストファイル
@@ -78,7 +79,7 @@ func Page(in PageInput) []block.Block {
 		byTag[fd.BuildConstraint] = append(byTag[fd.BuildConstraint], f)
 	}
 	if len(byTag) > 0 {
-		heading(2, "ビルドタグで分けたテスト")
+		heading(2, lang.T("ビルドタグで分けたテスト"))
 		var tags []string
 		for t := range byTag {
 			tags = append(tags, t)
@@ -89,7 +90,7 @@ func Page(in PageInput) []block.Block {
 			for _, f := range byTag[t] {
 				files = append(files, mdLink(code(path.Base(f.ID)), in.Links.Source(PagePath, f.ID, 0)))
 			}
-			add(fact(block.Block{Kind: block.Item, Text: "ビルドタグ " + code(t) + " で分けたテストファイル：" + strings.Join(files, "、") + "。既定の go test では動かない。"}, ids(byTag[t])...))
+			add(fact(block.Block{Kind: block.Item, Text: lang.F("ビルドタグ %s で分けたテストファイル：%s。既定の go test では動かない。", code(t), lang.Join(files))}, ids(byTag[t])...))
 		}
 	}
 
@@ -100,7 +101,7 @@ func Page(in PageInput) []block.Block {
 		}
 	}
 	if len(fakes) > 0 {
-		heading(2, "テスト用の代替実装")
+		heading(2, lang.T("テスト用の代替実装"))
 		for _, f := range fakes {
 			add(fakeItem(g, in.Links, PagePath, f))
 		}
@@ -116,14 +117,14 @@ func Page(in PageInput) []block.Block {
 		heading(2, "testdata")
 		for _, n := range golden {
 			d, _ := graph.Data[*graph.TestFuncData](n)
-			add(fact(block.Block{Kind: block.Item, Text: mdLink(code(n.Name), in.Links.Source(PagePath, n.Location.File, n.Location.StartLine)) + " は " + codes(d.Testdata) + " を読む。"}, n.ID))
+			add(fact(block.Block{Kind: block.Item, Text: lang.F("%s は %s を読む。", mdLink(code(n.Name), in.Links.Source(PagePath, n.Location.File, n.Location.StartLine)), codes(lang, d.Testdata))}, n.ID))
 		}
 	}
 
 	if len(in.Coverage) > 0 {
-		heading(2, "カバレッジ")
-		add(fact(block.Block{Kind: block.Paragraph, Text: "--with-coverage で go test -coverprofile を実行して測った文単位のカバレッジ。条件網羅や分岐網羅は測っていない。"}, ids(funcs)...))
-		add(block.Block{Kind: block.Row, Header: true, Cells: []string{"パッケージ", "カバレッジ", "文"}})
+		heading(2, lang.T("カバレッジ"))
+		add(fact(block.Block{Kind: block.Paragraph, Text: lang.T("--with-coverage で go test -coverprofile を実行して測った文単位のカバレッジ。条件網羅や分岐網羅は測っていない。")}, ids(funcs)...))
+		add(block.Block{Kind: block.Row, Header: true, Cells: []string{lang.T("パッケージ"), lang.T("カバレッジ"), lang.Plural("文")}})
 		var pkgs []string
 		for p := range in.Coverage {
 			pkgs = append(pkgs, p)
@@ -148,10 +149,10 @@ func Page(in PageInput) []block.Block {
 		policy = append(policy, n)
 	}
 	if len(policy) > 0 {
-		heading(2, "文書に書かれた方針")
+		heading(2, lang.T("文書に書かれた方針"))
 		for _, n := range policy {
 			d, _ := graph.Data[*graph.DocSectionData](n)
-			text := firstSentence(d.Body) + " 出典：" + mdLink(d.File+" の「"+d.Heading()+"」", in.Links.Source(PagePath, d.File, n.Location.StartLine))
+			text := firstSentence(d.Body) + " " + lang.T("出典：") + mdLink(lang.F("%s の「%s」", d.File, d.Heading()), in.Links.Source(PagePath, d.File, n.Location.StartLine))
 			add(block.Block{Kind: block.Item, Text: block.Normalize(text), Basis: block.Doc, Evidence: []string{n.ID}})
 		}
 	}

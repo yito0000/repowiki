@@ -6,12 +6,14 @@ import (
 
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 type nopLinks struct{}
 
 func (nopLinks) Page(from, to string) string               { return to }
 func (nopLinks) Source(from, file string, line int) string { return file }
+func (nopLinks) Lang() i18n.Lang                           { return i18n.Ja }
 
 const pkg = "m/calc"
 

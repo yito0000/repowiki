@@ -127,11 +127,11 @@ func TestRun_LLMGenerate(t *testing.T) {
 		t.Errorf("config = %q, gitignore = %q", cfg, gi)
 	}
 	first := snapshot(t, out)
-	if !strings.Contains(first["modules/example.com/mod/pkg/core/index.md"], "Summary. 根拠：") {
+	if !strings.Contains(first["modules/example.com/mod/pkg/core/index.md"], "Summary. Evidence: ") {
 		t.Errorf("package page lacks the summary:\n%s", first["modules/example.com/mod/pkg/core/index.md"])
 	}
 
-	if idx := first["index.md"]; !strings.Contains(idx, "## 目的") || !strings.Contains(idx, "## 目次") {
+	if idx := first["index.md"]; !strings.Contains(idx, "## Purpose") || !strings.Contains(idx, "## Contents") {
 		t.Errorf("index.md lacks the product overview:\n%s", idx)
 	}
 
@@ -180,7 +180,7 @@ func TestRun_LLMFailure(t *testing.T) {
 	if code != exitPartial || !strings.Contains(stderr, "LLM calls failed") || !strings.Contains(stderr, "files:core/core.go") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if page := snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]; !strings.Contains(page, "欠けている") {
+	if page := snapshot(t, out)["modules/example.com/mod/pkg/core/index.md"]; !strings.Contains(page, "has no summary because the LLM call failed") {
 		t.Errorf("page must say the summary is missing:\n%s", page)
 	}
 }

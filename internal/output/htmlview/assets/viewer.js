@@ -4,6 +4,33 @@
 (function () {
   "use strict";
 
+  // 図の操作のラベル。ページの lang が ja なら日本語、それ以外なら英語にする。二つの表は同じキーを持つ（Go のテストで確かめている）。
+  var labelTables = {
+    ja: {
+      resetView: "元の表示に戻す",
+      oneHop: "1 辺の近傍",
+      twoHops: "2 辺の近傍",
+      whole: "全体の図に戻す",
+      hintNodes: "ホイールで拡大縮小、ドラッグで移動、ノードのクリックでリンクを表示",
+      hintStatic: "ホイールで拡大縮小、ドラッグで移動（この図はノードの情報がない）",
+      source: "ソース",
+      page: "説明のページ",
+      failed: "図を描けなかった: "
+    },
+    en: {
+      resetView: "Reset view",
+      oneHop: "Within 1 edge",
+      twoHops: "Within 2 edges",
+      whole: "Show the whole diagram",
+      hintNodes: "Scroll to zoom, drag to pan, click a node to show its links",
+      hintStatic: "Scroll to zoom, drag to pan (this diagram has no node data)",
+      source: "Source",
+      page: "Description page",
+      failed: "Could not draw the diagram: "
+    }
+  };
+  var labels = document.documentElement.lang === "ja" ? labelTables.ja : labelTables.en;
+
   var counter = 0;
 
   // renderSource は記述を描いて SVG の要素を返す。描画の呼び出しはここ一か所にまとめる
@@ -225,20 +252,20 @@
     var selected = null;
     var current = data.source;
 
-    var resetView = button("元の表示に戻す", function () { pz.reset(); });
+    var resetView = button(labels.resetView, function () { pz.reset(); });
     toolbar.appendChild(resetView);
     var hop1, hop2, whole;
     if (neighbourOK) {
-      hop1 = button("1 辺の近傍", function () { if (selected) { draw(join(selectLines(data, neighbourhood(data, selected, 1)))); } });
-      hop2 = button("2 辺の近傍", function () { if (selected) { draw(join(selectLines(data, neighbourhood(data, selected, 2)))); } });
-      whole = button("全体の図に戻す", function () { draw(data.source); });
+      hop1 = button(labels.oneHop, function () { if (selected) { draw(join(selectLines(data, neighbourhood(data, selected, 1)))); } });
+      hop2 = button(labels.twoHops, function () { if (selected) { draw(join(selectLines(data, neighbourhood(data, selected, 2)))); } });
+      whole = button(labels.whole, function () { draw(data.source); });
       toolbar.appendChild(hop1);
       toolbar.appendChild(hop2);
       toolbar.appendChild(whole);
     }
     var hint = document.createElement("span");
     hint.className = "hint";
-    hint.textContent = interactive ? "ホイールで拡大縮小、ドラッグで移動、ノードのクリックでリンクを表示" : "ホイールで拡大縮小、ドラッグで移動（この図はノードの情報がない）";
+    hint.textContent = interactive ? labels.hintNodes : labels.hintStatic;
     toolbar.appendChild(hint);
 
     function updateButtons() {
@@ -254,8 +281,8 @@
       label.className = "label";
       label.textContent = n.label;
       info.appendChild(label);
-      if (n.source) { info.appendChild(link("ソース", n.source)); }
-      if (n.page) { info.appendChild(link("説明のページ", n.page)); }
+      if (n.source) { info.appendChild(link(labels.source, n.source)); }
+      if (n.page) { info.appendChild(link(labels.page, n.page)); }
     }
 
     function bindNodes(svg) {
@@ -290,7 +317,7 @@
         updateButtons();
       }).catch(function (err) {
         fig.classList.add("failed");
-        hint.textContent = "図を描けなかった: " + err;
+        hint.textContent = labels.failed + err;
       });
     }
 

@@ -153,10 +153,11 @@ func BusinessLogic(in BusinessLogicInput) *Page {
 		return nil
 	}
 	sort.Strings(rules)
-	ucs := UseCases(g, in.Depth)
+	lang := in.Links.Lang()
+	ucs := UseCases(g, in.Depth, lang)
 	p := &Page{Path: BusinessLogicPath}
-	p.heading(1, "ビジネスロジック")
-	p.para("ユースケースの途中で適用される規則。ドメインの型のメソッドと、ドメインの型を引数に取る関数のうち、分岐か検証を持つものから LLM が選んだ。", rules...)
+	p.heading(1, lang.T("ビジネスロジック"))
+	p.para(lang.T("ユースケースの途中で適用される規則。ドメインの型のメソッドと、ドメインの型を引数に取る関数のうち、分岐か検証を持つものから LLM が選んだ。"), rules...)
 	for _, id := range rules {
 		n, _ := g.Node(id)
 		p.heading(2, funcLabel(g, id))
@@ -165,16 +166,16 @@ func BusinessLogic(in BusinessLogicInput) *Page {
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
 			}
 		}
-		p.para("根拠の関数 "+mdLink(code(n.Name), in.Links.Source(p.Path, n.Location.File, n.Location.StartLine)), id)
+		p.para(lang.F("根拠の関数 %s", mdLink(code(n.Name), in.Links.Source(p.Path, n.Location.File, n.Location.StartLine))), id)
 		reach := ReachingUseCases(g, ucs, id)
 		if len(reach) == 0 {
 			continue
 		}
-		p.heading(3, "この規則を通るユースケース")
+		p.heading(3, lang.T("この規則を通るユースケース"))
 		for _, r := range reach {
 			text := mdLink(r.UseCase.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+Anchor(r.UseCase.Title))
 			if r.ViaCandidate {
-				text += "（インターフェースや関数の値を通した候補の呼び出しを経由する）"
+				text = lang.F("%s（インターフェースや関数の値を通した候補の呼び出しを経由する）", text)
 			}
 			p.item(text, id, r.UseCase.ID)
 		}

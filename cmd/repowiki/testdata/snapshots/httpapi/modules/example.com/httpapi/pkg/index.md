@@ -1,20 +1,20 @@
 # example.com/httpapi
 
-モジュール [example.com/httpapi](../index.md)、ディレクトリ [.](../../../../..)
+Module [example.com/httpapi](../index.md), directory [.](../../../../..)
 
 Command httpapi serves the order API.
 
-## 依存先のパッケージ
+## Imported packages
 
-| パッケージ | 種別 |
+| Package | Origin |
 | --- | --- |
-| [example.com/httpapi/api](api/index.md) | リポジトリ内 |
-| [example.com/httpapi/legacy](legacy/index.md) | リポジトリ内 |
-| `github.com/gorilla/mux` | 外部 |
-| `net/http` | 標準ライブラリ |
+| [example.com/httpapi/api](api/index.md) | This repository |
+| [example.com/httpapi/legacy](legacy/index.md) | This repository |
+| `github.com/gorilla/mux` | External |
+| `net/http` | Standard library |
 
-## ファイル
+## Files
 
-| ファイル | 行数 | 宣言 | 備考 |
+| File | Lines | Declarations | Remarks |
 | --- | --- | --- | --- |
 | [main.go](../../../../../main.go#L1) | 27 | 2 |  |

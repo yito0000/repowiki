@@ -188,12 +188,13 @@ func Architecture(in ArchitectureInput) *Page {
 		limit = DefaultMaxNodes
 	}
 	p := &Page{Path: ArchitecturePath}
+	lang := in.Links.Lang()
 	var all []string
 	for _, n := range pkgs {
 		all = append(all, n.ID)
 	}
-	p.heading(1, "アーキテクチャ設計")
-	p.para("パッケージの import の関係から、リポジトリの構成と依存の向きを示す。", all...)
+	p.heading(1, lang.T("アーキテクチャ設計"))
+	p.para(lang.T("パッケージの import の関係から、リポジトリの構成と依存の向きを示す。"), all...)
 
 	pkgLink := func(n graph.Node) string {
 		pd, _ := graph.Data[*graph.PackageData](n)
@@ -224,19 +225,19 @@ func Architecture(in ArchitectureInput) *Page {
 			}
 		}
 		if len(unsorted.members) > 0 {
-			unsorted.id, unsorted.label = "component:"+registry.Unsorted, "未分類"
+			unsorted.id, unsorted.label = "component:"+registry.Unsorted, lang.T("未分類")
 			comps = append(comps, unsorted)
 		}
 		sort.SliceStable(comps, func(i, j int) bool { return comps[i].id < comps[j].id })
 	}
 
 	if len(comps) > 0 {
-		p.heading(2, "コンポーネント間の依存")
+		p.heading(2, lang.T("コンポーネント間の依存"))
 		src, ev := dependencyDiagram(g, comps, nil)
 		p.diagram(src, ev...)
 	}
 
-	p.heading(2, "パッケージ間の依存")
+	p.heading(2, lang.T("パッケージ間の依存"))
 	switch {
 	case len(pkgs) <= limit:
 		var units []unit
@@ -253,23 +254,23 @@ func Architecture(in ArchitectureInput) *Page {
 		})
 		p.diagram(src, ev...)
 	case len(comps) > 0:
-		p.para("パッケージの数が図の上限を超えるので、コンポーネントの単位の図だけを載せる。", all...)
+		p.para(lang.T("パッケージの数が図の上限を超えるので、コンポーネントの単位の図だけを載せる。"), all...)
 	default:
 		units := shortenPathLabels(FoldByDirectory(pkgs, limit))
-		p.para("パッケージの数が図の上限を超えるので、ディレクトリの階層で畳んで描く。", all...)
+		p.para(lang.T("パッケージの数が図の上限を超えるので、ディレクトリの階層で畳んで描く。"), all...)
 		src, ev := dependencyDiagram(g, units, nil)
 		p.diagram(src, ev...)
 	}
 
 	if len(comps) > 0 {
-		p.heading(2, "コンポーネント")
+		p.heading(2, lang.Plural("コンポーネント"))
 		for _, c := range comps {
 			p.heading(3, c.label)
 			var links []string
 			for _, m := range c.members {
 				links = append(links, pkgLink(byID[m]))
 			}
-			p.para("パッケージ："+strings.Join(links, "、"), c.members...)
+			p.para(lang.F("パッケージ：%s", lang.Join(links)), c.members...)
 			slug := strings.TrimPrefix(c.id, "component:")
 			for _, b := range in.Descriptions[slug] {
 				if in.LLMBlock != nil {
@@ -279,8 +280,8 @@ func Architecture(in ArchitectureInput) *Page {
 		}
 	}
 
-	p.heading(2, "import の一覧")
-	p.header("パッケージ", "import するリポジトリ内のパッケージ")
+	p.heading(2, lang.T("import の一覧"))
+	p.header(lang.T("パッケージ"), lang.T("import するリポジトリ内のパッケージ"))
 	for _, n := range pkgs {
 		var deps []string
 		ev := []string{n.ID}
@@ -290,7 +291,7 @@ func Architecture(in ArchitectureInput) *Page {
 				ev = append(ev, d.ID)
 			}
 		}
-		p.row([]string{pkgLink(n), strings.Join(deps, "、")}, ev...)
+		p.row([]string{pkgLink(n), lang.Join(deps)}, ev...)
 	}
 	return p
 }

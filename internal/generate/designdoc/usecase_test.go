@@ -14,6 +14,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -62,7 +63,7 @@ func findUseCase(t *testing.T, ucs []UseCase, title string) UseCase {
 
 func TestUseCases(t *testing.T) {
 	g := usecaseGraph(t)
-	ucs := UseCases(g, 5)
+	ucs := UseCases(g, 5, i18n.Ja)
 	t.Run("POST /orders のハンドラから OrderService.Create、Store.Save まで辿られる", func(t *testing.T) {
 		u := findUseCase(t, ucs, "POST /orders")
 		for _, f := range []string{shopAPI + "#handler.create", shopOrder + "#Service.Create", shopStore + "#sqlStore.Save", shopStore + "#memStore.Save"} {
@@ -86,7 +87,7 @@ func TestUseCases(t *testing.T) {
 		findUseCase(t, ucs, "main（cmd/tool）")
 	})
 	t.Run("入口がなければユースケースがない", func(t *testing.T) {
-		if got := UseCases(graph.New(), 5); len(got) != 0 {
+		if got := UseCases(graph.New(), 5, i18n.Ja); len(got) != 0 {
 			t.Errorf("use cases = %v", got)
 		}
 		if p := UseCasesPage(UseCasesInput{Graph: graph.New(), Links: nopLinks{}}); p != nil {
@@ -196,7 +197,7 @@ func TestBusinessLogic_Golden(t *testing.T) {
 	})
 	t.Run("候補の辺を経由した到達はそのことが示される", func(t *testing.T) {
 		save := shopStore + "#sqlStore.Save"
-		reach := ReachingUseCases(g, UseCases(g, 5), save)
+		reach := ReachingUseCases(g, UseCases(g, 5, i18n.Ja), save)
 		if len(reach) == 0 || !reach[0].ViaCandidate {
 			t.Errorf("reach = %+v", reach)
 		}

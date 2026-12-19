@@ -1,6 +1,6 @@
-# ユースケース
+# Use cases
 
-入口（HTTP のエンドポイント、CLI のコマンド、gRPC のメソッド、ほかの入口を持たない main）ごとに、静的な呼び出しグラフを辿った処理の流れ。点線の矢印は、インターフェースや関数の値を通した呼び出しで、実際に呼ばれるかを断定できない候補である。
+The flow of each entry point (HTTP endpoints, CLI commands, gRPC methods, and main functions that lead to none of these), traced through the static call graph. A dotted arrow is a call through an interface or a function value. It is a candidate, and may not be what actually runs.
 
 ## ANY /legacy/*
 

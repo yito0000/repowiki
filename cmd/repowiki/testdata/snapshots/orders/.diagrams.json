@@ -115,13 +115,13 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:114042740edf1f9f6d74c40421bb2ce066c741a70eb9fd9bf3bd6c021830e6d2",
+      "hash": "sha256:d437c60d45036d0293057eaaf4abb56b87ccb0ef55714c8494103170723e1306",
       "kind": "sequenceDiagram",
       "nodes": [
         {
           "alias": "p0",
           "id": "entry:example.com/orders/cmd/seed#main",
-          "label": "main（cmd/seed）"
+          "label": "main (cmd/seed)"
         },
         {
           "alias": "p1",
@@ -184,7 +184,7 @@
           "text": "sequenceDiagram"
         },
         {
-          "text": "  participant p0 as main（cmd/seed）",
+          "text": "  participant p0 as main (cmd/seed)",
           "node": "p0"
         },
         {

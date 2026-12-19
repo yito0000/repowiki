@@ -122,7 +122,7 @@ func TestGenerate_WithCoverage(t *testing.T) {
 			t.Error("the tests ran")
 		}
 		for p, md := range snapshot(t, out) {
-			if strings.Contains(md, "カバレッジ") {
+			if strings.Contains(strings.ToLower(md), "coverage") {
 				t.Errorf("%s shows coverage", p)
 			}
 		}
@@ -134,11 +134,11 @@ func TestGenerate_WithCoverage(t *testing.T) {
 			t.Fatal(stderr)
 		}
 		pages := snapshot(t, out)
-		if !strings.Contains(pages["design/testing.md"], "50.0%") || !strings.Contains(pages["modules/example.com/cov/pkg/calc/index.md"], "文単位のカバレッジは 50.0%") {
+		if !strings.Contains(pages["design/testing.md"], "50.0%") || !strings.Contains(pages["modules/example.com/cov/pkg/calc/index.md"], "Statement coverage is 50.0%") {
 			t.Errorf("testing.md:\n%s", pages["design/testing.md"])
 		}
 		// 表の列は文単位のカバレッジだけで、条件網羅や分岐網羅の列はない
-		if !strings.Contains(pages["design/testing.md"], "| パッケージ | カバレッジ | 文 |") {
+		if !strings.Contains(pages["design/testing.md"], "| Package | Coverage | Statements |") {
 			t.Error(pages["design/testing.md"])
 		}
 	})
@@ -150,7 +150,7 @@ func TestGenerate_WithCoverage(t *testing.T) {
 			t.Fatalf("exit %d, stderr = %s", code, stderr)
 		}
 		pages := snapshot(t, out)
-		if _, ok := pages["design/testing.md"]; !ok || strings.Contains(pages["design/testing.md"], "## カバレッジ") {
+		if _, ok := pages["design/testing.md"]; !ok || strings.Contains(pages["design/testing.md"], "## Coverage") {
 			t.Errorf("testing.md:\n%s", pages["design/testing.md"])
 		}
 	})
