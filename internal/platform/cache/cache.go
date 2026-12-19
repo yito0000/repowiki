@@ -36,6 +36,8 @@ func Key(parts ...string) string {
 type Entry struct {
 	Blocks []llm.Block `json:"blocks"`
 	Cost   float64     `json:"cost,omitempty"`
+	// Raw は、ブロックの配列でない形（llm.Request の Schema）で返させた呼び出しの応答。
+	Raw json.RawMessage `json:"raw,omitempty"`
 }
 
 // Store は .repowiki/cache/ を読み書きする。

@@ -14,6 +14,7 @@ const (
 	KindInfrastructure = "infrastructure"
 	KindOverview       = "overview"
 	KindTestDesign     = "testdesign"
+	KindUsageFlow      = "usageflow"
 	KindUseCase        = "usecase"
 	KindRules          = "rules"
 )
@@ -35,6 +36,7 @@ var templateVersions = map[string]string{
 	KindInfrastructure: "a7071b9f365c",
 	KindOverview:       "38ea5322a606",
 	KindTestDesign:     "355d4facd0ef",
+	KindUsageFlow:      "850b8f85a0bc",
 	KindUseCase:        "21ab0b3131e4",
 	KindRules:          "2f09430498f0",
 }
