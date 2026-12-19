@@ -34,8 +34,8 @@ func buildFixture(t *testing.T, info vcs.Info, pkgsite PkgsiteOptions) map[strin
 		t.Fatal(err)
 	}
 	s := &Site{
-		Graph: res.Graph, RepoRoot: repo, OutDir: out, Pkgsite: pkgsite, VCS: info,
-		GOOS: res.GOOS, GOARCH: res.GOARCH, Repowiki: "v0.0.0-test", GoVersion: "go1.27.0",
+		Facts:   Facts{Graph: res.Graph, RepoRoot: repo, VCS: info, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
+		Options: Options{OutDir: out, Pkgsite: pkgsite, Repowiki: "v0.0.0-test"},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -206,7 +206,7 @@ func TestBuild_EvidenceMatchesPages(t *testing.T) {
 func TestFinalize(t *testing.T) {
 	g := graph.New()
 	g.AddNode(graph.Node{ID: "a"})
-	s := &Site{Graph: g}
+	s := &Site{Facts: Facts{Graph: g}}
 	in := []block.Block{
 		{Kind: block.Heading, Level: 1, Text: "title"},
 		{Kind: block.Heading, Level: 2, Text: "empty"},
@@ -301,7 +301,7 @@ func TestBuild_LLMGolden(t *testing.T) {
 	j := func(sec, text string, ev ...string) llm.Block {
 		return llm.Block{Kind: llm.Paragraph, Section: sec, Text: text, Basis: llm.Judgment, Evidence: ev}
 	}
-	sum := &Summaries{
+	sum := Summaries{
 		Packages: map[string][]llm.Block{"example.com/mod/core": {
 			j("usage", "Callers use `Runner.Run`.", "example.com/mod/core#Runner.Run"),
 			j("overview", "core does the work.\n\n- with a list", "example.com/mod/core#Kind", "example.com/mod/core#Missing"),
@@ -313,12 +313,12 @@ func TestBuild_LLMGolden(t *testing.T) {
 		Missing: map[string]bool{"core/win.go": true},
 	}
 	s := &Site{
-		Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH,
-		Repowiki: "v0.0.0-test", GoVersion: "go1.27.0", Summaries: sum, FilePages: []string{"core/native.go"},
-		Overview: []llm.Block{
+		Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
+		LLM: &LLMOutput{Summaries: sum, Overview: []llm.Block{
 			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
 			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
-		},
+		}},
+		Options: Options{OutDir: out, Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -352,7 +352,7 @@ func TestPackagePage_NotExposedImportCaveat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Graph: res.Graph, RepoRoot: repo, OutDir: out, GOOS: res.GOOS, GOARCH: res.GOARCH}
+	s := &Site{Facts: Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH}, Options: Options{OutDir: out}}
 	files, err := s.Build()
 	if err != nil {
 		t.Fatal(err)

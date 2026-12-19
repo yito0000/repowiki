@@ -21,64 +21,81 @@ import (
 	"github.com/yito0000/repowiki/internal/platform/vcs"
 )
 
-// Site はページの生成に必要な入力。
+// Site はページの生成に必要な入力。解析の事実、LLM が書いたもの、表示の設定の三つに分けて持つ。
 type Site struct {
+	Facts
+	// LLM は LLM が書いたもの。nil なら（--no-llm）事実だけのページを書く。
+	// nil のまま読むと落ちるので、埋め込まずに名前を付け、読む側に LLM と書かせる。
+	LLM *LLMOutput
+	Options
+}
+
+// Facts は解析で分かった事実。
+type Facts struct {
 	Graph *graph.Graph
-	// RepoRoot と OutDir は絶対パス。ソースへの相対リンクの計算に使う。
-	RepoRoot, OutDir string
-	Pkgsite          PkgsiteOptions
-	VCS              vcs.Info
-	GOOS, GOARCH     string
-	// Repowiki と GoVersion は .evidence.json に記録する版。
-	Repowiki, GoVersion string
-	// Summaries は LLM の要約。nil なら事実だけのページを書く。
-	Summaries *Summaries
-	// FilePages は独立したページにするファイルの ID。
-	FilePages []string
-	// Components はコンポーネントの一覧。nil ならアーキテクチャ設計で束ねを使わない。
-	Components *registry.Registry
-	// ComponentDescriptions はコンポーネントの slug ごとの説明。
+	// RepoRoot は解析したリポジトリの絶対パス。
+	RepoRoot string
+	VCS      vcs.Info
+	// GOOS、GOARCH、GoVersion は解析に使ったビルド構成と Go の版。
+	GOOS, GOARCH, GoVersion string
+	// CHA は呼び出しグラフを CHA で作ったこと。
+	CHA bool
+	// DBSources はスキーマの出どころ。
+	DBSources []sqlanalyze.Source
+	// Coverage は --with-coverage で測ったパッケージの ID ごとのカバレッジ。nil なら載せない。
+	Coverage map[string]testdesign.Coverage
+}
+
+// LLMOutput は LLM が書いたもの。束ねた単位の一覧と、ノードや単位の ID ごとの説明を持つ。
+type LLMOutput struct {
+	Summaries Summaries
+	// Components はコンポーネントの一覧、ComponentDescriptions は slug ごとの説明。
+	Components            *registry.Registry
 	ComponentDescriptions map[string][]llm.Block
+	// Features はパッケージの ID を展開した機能の一覧、FeatureDescriptions は slug ごとのブロック、UnsortedFeatures は --frozen で一覧に足さなかった対象のノード ID。
+	Features            *registry.Registry
+	FeatureDescriptions map[string][]llm.Block
+	UnsortedFeatures    []string
+	// Domain はドメインの型の一覧、DomainDescriptions は型のノード ID ごとの説明。
+	Domain             *registry.Registry
+	DomainDescriptions map[string][]llm.Block
 	// BuildDeployDescriptions はジョブのノード ID ごとの、ジョブが作るものと出す先の説明。
 	BuildDeployDescriptions map[string][]llm.Block
-	// DBSources はスキーマの出どころ。SplitDatabases は前回テーブルごとのページに分けた出どころ。
-	DBSources      []sqlanalyze.Source
+	// TableDescriptions はテーブルのノード ID ごとの用途の説明。
+	TableDescriptions map[string][]llm.Block
+	// InfraDescriptions は IaC のリソースのノード ID ごとの説明。
+	InfraDescriptions map[string][]llm.Block
+	// APIDescriptions は、API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。
+	APIDescriptions map[string][]llm.Block
+	// UseCaseDescriptions はユースケースの ID ごとの流れの説明、Rules は規則に選ばれた関数の ID ごとの説明。
+	UseCaseDescriptions, Rules map[string][]llm.Block
+	// TestJudgments はテスト関数のノード ID ごとのケースと分岐の判断。
+	TestJudgments map[string][]llm.Block
+	// Overview はプロダクト概要の目的と入口の説明。
+	Overview []llm.Block
+}
+
+// Options は表示の設定。
+type Options struct {
+	// OutDir は出力先の絶対パス。ソースへの相対リンクの計算に使う。
+	OutDir string
+	// Repowiki は .evidence.json に記録する repowiki の版。
+	Repowiki string
+	Pkgsite  PkgsiteOptions
+	// FilePages は独立したページにするファイルの ID。
+	FilePages []string
+	// SplitDatabases はテーブルごとのページに分けるスキーマの出どころ。
 	SplitDatabases []string
 	// Frozen は --frozen の指定。記録にない出どころをテーブルごとのページに分けない。
 	Frozen bool
 	// InferForeignKeys は推定の外部キーを ER 図に点線で描くことを示す。
 	InferForeignKeys bool
-	// TableDescriptions はテーブルのノード ID ごとの用途の説明。
-	TableDescriptions map[string][]llm.Block
-	// InfraDescriptions は IaC のリソースのノード ID ごとの説明。nil なら説明の列を載せない。
-	InfraDescriptions map[string][]llm.Block
 	// MaxNodes は図のノードの数の上限。0 なら既定値。
 	MaxNodes int
-	// Features はパッケージの ID を展開した機能の一覧。nil なら（--no-llm）機能別リファレンスを作らない。
-	Features *registry.Registry
-	// FeatureDescriptions は機能の slug ごとの LLM のブロック。
-	FeatureDescriptions map[string][]llm.Block
-	// UnsortedFeatures は --frozen で機能の一覧に足さなかった対象のノード ID。
-	UnsortedFeatures []string
+	// SequenceDepth はユースケースのシーケンス図の深さの上限。
+	SequenceDepth int
 	// ReferenceSplit は機能別リファレンスの分け方。
 	ReferenceSplit reference.Split
-	// Domain はドメインの型の一覧。nil なら（--no-llm）ドメインモデルのページを作らない。DomainDescriptions は型のノード ID ごとの説明。
-	Domain             *registry.Registry
-	DomainDescriptions map[string][]llm.Block
-	// SequenceDepth はユースケースのシーケンス図の深さの上限。CHA は呼び出しグラフを CHA で作ったこと。
-	SequenceDepth int
-	CHA           bool
-	// UseCaseDescriptions はユースケースの ID ごとの流れの説明。Rules は規則に選ばれた関数の ID ごとの説明。nil なら（--no-llm）説明を載せない。
-	UseCaseDescriptions map[string][]llm.Block
-	Rules               map[string][]llm.Block
-	// TestJudgments はテスト関数のノード ID ごとのケースと分岐の判断。nil なら（--no-llm）載せない。
-	TestJudgments map[string][]llm.Block
-	// Coverage は --with-coverage で測ったパッケージの ID ごとのカバレッジ。nil なら載せない。
-	Coverage map[string]testdesign.Coverage
-	// APIDescriptions は、API 定義と結ばれていないエンドポイントのノード ID ごとの入出力の説明。nil なら入出力の列を空にする。
-	APIDescriptions map[string][]llm.Block
-	// Overview はプロダクト概要の目的と入口の説明。nil なら（--no-llm）載せない。
-	Overview []llm.Block
 }
 
 // page は組み立て中のページ。
@@ -189,8 +206,9 @@ func (s *Site) buildPages(l linker) []*page {
 		}
 	}
 
+	lo := s.llmOutput()
 	if ap := designdoc.Architecture(designdoc.ArchitectureInput{
-		Graph: s.Graph, Links: l, Components: s.Components, Descriptions: s.ComponentDescriptions, MaxNodes: s.MaxNodes,
+		Graph: s.Graph, Links: l, Components: lo.Components, Descriptions: lo.ComponentDescriptions, MaxNodes: s.MaxNodes,
 		PackagePage: func(n graph.Node) string {
 			pd, _ := graph.Data[*graph.PackageData](n)
 			return PackagePagePath(pd.Module, pd.ImportPath)
@@ -200,7 +218,7 @@ func (s *Site) buildPages(l linker) []*page {
 		pages = append(pages, &page{path: ap.Path, blocks: ap.Blocks})
 	}
 	if dp := designdoc.BuildDeploy(designdoc.BuildDeployInput{
-		Graph: s.Graph, Links: l, Descriptions: s.BuildDeployDescriptions,
+		Graph: s.Graph, Links: l, Descriptions: lo.BuildDeployDescriptions,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); dp != nil {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
@@ -208,7 +226,7 @@ func (s *Site) buildPages(l linker) []*page {
 
 	dbPages, _ := designdoc.Database(designdoc.DatabaseInput{
 		Graph: s.Graph, Links: l, Sources: s.DBSources, Split: s.SplitDatabases, Frozen: s.Frozen, MaxNodes: s.MaxNodes,
-		InferForeignKeys: s.InferForeignKeys, Descriptions: s.TableDescriptions,
+		InferForeignKeys: s.InferForeignKeys, Descriptions: lo.TableDescriptions,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	})
 	tablePages := map[string]string{}
@@ -226,7 +244,7 @@ func (s *Site) buildPages(l linker) []*page {
 		}
 	}
 	if dp := designdoc.Domain(designdoc.DomainInput{
-		Graph: s.Graph, Links: l, Domain: s.Domain, Descriptions: s.DomainDescriptions, MaxNodes: s.MaxNodes,
+		Graph: s.Graph, Links: l, Domain: lo.Domain, Descriptions: lo.DomainDescriptions, MaxNodes: s.MaxNodes,
 		LLMBlock:  func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 		TablePage: func(id string) string { return tablePages[id] },
 		PackagePage: func(id string) string {
@@ -241,14 +259,14 @@ func (s *Site) buildPages(l linker) []*page {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}
 	if ip := designdoc.Infrastructure(designdoc.InfrastructureInput{
-		Graph: s.Graph, Links: l, MaxNodes: s.MaxNodes, Descriptions: s.InfraDescriptions,
+		Graph: s.Graph, Links: l, MaxNodes: s.MaxNodes, Descriptions: lo.InfraDescriptions,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); ip != nil {
 		pages = append(pages, &page{path: ip.Path, blocks: ip.Blocks})
 	}
 	for _, rp := range reference.Pages(reference.Input{
-		Graph: s.Graph, RepoRoot: s.RepoRoot, Links: l, Features: s.Features, Descriptions: s.FeatureDescriptions,
-		Unsorted: s.UnsortedFeatures, Split: s.ReferenceSplit,
+		Graph: s.Graph, RepoRoot: s.RepoRoot, Links: l, Features: lo.Features, Descriptions: lo.FeatureDescriptions,
+		Unsorted: lo.UnsortedFeatures, Split: s.ReferenceSplit,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 		PackagePage: func(n graph.Node) string {
 			pd, _ := graph.Data[*graph.PackageData](n)
@@ -258,18 +276,18 @@ func (s *Site) buildPages(l linker) []*page {
 		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})
 	}
 	if up := designdoc.UseCasesPage(designdoc.UseCasesInput{
-		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: s.UseCaseDescriptions,
+		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: lo.UseCaseDescriptions,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); up != nil {
 		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})
 	}
 	if bp := designdoc.BusinessLogic(designdoc.BusinessLogicInput{
-		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, DomainTypes: designdoc.DomainTypes(s.Graph, s.Domain), Rules: s.Rules,
+		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, DomainTypes: designdoc.DomainTypes(s.Graph, lo.Domain), Rules: lo.Rules,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); bp != nil {
 		pages = append(pages, &page{path: bp.Path, blocks: bp.Blocks})
 	}
-	if ap := designdoc.API(designdoc.APIInput{Graph: s.Graph, Links: l, Descriptions: s.APIDescriptions}); ap != nil {
+	if ap := designdoc.API(designdoc.APIInput{Graph: s.Graph, Links: l, Descriptions: lo.APIDescriptions}); ap != nil {
 		pages = append(pages, &page{path: ap.Path, blocks: ap.Blocks})
 	}
 	if tb := testdesign.Page(testdesign.PageInput{Graph: s.Graph, Links: l, Coverage: s.Coverage}); tb != nil {
@@ -279,6 +297,14 @@ func (s *Site) buildPages(l linker) []*page {
 		pages = append(pages, &page{path: rp.Path, blocks: rp.Blocks})
 	}
 	return pages
+}
+
+// llmOutput は、各ページの組み立てに渡す LLM の出力を返す。--no-llm では空の値になり、説明がない欄の書き方は組み立てる側が決める。
+func (s *Site) llmOutput() LLMOutput {
+	if s.LLM == nil {
+		return LLMOutput{}
+	}
+	return *s.LLM
 }
 
 func (s *Site) isFilePage(id string) bool {

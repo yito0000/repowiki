@@ -114,12 +114,12 @@ func (s *Site) filePage(l linker, m, pkg, f graph.Node) *page {
 	p := &page{path: FilePagePath(md.Path, pd.ImportPath, f.Name)}
 	p.heading(1, f.ID)
 	p.para("パッケージ "+mdLink(pd.ImportPath, l.page(p.path, PackagePagePath(md.Path, pd.ImportPath)))+"、ソース "+mdLink(f.Name, l.source(p.path, f.ID, 0)), f.ID, pkg.ID)
-	if s.Summaries != nil {
-		if s.Summaries.Missing[f.ID] {
+	if s.LLM != nil {
+		if s.LLM.Summaries.Missing[f.ID] {
 			p.heading(2, "解説")
 			p.item("このファイルの要約は、LLM の呼び出しが失敗したため欠けている。", f.ID)
 		} else {
-			s.llmBlocks(l, p, 2, fileSectionTitles, s.Summaries.Files[f.ID])
+			s.llmBlocks(l, p, 2, fileSectionTitles, s.LLM.Summaries.Files[f.ID])
 		}
 	}
 	p.heading(2, "宣言")
