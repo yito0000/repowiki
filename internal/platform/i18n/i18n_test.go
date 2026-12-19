@@ -4,8 +4,8 @@ import "testing"
 
 func TestOf(t *testing.T) {
 	for language, want := range map[string]Lang{
-		"ja": Ja, "JA": Ja, "ja-JP": Ja, "Ja-jp": Ja,
-		"en": En, "en-US": En, "fr": En, "": En, "jav": En, "japanese": En,
+		"ja": Ja, "JA": Ja, "ja-JP": Ja, "Ja-jp": Ja, "ja_JP": Ja, "ja_JP.UTF-8": Ja,
+		"en": En, "en-US": En, "fr": En, "": En, "jav": En, "jav_ID": En, "japanese": En,
 	} {
 		if got := Of(language); got != want {
 			t.Errorf("Of(%q) = %q, want %q", language, got, want)

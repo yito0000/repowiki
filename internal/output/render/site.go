@@ -80,7 +80,7 @@ type LLMOutput struct {
 type Options struct {
 	// OutDir は出力先の絶対パス。ソースへの相対リンクの計算に使う。
 	OutDir string
-	// Language は設定ファイルの language の値。見出しなどの固定の文言を、ja か ja- で始まれば日本語、それ以外なら英語で書く。
+	// Language は設定ファイルの language の値。見出しなどの固定の文言を、ja か、ja- か ja_ で始まれば日本語、それ以外なら英語で書く。
 	Language string
 	// Repowiki は .evidence.json に記録する repowiki の版。
 	Repowiki string

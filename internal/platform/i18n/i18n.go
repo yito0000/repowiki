@@ -19,10 +19,10 @@ const (
 )
 
 // Of は、設定ファイルの language の値から固定の文言の言語を決める。
-// ja か ja- で始まる値（大文字と小文字は区別しない）なら日本語、空を含むそれ以外は英語にする。
+// ja か、ja- か ja_ で始まる値（大文字と小文字は区別しない）なら日本語、空を含むそれ以外は英語にする。
 func Of(language string) Lang {
 	l := strings.ToLower(language)
-	if l == string(Ja) || strings.HasPrefix(l, string(Ja)+"-") {
+	if l == string(Ja) || strings.HasPrefix(l, string(Ja)+"-") || strings.HasPrefix(l, string(Ja)+"_") {
 		return Ja
 	}
 	return En
