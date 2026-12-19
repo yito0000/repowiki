@@ -74,7 +74,7 @@ type LLMOutput struct {
 	UsageFlows []designdoc.UsageFlow
 	// TestJudgments はテスト関数のノード ID ごとのケースと分岐の判断。
 	TestJudgments map[string][]llm.Block
-	// Overview はプロダクト概要の目的と入口の説明。
+	// Overview はプロダクト概要の目的、入口、処理の流れの概要の説明。
 	Overview []llm.Block
 }
 

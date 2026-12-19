@@ -8,6 +8,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/reference"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
 // moduleGraph はモジュールだけのグラフを作る。mods はモジュールパスからディレクトリへの対応。
@@ -189,5 +190,40 @@ func TestOverview_ModulesAreTheLastSection(t *testing.T) {
 	}
 	if !strings.Contains(details, "全体を知るために読む必要はない。") {
 		t.Errorf("the last section must say when to read the module pages:\n%s", got)
+	}
+}
+
+// TestOverview_Stages は、処理の流れの概要が入口と目次の間にあり、説明のある段階だけを、実際にあるページへのリンクと一緒に載せることを確かめる。
+func TestOverview_Stages(t *testing.T) {
+	g := moduleGraph(t, &graph.ModuleData{Path: "example.com/r", Dir: "."})
+	ev := []string{"mod:example.com/r"}
+	j := func(section, text string) llm.Block {
+		return llm.Block{Kind: llm.Paragraph, Section: section, Text: text, Basis: llm.Judgment, Evidence: ev}
+	}
+	pages := []PageInfo{
+		{Path: "design/api.md", Title: "API 仕様", Evidence: ev},
+		{Path: "design/business-logic.md", Title: "ビジネスロジック", Evidence: ev},
+		{Path: "design/usage-flows.md", Title: "利用の流れ", Evidence: ev},
+	}
+	site := func(blocks ...llm.Block) *Site {
+		return &Site{Facts: Facts{Graph: g}, LLM: &LLMOutput{Overview: blocks}}
+	}
+	// 応答の順によらず、起きる順に並べる。データベースのページはないので、記録の段階はリンクを持たない
+	got := overviewText(t, site(j("records", "注文を残す。"), j("operation", "注文を保存する。"), j("entrypoints", "サーバ。"), j("purpose", "店。")), pages)
+	const links = "- 詳しくは [利用の流れ](design/usage-flows.md)、[ビジネスロジック](design/business-logic.md) を参照する。"
+	last := -1
+	for _, want := range []string{"## 目的", "## 入口", "## 処理の流れの概要", "### 本体の処理", "注文を保存する。", links, "### データの記録", "注文を残す。", "## 目次"} {
+		i := strings.Index(got, want)
+		if i < last || i < 0 {
+			t.Errorf("%q is missing or out of order:\n%s", want, got)
+		}
+		last = i
+	}
+	if strings.Contains(got, "認証") || strings.Count(got, "詳しくは") != 1 {
+		t.Errorf("a stage without a description, and a link to a page that was not written, must be left out:\n%s", got)
+	}
+
+	if got := overviewText(t, site(j("purpose", "店。")), pages); strings.Contains(got, "処理の流れの概要") {
+		t.Errorf("without any stage the section must be left out:\n%s", got)
 	}
 }

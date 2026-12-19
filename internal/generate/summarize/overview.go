@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -15,11 +17,14 @@ import (
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
-// OverviewSections はプロダクト概要の節。目的と入口。
-var OverviewSections = []string{"purpose", "entrypoints"}
+// OverviewSections はプロダクト概要の節。目的、入口と、一つのリクエストかコマンドに起きることの三つの段階（認証と認可、本体の処理、データの記録）。
+var OverviewSections = []string{"purpose", "entrypoints", "auth", "operation", "records"}
 
 // overviewEntryLimit は、入口の種類ごとにプロンプトへ載せるノードの数の上限。超えた分は数だけを書く。
 const overviewEntryLimit = 40
+
+// overviewMaterialBudget は overviewMaterial の上限（トークン）。モジュール要約などの入力の分を空けて、UseCaseInputBudget より小さくする。テストで小さくする。
+var overviewMaterialBudget = 100000
 
 // OverviewPage はプロダクト概要の入力にする、作られたページ。
 type OverviewPage struct {
@@ -36,6 +41,8 @@ type OverviewInput struct {
 	ModuleKeys map[string]string
 	// Features は機能の一覧（slug と title を使う）。
 	Features []registry.Unit
+	// Packages はパッケージの要約、Tables はテーブルの用途、UseCases はユースケースの流れの説明。どれもノード ID ごとに持ち、overviewMaterial が使う。
+	Packages, Tables, UseCases map[string][]llm.Block
 	// Pages はプロダクト概要を除く、この生成で作られるページ。
 	Pages []OverviewPage
 }
@@ -81,8 +88,78 @@ func overviewEntries(g *graph.Graph) [][2]any {
 	}
 }
 
+// overviewMaterial は、一つのリクエストかコマンドに起きることを書くための入力と、根拠に使ってよいノード ID を返す。
+// 入口を登録する関数のソース、登録するパッケージとそれが直接 import するパッケージの概要、テーブル、ユースケースの流れの順に、上限に収まるだけ載せる。
+// 認証などのミドルウェアは登録する関数で掛けることが多く、ハンドラから辿った流れには現れない。流れは数が多く、先に置くとソースが入らなくなるので最後に置く。
+func overviewMaterial(g *graph.Graph, in OverviewInput) (string, []string) {
+	var sb strings.Builder
+	var allowed []string
+	omitted := 0
+	add := func(title, id, text string, evidence ...string) {
+		part := fmt.Sprintf("\n%s id=%s\n%s", title, id, repoInput("id=\""+id+"\"", text))
+		if estimateTokens(sb.String())+estimateTokens(part) > overviewMaterialBudget {
+			omitted++
+			return
+		}
+		sb.WriteString(part)
+		allowed = append(append(allowed, id), evidence...)
+	}
+
+	registrars, pkgs := map[string]bool{}, map[string]bool{}
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		if d, ok := graph.Data[*graph.EndpointData](n); ok && !d.ViaImport {
+			registrars[d.Registrar] = true
+		}
+	}
+	for _, n := range g.NodesOfKind(graph.KindService) {
+		if d, ok := graph.Data[*graph.ServiceData](n); ok {
+			for _, e := range g.Incoming(d.Register, graph.EdgeCalls) {
+				registrars[e.From] = true
+			}
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(registrars)) {
+		n, _ := g.Node(id)
+		d, ok := graph.Data[*graph.DeclData](n)
+		if !ok {
+			continue
+		}
+		add("Function that registers entry points and applies the middleware, if any", id, d.Source)
+		pkgs[d.Package] = true
+		for _, e := range g.Outgoing(d.Package, graph.EdgeImports) {
+			pkgs[e.To] = true
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(pkgs)) {
+		blocks := slices.DeleteFunc(slices.Clone(in.Packages[id]), func(b llm.Block) bool { return b.Section != "overview" })
+		if len(blocks) > 0 {
+			add("Package", id, summaryText(blocks), evidenceOf(blocks)...)
+		}
+	}
+	for _, t := range g.NodesOfKind(graph.KindTable) {
+		d, ok := graph.Data[*graph.TableData](t)
+		if !ok {
+			continue
+		}
+		text := d.DisplayName() + ": " + d.Comment
+		for _, b := range in.Tables[t.ID] {
+			if b.Target == t.ID { // 列の説明は載せない
+				text += b.Text
+			}
+		}
+		add("Table", t.ID, text)
+	}
+	for _, id := range sortedBlockKeys(in.UseCases) {
+		add("What happens inside the entry point", id, summaryText(in.UseCases[id]), evidenceOf(in.UseCases[id])...)
+	}
+	if omitted > 0 {
+		fmt.Fprintf(&sb, "\n(%d more items like these were omitted to fit the input limit)\n", omitted)
+	}
+	return sb.String(), allowed
+}
+
 // OverviewKey はプロダクト概要のキャッシュキー。
-// 共通の部品、モジュール要約のキー、機能の一覧（slug と title）、作られるページ（パス、題、キー）から作る。
+// 共通の部品、モジュール要約のキー、機能の一覧（slug と title）、作られるページ（パス、題、キー）、入口、overviewMaterial の文から作る。
 // 設計書の本文ではなくキーを使うので、内容の変わらない再生成では作り直さない。
 func OverviewKey(opts Options, in OverviewInput) string {
 	parts := []string{KindOverview, templateVersion(KindOverview), opts.Models.Page}
@@ -112,6 +189,8 @@ func OverviewKey(opts Options, in OverviewInput) string {
 				parts = append(parts, "entry", n.ID)
 			}
 		}
+		material, _ := overviewMaterial(opts.Graph, in)
+		parts = append(parts, "material", material)
 	}
 	return cache.Key(parts...)
 }
@@ -121,9 +200,15 @@ func OverviewPrompt(opts Options, in OverviewInput) (string, []string) {
 	r := &Runner{opts: opts}
 	g := opts.Graph
 	var sb strings.Builder
-	sb.WriteString(r.header("Write the top page of the wiki: what the repository is for (section `purpose`), and which entry points it offers to its users "+
-		"(section `entrypoints`): commands, servers, and the public API of its libraries. "+
+	sb.WriteString(r.header("Write the top page of the wiki: what the repository is for (section `purpose`), which entry points it offers to its users "+
+		"(section `entrypoints`): commands, servers, and the public API of its libraries, and what roughly happens to one request or one command "+
+		"(sections `auth`, `operation`, and `records`). "+
 		"Mention every kind of entry point listed below, and put the ids of the nodes of that kind in `evidence`. "+
+		"`auth` is how a caller is identified and what the caller is then permitted to do. "+
+		"`operation` is the main work, such as storing, updating, deleting, or reading, and what it is done to. "+
+		"`records` is what is recorded and what the records are for, such as metadata for showing lists, a history, or aggregation. "+
+		"Write two or three sentences for each of these three sections, about the application as a whole and not about one function or one entry point at a time, for a reader who has never seen the code. "+
+		"Leave a section out when the input shows nothing for it, and never claim that the application does not have something. "+
 		"Do not list the pages of the wiki; the table of contents is written separately.", OverviewSections))
 	var allowed []string
 	seen := map[string]bool{}
@@ -166,6 +251,11 @@ func OverviewPrompt(opts Options, in OverviewInput) (string, []string) {
 			}
 		}
 	}
+	if g != nil {
+		material, ids := overviewMaterial(g, in)
+		sb.WriteString(material)
+		allow(ids...)
+	}
 	if len(in.Features) > 0 {
 		sb.WriteString("\nFeatures of the reference:\n")
 		var titles []string
@@ -187,7 +277,7 @@ func OverviewPrompt(opts Options, in OverviewInput) (string, []string) {
 	return sb.String(), allowed
 }
 
-// DescribeOverview は、ほかのすべての要約とページを決めた後に、一回の呼び出しでプロダクト概要の目的と入口を書かせる。結果はキャッシュする。
+// DescribeOverview は、ほかのすべての要約とページを決めた後に、一回の呼び出しでプロダクト概要の目的、入口、処理の流れの概要を書かせる。結果はキャッシュする。
 func DescribeOverview(ctx context.Context, opts Options, in OverviewInput) OverviewResult {
 	var res OverviewResult
 	key := OverviewKey(opts, in)

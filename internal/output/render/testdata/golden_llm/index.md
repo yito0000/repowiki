@@ -10,6 +10,12 @@ The repository runs a core. 根拠：[`example.com/mod`](../go.mod#L1)
 
 Use the `core` package as a library. 根拠：[`example.com/mod/core`](../core)
 
+## 処理の流れの概要
+
+### 本体の処理
+
+It runs a core. 根拠：[`example.com/mod/core`](../core)
+
 ## 目次
 
 ### 設計書

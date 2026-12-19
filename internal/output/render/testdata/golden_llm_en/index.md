@@ -10,6 +10,12 @@ The repository runs a core. Evidence: [`example.com/mod`](../go.mod#L1)
 
 Use the `core` package as a library. Evidence: [`example.com/mod/core`](../core)
 
+## Outline of the processing
+
+### Main processing
+
+It runs a core. Evidence: [`example.com/mod/core`](../core)
+
 ## Contents
 
 ### Design documents

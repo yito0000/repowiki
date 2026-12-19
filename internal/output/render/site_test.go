@@ -350,6 +350,7 @@ func buildLLMFixture(t *testing.T, language string) map[string][]byte {
 		LLM: &LLMOutput{Summaries: sum, Overview: []llm.Block{
 			j("purpose", "The repository runs a core.", "mod:example.com/mod"),
 			j("entrypoints", "Use the `core` package as a library.", "example.com/mod/core"),
+			j("operation", "It runs a core.", "example.com/mod/core"),
 		}},
 		Options: Options{OutDir: out, Language: language, Repowiki: "v0.0.0-test", FilePages: []string{"core/native.go"}},
 	}

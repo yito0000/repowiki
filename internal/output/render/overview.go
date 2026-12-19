@@ -28,6 +28,21 @@ func overviewSectionTitles(lang i18n.Lang) []sectionTitle {
 	return []sectionTitle{{"purpose", lang.T("目的")}, {"entrypoints", lang.Plural("入口")}}
 }
 
+// overviewStage は「処理の流れの概要」の一つの段階。pages は、その段階を詳しく書いたページのパス。
+type overviewStage struct {
+	sectionTitle
+	pages []string
+}
+
+// overviewStages は、一つのリクエストかコマンドに起きることの段階を、起きる順に返す。
+func overviewStages(lang i18n.Lang) []overviewStage {
+	return []overviewStage{
+		{sectionTitle{"auth", lang.T("認証と認可")}, []string{designdoc.APIPath}},
+		{sectionTitle{"operation", lang.T("本体の処理")}, []string{designdoc.UsageFlowsPath, designdoc.UseCasesPath, designdoc.BusinessLogicPath}},
+		{sectionTitle{"records", lang.T("データの記録")}, []string{designdoc.DatabasePath}},
+	}
+}
+
 // pageInfos は書き出す形にしたページから、目次の材料を取り出す。パスの順に並べる。
 func pageInfos(pages []*page) []PageInfo {
 	var out []PageInfo
@@ -92,6 +107,24 @@ func (s *Site) overviewPage(l linker, pages []PageInfo) *page {
 	p.para(lang.T("このリポジトリの目的と入口、生成した文書への目次を示す。"), modIDs...)
 	if s.LLM != nil {
 		s.llmBlocks(l, p, 2, overviewSectionTitles(lang), s.LLM.Overview)
+		titles := map[string]string{}
+		for _, info := range pages {
+			titles[info.Path] = info.Title
+		}
+		p.heading(2, lang.T("処理の流れの概要"))
+		for _, st := range overviewStages(lang) {
+			before := len(p.blocks)
+			s.llmBlocks(l, p, 3, []sectionTitle{st.sectionTitle}, s.LLM.Overview)
+			var links []string
+			for _, to := range st.pages {
+				if title, ok := titles[to]; ok {
+					links = append(links, mdLink(title, l.page(p.path, to)))
+				}
+			}
+			if len(p.blocks) > before && len(links) > 0 {
+				p.item(lang.F("詳しくは %s を参照する。", lang.Join(links)), modIDs...)
+			}
+		}
 	}
 
 	p.heading(2, lang.T("目次"))

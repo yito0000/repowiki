@@ -394,10 +394,11 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	}, left
 }
 
-// describeOverview は工程 10（プロダクト概要）である。ほかのすべての要約とページを決めた後に、目的と入口を書かせて site に渡す。
+// describeOverview は工程 10（プロダクト概要）である。ほかのすべての要約とページを決めた後に、目的、入口、処理の流れの概要を書かせて site に渡す。
 // 利用上限で止まったら ErrUsageLimit を返す。失敗したら failed を true にする。
 func describeOverview(ctx context.Context, req GenerateRequest, s settings, lo *llmOutput, site *render.Site) (failed bool, err error) {
-	in := summarize.OverviewInput{Modules: lo.out.Summaries.Modules, ModuleKeys: lo.moduleKeys, Features: lo.out.Features.Units}
+	in := summarize.OverviewInput{Modules: lo.out.Summaries.Modules, ModuleKeys: lo.moduleKeys, Features: lo.out.Features.Units,
+		Packages: lo.out.Summaries.Packages, Tables: lo.out.TableDescriptions, UseCases: lo.out.UseCaseDescriptions}
 	for _, p := range site.Pages() {
 		in.Pages = append(in.Pages, summarize.OverviewPage{Path: p.Path, Title: p.Title, Lead: p.Lead, Key: lo.pageKeys[p.Path]})
 	}

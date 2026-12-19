@@ -90,7 +90,9 @@ func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response
 				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Target: target, Text: "About this file.", Basis: llm.Judgment, Evidence: []string{target}})
 			}
 			if len(r.Targets) == 0 {
-				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Text: "Summary.", Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+				for _, section := range r.Sections {
+					blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: section, Text: "Summary.", Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+				}
 			}
 			return llm.Response{Blocks: blocks, Cost: 0.5}, nil
 		}}
