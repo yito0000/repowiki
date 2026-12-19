@@ -2,18 +2,19 @@ package designdoc
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/analyze/ci"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
 // jobOutputs はジョブごとに、ステップが呼ぶビルドの設定の事実と、LLM の説明を書く。
 func jobOutputs(p *Page, in BuildDeployInput, jobs []graph.Node) {
 	g, l := in.Graph, in.Links
-	p.heading(3, "ジョブが作るものと出す先")
+	lang := l.Lang()
+	p.heading(3, lang.T("ジョブが作るものと出す先"))
 	for _, j := range jobs {
 		jd, _ := graph.Data[*graph.JobData](j)
 		p.heading(4, code(jd.Key))
@@ -24,7 +25,7 @@ func jobOutputs(p *Page, in BuildDeployInput, jobs []graph.Node) {
 		}
 		for _, s := range stepsOf(g, j.ID) {
 			sd, _ := graph.Data[*graph.StepData](s)
-			step := mdLink("ステップ "+strconv.Itoa(sd.Index+1), l.Source(p.Path, s.Location.File, s.Location.StartLine))
+			step := mdLink(lang.F("ステップ %d", sd.Index+1), l.Source(p.Path, s.Location.File, s.Location.StartLine))
 			invoked := map[graph.NodeKind]bool{}
 			for _, e := range g.Outgoing(s.ID, graph.EdgeInvokes) {
 				n, ok := g.Node(e.To)
@@ -32,16 +33,16 @@ func jobOutputs(p *Page, in BuildDeployInput, jobs []graph.Node) {
 					continue
 				}
 				invoked[n.Kind] = true
-				p.item(step+"："+buildNodeLabel(p, l, n), s.ID, n.ID)
+				p.item(lang.F("%s：%s", step, buildNodeLabel(p, l, n)), s.ID, n.ID)
 			}
 			for _, c := range ci.ParseCommands(sd.Run) {
 				switch {
 				case c.Tool == "make" && len(c.Unresolved) > 0:
-					p.item(step+"："+code(c.Text)+" はターゲット "+codes(c.Unresolved)+" を変数で組み立てており、ターゲットを特定できない", s.ID)
+					p.item(lang.F("%s：%s はターゲット %s を変数で組み立てており、ターゲットを特定できない", step, code(c.Text), codes(lang, c.Unresolved)), s.ID)
 				case c.Tool == "make" && !invoked[graph.KindMakeTarget]:
-					p.item(step+"："+code(c.Text)+" の呼ぶ Makefile のターゲットを特定できない", s.ID)
+					p.item(lang.F("%s：%s の呼ぶ Makefile のターゲットを特定できない", step, code(c.Text)), s.ID)
 				case c.Tool == "docker" && !invoked[graph.KindDockerStage]:
-					p.item(step+"："+code(c.Text)+" のビルドする Dockerfile を特定できない", s.ID)
+					p.item(lang.F("%s：%s のビルドする Dockerfile を特定できない", step, code(c.Text)), s.ID)
 				}
 			}
 		}
@@ -50,23 +51,24 @@ func jobOutputs(p *Page, in BuildDeployInput, jobs []graph.Node) {
 
 // buildNodeLabel はビルドの設定のノードを、定義へのリンク付きの短い説明にする。
 func buildNodeLabel(p *Page, l Links, n graph.Node) string {
+	lang := l.Lang()
 	link := func(text string) string { return mdLink(text, l.Source(p.Path, n.Location.File, n.Location.StartLine)) }
 	switch d := n.Data.(type) {
 	case *graph.MakeTargetData:
-		return code(d.File) + " のターゲット " + link(code(d.Target))
+		return lang.F("%s のターゲット %s", code(d.File), link(code(d.Target)))
 	case *graph.DockerStageData:
 		if d.Final {
-			return code(d.File) + " の最終ステージ " + link(code(n.Name))
+			return lang.F("%s の最終ステージ %s", code(d.File), link(code(n.Name)))
 		}
-		return code(d.File) + " のステージ " + link(code(n.Name))
+		return lang.F("%s のステージ %s", code(d.File), link(code(n.Name)))
 	case *graph.ReleaseTargetData:
-		return "GoReleaser の設定 " + link(code(d.File))
+		return lang.F("GoReleaser の設定 %s", link(code(d.File)))
 	}
 	return code(n.ID)
 }
 
 // jobCallers は、ビルドの設定のノードを呼ぶステップのジョブの識別子を返す。
-func jobCallers(g *graph.Graph, id string) string {
+func jobCallers(lang i18n.Lang, g *graph.Graph, id string) string {
 	var keys []string
 	seen := map[string]bool{}
 	for _, e := range g.Incoming(id, graph.EdgeInvokes) {
@@ -83,7 +85,7 @@ func jobCallers(g *graph.Graph, id string) string {
 		jd, _ := graph.Data[*graph.JobData](j)
 		keys = append(keys, code(jd.Key))
 	}
-	return strings.Join(keys, "、")
+	return lang.Join(keys)
 }
 
 // buildSteps は Makefile、Dockerfile、GoReleaser の設定を事実として書く。
@@ -91,7 +93,8 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 	if len(makeTargets)+len(stages)+len(releases) == 0 {
 		return
 	}
-	p.heading(2, "ビルドの手順")
+	lang := l.Lang()
+	p.heading(2, lang.T("ビルドの手順"))
 	// ステージは ID ではなく Dockerfile の中の順に並べる
 	stages = append([]graph.Node(nil), stages...)
 	sort.SliceStable(stages, func(i, j int) bool {
@@ -104,8 +107,8 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 	})
 
 	for _, file := range filesOf(makeTargets) {
-		p.heading(3, "Makefile："+file)
-		p.header("ターゲット", "前提", "レシピ", "呼ぶジョブ")
+		p.heading(3, lang.F("Makefile：%s", file))
+		p.header(lang.T("ターゲット"), lang.T("前提"), lang.T("レシピ"), lang.T("呼ぶジョブ"))
 		var nodes []mermaid.Node
 		var edges []mermaid.Edge
 		var ev []string
@@ -116,14 +119,9 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 			}
 			recipe := ""
 			if len(d.Recipe) > 0 {
-				all := strings.Join(d.Recipe, "\n")
-				first, _, _ := strings.Cut(all, "\n")
-				recipe = code(first)
-				if more := strings.Count(all, "\n"); more > 0 {
-					recipe += " ほか " + strconv.Itoa(more) + " 行"
-				}
+				recipe = firstLine(lang, strings.Join(d.Recipe, "\n"))
 			}
-			p.row([]string{mdLink(code(d.Target), l.Source(p.Path, n.Location.File, n.Location.StartLine)), codes(d.Prerequisites), recipe, jobCallers(g, n.ID)}, n.ID)
+			p.row([]string{mdLink(code(d.Target), l.Source(p.Path, n.Location.File, n.Location.StartLine)), codes(lang, d.Prerequisites), recipe, jobCallers(lang, g, n.ID)}, n.ID)
 			nodes = append(nodes, mermaid.Node{ID: n.ID, Label: d.Target})
 			ev = append(ev, n.ID)
 			for _, e := range g.Outgoing(n.ID, graph.EdgeNeeds) {
@@ -137,8 +135,8 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 	}
 
 	for _, file := range filesOf(stages) {
-		p.heading(3, "Dockerfile："+file)
-		p.header("ステージ", "ベースイメージ", "取り込むステージ", "呼ぶジョブ")
+		p.heading(3, lang.F("Dockerfile：%s", file))
+		p.header(lang.T("ステージ"), lang.T("ベースイメージ"), lang.T("取り込むステージ"), lang.T("呼ぶジョブ"))
 		var final []graph.Node
 		for _, n := range stages {
 			d, _ := graph.Data[*graph.DockerStageData](n)
@@ -147,59 +145,59 @@ func buildSteps(p *Page, g *graph.Graph, l Links, makeTargets, stages, releases 
 			}
 			name := mdLink(code(n.Name), l.Source(p.Path, n.Location.File, n.Location.StartLine))
 			if d.Final {
-				name += "（最終）"
+				name = lang.F("%s（最終）", name)
 				final = append(final, n)
 			}
-			p.row([]string{name, code(d.Base), codes(d.CopyFrom), jobCallers(g, n.ID)}, n.ID)
+			p.row([]string{name, code(d.Base), codes(lang, d.CopyFrom), jobCallers(lang, g, n.ID)}, n.ID)
 		}
 		for _, n := range final {
 			d, _ := graph.Data[*graph.DockerStageData](n)
 			if len(d.Artifacts) > 0 {
-				p.item("最終イメージの成果物："+codes(d.Artifacts), n.ID)
+				p.item(lang.F("最終イメージの成果物：%s", codes(lang, d.Artifacts)), n.ID)
 			}
 			if d.Entrypoint != "" {
-				p.item("ENTRYPOINT："+code(d.Entrypoint), n.ID)
+				p.item(lang.F("%s：%s", "ENTRYPOINT", code(d.Entrypoint)), n.ID)
 			}
 			if d.Cmd != "" {
-				p.item("CMD："+code(d.Cmd), n.ID)
+				p.item(lang.F("%s：%s", "CMD", code(d.Cmd)), n.ID)
 			}
 			if len(d.Expose) > 0 {
-				p.item("EXPOSE："+codes(d.Expose), n.ID)
+				p.item(lang.F("%s：%s", "EXPOSE", codes(lang, d.Expose)), n.ID)
 			}
 		}
 	}
 
 	for _, n := range releases {
 		d, _ := graph.Data[*graph.ReleaseTargetData](n)
-		p.heading(3, "GoReleaser："+d.File)
-		p.para("定義："+mdLink(d.File, l.Source(p.Path, d.File, 0)), n.ID)
-		if c := jobCallers(g, n.ID); c != "" {
-			p.item("呼ぶジョブ："+c, n.ID)
+		p.heading(3, lang.F("GoReleaser：%s", d.File))
+		p.para(lang.F("定義：%s", mdLink(d.File, l.Source(p.Path, d.File, 0))), n.ID)
+		if c := jobCallers(lang, g, n.ID); c != "" {
+			p.item(lang.F("呼ぶジョブ：%s", c), n.ID)
 		}
 		if len(d.GOOS) > 0 {
-			p.item("対象の OS："+codes(d.GOOS), n.ID)
+			p.item(lang.F("対象の OS：%s", codes(lang, d.GOOS)), n.ID)
 		}
 		if len(d.GOARCH) > 0 {
-			p.item("対象のアーキテクチャ："+codes(d.GOARCH), n.ID)
+			p.item(lang.F("対象のアーキテクチャ：%s", codes(lang, d.GOARCH)), n.ID)
 		}
 		if len(d.Binaries) > 0 {
-			p.item("ビルドするもの："+codes(d.Binaries), n.ID)
+			p.item(lang.F("ビルドするもの：%s", codes(lang, d.Binaries)), n.ID)
 		}
 		if len(d.Formats) > 0 {
-			p.item("成果物の形式："+codes(d.Formats), n.ID)
+			p.item(lang.F("成果物の形式：%s", codes(lang, d.Formats)), n.ID)
 		}
 		for _, dst := range d.Destinations {
-			p.item("配布先："+DestinationLabel(dst), n.ID)
+			p.item(lang.F("配布先：%s", destinationLabel(lang, dst)), n.ID)
 		}
 	}
 }
 
-// DestinationLabel は配布先を表示名にする。
-func DestinationLabel(d graph.ReleaseDestination) string {
+// destinationLabel は配布先を表示名にする。
+func destinationLabel(lang i18n.Lang, d graph.ReleaseDestination) string {
 	names := map[string]string{
-		"release": "リリース", "brew": "Homebrew", "docker": "コンテナイメージ", "scoop": "Scoop",
-		"nfpm": "Linux のパッケージ", "blob": "オブジェクトストレージ", "snapcraft": "Snapcraft",
-		"publisher": "独自の公開先", "upload": "HTTP のアップロード", "artifactorie": "Artifactory",
+		"release": lang.T("リリース"), "brew": "Homebrew", "docker": lang.T("コンテナイメージ"), "scoop": "Scoop",
+		"nfpm": lang.T("Linux のパッケージ"), "blob": lang.T("オブジェクトストレージ"), "snapcraft": "Snapcraft",
+		"publisher": lang.T("独自の公開先"), "upload": lang.T("HTTP のアップロード"), "artifactorie": "Artifactory",
 	}
 	label := names[d.Kind]
 	if label == "" {

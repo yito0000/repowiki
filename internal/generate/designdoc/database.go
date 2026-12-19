@@ -11,6 +11,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -88,19 +89,20 @@ func Database(in DatabaseInput) ([]*Page, []string) {
 	var split []string
 	if multi {
 		p := &Page{Path: DatabasePath}
-		p.heading(1, "DB 設計")
+		lang := in.Links.Lang()
+		p.heading(1, lang.T("DB 設計"))
 		var all []string
 		for _, s := range srcs {
 			all = append(all, s.tables[0].ID)
 		}
-		p.para("リポジトリには "+strconv.Itoa(len(srcs))+" つのスキーマの出どころがあり、別々のデータベースとして出どころごとのページに分ける。", all...)
-		p.header("出どころ", "種類", "テーブルの数")
+		p.para(lang.F("リポジトリには %d つのスキーマの出どころがあり、別々のデータベースとして出どころごとのページに分ける。", len(srcs)), all...)
+		p.header(lang.T("出どころ"), lang.T("種類"), lang.T("テーブルの数"))
 		for _, s := range srcs {
 			var ev []string
 			for _, t := range s.tables {
 				ev = append(ev, t.ID)
 			}
-			p.row([]string{mdLink(code(s.src.ID), in.Links.Page(p.Path, s.page)), originLabel(s.src.Origin), strconv.Itoa(len(s.tables))}, ev...)
+			p.row([]string{mdLink(code(s.src.ID), in.Links.Page(p.Path, s.page)), originLabel(lang, s.src.Origin), strconv.Itoa(len(s.tables))}, ev...)
 		}
 		pages = append(pages, p)
 	}
@@ -138,16 +140,16 @@ func DecideSplit(g *graph.Graph, sources []sqlanalyze.Source, recorded []string,
 	return split, held
 }
 
-func originLabel(origin string) string {
+func originLabel(lang i18n.Lang, origin string) string {
 	switch origin {
 	case graph.SchemaMigrate:
-		return "golang-migrate のマイグレーション"
+		return lang.T("golang-migrate のマイグレーション")
 	case graph.SchemaGoose:
-		return "goose のマイグレーション"
+		return lang.T("goose のマイグレーション")
 	case graph.SchemaFile:
-		return "スキーマ定義"
+		return lang.T("スキーマ定義")
 	case graph.SchemaORM:
-		return "ORM のモデル"
+		return lang.T("ORM のモデル")
 	}
 	return origin
 }
@@ -191,36 +193,37 @@ func (s *dbSource) tablePagePath(t graph.Node) string {
 func sourcePages(in DatabaseInput, s *dbSource, multi bool) []*Page {
 	g, l := in.Graph, in.Links
 	p := &Page{Path: s.page}
-	title := "DB 設計"
+	lang := l.Lang()
 	if multi {
-		title = "DB 設計：" + s.src.ID
+		p.heading(1, lang.F("DB 設計：%s", s.src.ID))
+	} else {
+		p.heading(1, lang.T("DB 設計"))
 	}
-	p.heading(1, title)
 	var all []string
 	for _, t := range s.tables {
 		all = append(all, t.ID)
 	}
-	text := originLabel(s.src.Origin) + " " + code(s.src.ID) + " から組み立てた " + strconv.Itoa(len(s.tables)) + " のテーブルの ER 図とテーブル定義書を示す。"
+	text := []string{lang.F("%s %s から組み立てた %d のテーブルの ER 図とテーブル定義書を示す。", originLabel(lang, s.src.Origin), code(s.src.ID), len(s.tables))}
 	switch s.src.Origin {
 	case graph.SchemaMigrate, graph.SchemaGoose:
-		text += "マイグレーション " + strconv.Itoa(len(s.src.Files)) + " 本の up 側を番号の順に適用した結果である。"
+		text = append(text, lang.F("マイグレーション %d 本の up 側を番号の順に適用した結果である。", len(s.src.Files)))
 	case graph.SchemaORM:
-		text += "SQL がないので、ORM のモデルの struct タグから組み立てた。"
+		text = append(text, lang.T("SQL がないので、ORM のモデルの struct タグから組み立てた。"))
 	}
-	p.para(text, all...)
+	p.para(lang.Sentences(text...), all...)
 	if n := len(s.src.Skipped); n > 0 {
 		var where []string
 		for _, sk := range s.src.Skipped[:min(n, maxListed)] {
 			where = append(where, mdLink(code(path.Base(sk.File)+":"+strconv.Itoa(sk.Line)), l.Source(p.Path, sk.File, sk.Line)))
 		}
-		msg := "解釈できずに飛ばした文が " + strconv.Itoa(n) + " ある（" + strings.Join(where, "、")
+		list := lang.Join(where)
 		if n > maxListed {
-			msg += " ほか " + strconv.Itoa(n-maxListed) + " 件"
+			list = lang.F("%s ほか %d 件", list, n-maxListed)
 		}
-		p.para(msg+"）。関数、トリガー、ビュー、DO ブロックなどで、テーブル定義書には反映していない。", all...)
+		p.para(lang.F("解釈できずに飛ばした文が %d ある（%s）。関数、トリガー、ビュー、DO ブロックなどで、テーブル定義書には反映していない。", n, list), all...)
 	}
 
-	p.heading(2, "ER 図")
+	p.heading(2, lang.T("ER 図"))
 	erDiagram(p, in, s.tables, func(t graph.Node) string {
 		// テーブル定義書を分けた場合だけ、テーブルのノードにそのページを付ける
 		if s.split {
@@ -230,15 +233,15 @@ func sourcePages(in DatabaseInput, s *dbSource, multi bool) []*Page {
 	})
 
 	if !s.split {
-		p.heading(2, "テーブル定義")
+		p.heading(2, lang.T("テーブル定義"))
 		for _, t := range s.tables {
 			tableSection(p, in, t, 3)
 		}
 		return []*Page{p}
 	}
 	pages := []*Page{p}
-	p.heading(2, "テーブル")
-	p.header("テーブル", "列の数", "コメント")
+	p.heading(2, lang.Plural("テーブル"))
+	p.header(lang.T("テーブル"), lang.T("列の数"), lang.T("コメント"))
 	for _, t := range s.tables {
 		td, _ := graph.Data[*graph.TableData](t)
 		tp := &Page{Path: s.tablePagePath(t)}
@@ -291,6 +294,7 @@ func foreignKeys(g *graph.Graph, column string, infer bool) []graph.Edge {
 // erDiagram は ER 図を描く。テーブルが上限を超えたら、外部キーの参照の多い順に上限まで載せ、残りを図の下に並べる。
 func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph.Node) string) {
 	g := in.Graph
+	lang := in.Links.Lang()
 	limit := in.MaxNodes
 	if limit <= 0 {
 		limit = DefaultMaxNodes
@@ -369,7 +373,7 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph
 	}
 	p.diagram(mermaid.ERDiagramOf(entities, relations), ev...)
 	if in.InferForeignKeys {
-		p.para("点線の関係は、外部キー制約ではなく列名（"+code("<テーブル名の単数形>_id")+"）から推定したものである。", ev...)
+		p.para(lang.T("点線の関係は、外部キー制約ではなく列名（`<テーブル名の単数形>_id`）から推定したものである。"), ev...)
 	}
 	if len(rest) > 0 {
 		var names, rev []string
@@ -378,13 +382,14 @@ func erDiagram(p *Page, in DatabaseInput, tables []graph.Node, pageOf func(graph
 			names = append(names, code(td.DisplayName()))
 			rev = append(rev, t.ID)
 		}
-		p.para("図に載せていないテーブル（外部キーの参照の少ない "+strconv.Itoa(len(rest))+"）："+strings.Join(names, "、"), rev...)
+		p.para(lang.F("図に載せていないテーブル（外部キーの参照の少ない %d）：%s", len(rest), lang.Join(names)), rev...)
 	}
 }
 
 // tableSection はテーブル定義書の一つのテーブルを書く。level が 0 なら見出しを置かない（テーブルごとのページ）。
 func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 	g, l := in.Graph, in.Links
+	lang := l.Lang()
 	td, _ := graph.Data[*graph.TableData](t)
 	sub := level + 1
 	if level == 0 {
@@ -392,9 +397,9 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 	} else {
 		p.heading(level, td.DisplayName())
 	}
-	p.para("定義："+mdLink(code(t.Location.File), l.Source(p.Path, t.Location.File, t.Location.StartLine)), t.ID)
+	p.para(lang.F("定義：%s", mdLink(code(t.Location.File), l.Source(p.Path, t.Location.File, t.Location.StartLine))), t.ID)
 	if td.Comment != "" {
-		p.para("コメント："+td.Comment, t.ID)
+		p.para(lang.F("コメント：%s", td.Comment), t.ID)
 	}
 	var columnBlocks []llm.Block
 	for _, b := range in.Descriptions[t.ID] {
@@ -410,23 +415,23 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 			md, _ := graph.EdgeAttr[graph.MapsToData](e)
 			label := mdLink(code(typeLabel(n)), l.Source(p.Path, n.Location.File, n.Location.StartLine))
 			if md.Via != "" {
-				label += "（" + md.Via + "）"
+				label = lang.F("%s（%s）", label, md.Via)
 			}
 			types = append(types, label)
 			tev = append(tev, n.ID)
 		}
 	}
 	if len(types) > 0 {
-		p.para("対応する型："+strings.Join(types, "、"), append(tev, t.ID)...)
+		p.para(lang.F("対応する型：%s", lang.Join(types)), append(tev, t.ID)...)
 	}
 
-	p.heading(sub, "列")
-	p.header("列", "型", "NULL", "既定値", "キー", "コメント")
+	p.heading(sub, lang.Plural("列"))
+	p.header(lang.T("列"), lang.T("型"), "NULL", lang.T("既定値"), lang.T("キー"), lang.T("コメント"))
 	for _, c := range columnsOf(g, t.ID) {
 		cd, _ := graph.Data[*graph.ColumnData](c)
-		null := "可"
+		null := lang.T("可")
 		if cd.NotNull {
-			null = "不可"
+			null = lang.T("不可")
 		}
 		var keys []string
 		ev := []string{c.ID}
@@ -448,7 +453,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 			rtd, _ := graph.Data[*graph.TableData](rt)
 			label := "FK → " + code(rtd.DisplayName()+"."+rd.Name)
 			if d, _ := graph.EdgeAttr[graph.ForeignKeyData](e); d.Inferred {
-				label += "（推定）"
+				label = lang.F("%s（推定）", label)
 			}
 			keys = append(keys, label)
 			ev = append(ev, to.ID)
@@ -457,36 +462,36 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 		if cd.Default != "" {
 			def = code(cd.Default)
 		}
-		p.row([]string{code(cd.Name), code(cd.Type), null, def, strings.Join(keys, "、"), cd.Comment}, ev...)
+		p.row([]string{code(cd.Name), code(cd.Type), null, def, lang.Join(keys), cd.Comment}, ev...)
 	}
 	if len(columnBlocks) > 0 && in.LLMBlock != nil {
-		p.heading(sub, "列の用途")
+		p.heading(sub, lang.T("列の用途"))
 		for _, b := range columnBlocks {
 			name := strings.TrimPrefix(b.Target, t.ID+".")
 			lb := in.LLMBlock(p.Path, b)
 			lb.Kind = block.Item
-			lb.Text = code(name) + "：" + lb.Text
+			lb.Text = lang.F("%s：%s", code(name), lb.Text)
 			p.Blocks = append(p.Blocks, lb)
 		}
 	}
 
-	p.heading(sub, "インデックスと制約")
-	p.header("名前", "種類", "列", "定義")
+	p.heading(sub, lang.T("インデックスと制約"))
+	p.header(lang.T("名前"), lang.T("種類"), lang.Plural("列"), lang.T("定義"))
 	if len(td.PrimaryKey) > 0 {
-		p.row([]string{"", "主キー", codes(td.PrimaryKey), ""}, t.ID)
+		p.row([]string{"", lang.T("主キー"), codes(lang, td.PrimaryKey), ""}, t.ID)
 	}
 	for _, con := range td.Constraints {
 		kind, def := "", ""
 		switch con.Kind {
 		case "unique":
-			kind = "一意制約"
+			kind = lang.T("一意制約")
 		case "check":
-			kind, def = "チェック制約", code(con.Expr)
+			kind, def = lang.T("チェック制約"), code(con.Expr)
 		case "foreign-key":
-			kind = "外部キー"
+			kind = lang.T("外部キー")
 			def = "→ " + code(td.DisplayRef(con.RefTable))
 			if len(con.RefColumns) > 0 {
-				def += " (" + codes(con.RefColumns) + ")"
+				def += " (" + codes(lang, con.RefColumns) + ")"
 			}
 			if con.OnDelete != "" {
 				def += " ON DELETE " + con.OnDelete
@@ -496,13 +501,13 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 		if con.Name != "" {
 			name = code(con.Name)
 		}
-		p.row([]string{name, kind, codes(con.Columns), def}, t.ID)
+		p.row([]string{name, kind, codes(lang, con.Columns), def}, t.ID)
 	}
 	for _, ix := range indexesOf(g, t.ID) {
 		d, _ := graph.Data[*graph.IndexData](ix)
-		kind := "インデックス"
+		kind := lang.T("インデックス")
 		if d.Unique {
-			kind = "一意インデックス"
+			kind = lang.T("一意インデックス")
 		}
 		var def []string
 		if d.Method != "" {
@@ -511,7 +516,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 		if d.Where != "" {
 			def = append(def, "WHERE "+code(d.Where))
 		}
-		p.row([]string{mdLink(code(d.Name), l.Source(p.Path, ix.Location.File, ix.Location.StartLine)), kind, codes(d.Columns), strings.Join(def, " ")}, ix.ID)
+		p.row([]string{mdLink(code(d.Name), l.Source(p.Path, ix.Location.File, ix.Location.StartLine)), kind, codes(lang, d.Columns), strings.Join(def, " ")}, ix.ID)
 	}
 }
 

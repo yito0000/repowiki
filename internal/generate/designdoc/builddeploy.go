@@ -7,6 +7,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -35,13 +36,14 @@ func BuildDeploy(in BuildDeployInput) *Page {
 		return nil
 	}
 	p := &Page{Path: BuildDeployPath}
-	p.heading(1, "ビルドとデプロイ")
+	lang := l.Lang()
+	p.heading(1, lang.T("ビルドとデプロイ"))
 	var all []string
 	for _, w := range workflows {
 		all = append(all, w.ID)
 	}
 	if len(workflows) > 0 {
-		p.para("CI の定義から取り出したワークフローごとに、動くきっかけ、ジョブ、ジョブの依存を示す。", all...)
+		p.para(lang.T("CI の定義から取り出したワークフローごとに、動くきっかけ、ジョブ、ジョブの依存を示す。"), all...)
 	}
 	var build []string
 	for _, ns := range [][]graph.Node{makeTargets, stages, releases} {
@@ -50,23 +52,23 @@ func BuildDeploy(in BuildDeployInput) *Page {
 		}
 	}
 	if len(build) > 0 {
-		p.para("ビルドの手順の節に、Makefile のターゲット、Dockerfile のステージ、GoReleaser の設定を示す。", build...)
+		p.para(lang.T("ビルドの手順の節に、Makefile のターゲット、Dockerfile のステージ、GoReleaser の設定を示す。"), build...)
 	}
 
 	for _, w := range workflows {
 		wd, _ := graph.Data[*graph.WorkflowData](w)
 		p.heading(2, w.Name)
-		p.para("定義："+mdLink(wd.Path, l.Source(p.Path, wd.Path, 0)), w.ID)
+		p.para(lang.F("定義：%s", mdLink(wd.Path, l.Source(p.Path, wd.Path, 0))), w.ID)
 
-		p.heading(3, "トリガー")
-		p.header("イベント", "絞り込み")
+		p.heading(3, lang.Plural("トリガー"))
+		p.header(lang.T("イベント"), lang.T("絞り込み"))
 		for _, t := range wd.Triggers {
-			p.row([]string{code(t.Event), triggerFilters(t)}, w.ID)
+			p.row([]string{code(t.Event), triggerFilters(lang, t)}, w.ID)
 		}
 
 		jobs := jobsOf(g, w.ID)
-		p.heading(3, "ジョブ")
-		p.header("ジョブ", "名前", "実行環境", "デプロイ先", "依存するジョブ")
+		p.heading(3, lang.Plural("ジョブ"))
+		p.header(lang.T("ジョブ"), lang.T("名前"), lang.T("実行環境"), lang.T("デプロイ先"), lang.T("依存するジョブ"))
 		for _, j := range jobs {
 			jd, _ := graph.Data[*graph.JobData](j)
 			ev := []string{j.ID}
@@ -80,7 +82,7 @@ func BuildDeploy(in BuildDeployInput) *Page {
 			}
 			runsOn := jd.RunsOn
 			if jd.Uses != "" {
-				runsOn = "再利用するワークフロー " + code(jd.Uses)
+				runsOn = lang.F("再利用するワークフロー %s", code(jd.Uses))
 			} else if runsOn != "" {
 				runsOn = code(runsOn)
 			}
@@ -88,11 +90,11 @@ func BuildDeploy(in BuildDeployInput) *Page {
 			if jd.Environment != "" {
 				env = code(jd.Environment)
 			}
-			p.row([]string{mdLink(code(jd.Key), l.Source(p.Path, j.Location.File, j.Location.StartLine)), jd.Name, runsOn, env, strings.Join(needs, "、")}, ev...)
+			p.row([]string{mdLink(code(jd.Key), l.Source(p.Path, j.Location.File, j.Location.StartLine)), jd.Name, runsOn, env, lang.Join(needs)}, ev...)
 		}
 
 		if len(jobs) > 0 {
-			p.heading(3, "ジョブの依存")
+			p.heading(3, lang.T("ジョブの依存"))
 			var nodes []mermaid.Node
 			var edges []mermaid.Edge
 			var ev []string
@@ -108,8 +110,8 @@ func BuildDeploy(in BuildDeployInput) *Page {
 			p.diagram(mermaid.FlowchartDiagram("LR", nodes, edges), ev...)
 		}
 
-		p.heading(3, "ステップ")
-		p.header("ジョブ", "#", "ステップ", "内容")
+		p.heading(3, lang.Plural("ステップ"))
+		p.header(lang.T("ジョブ"), "#", lang.T("ステップ"), lang.T("内容"))
 		for _, j := range jobs {
 			jd, _ := graph.Data[*graph.JobData](j)
 			for _, s := range stepsOf(g, j.ID) {
@@ -121,11 +123,7 @@ func BuildDeploy(in BuildDeployInput) *Page {
 				case sd.Uses != "":
 					content = code(sd.Uses)
 				case sd.Run != "":
-					first, _, _ := strings.Cut(sd.Run, "\n")
-					content = code(first)
-					if strings.Contains(sd.Run, "\n") {
-						content += " ほか " + strconv.Itoa(strings.Count(sd.Run, "\n")) + " 行"
-					}
+					content = firstLine(lang, sd.Run)
 				}
 				p.row([]string{code(jd.Key), mdLink(strconv.Itoa(sd.Index+1), l.Source(p.Path, s.Location.File, s.Location.StartLine)), sd.Name, content}, s.ID)
 			}
@@ -135,6 +133,15 @@ func BuildDeploy(in BuildDeployInput) *Page {
 	}
 	buildSteps(p, g, l, makeTargets, stages, releases)
 	return p
+}
+
+// firstLine は、コマンドの最初の行と、続く行の数を書く。
+func firstLine(lang i18n.Lang, script string) string {
+	first, _, _ := strings.Cut(script, "\n")
+	if more := strings.Count(script, "\n"); more > 0 {
+		return lang.F("%s ほか %d 行", code(first), more)
+	}
+	return code(first)
 }
 
 func jobsOf(g *graph.Graph, wf string) []graph.Node {
@@ -167,20 +174,24 @@ func stepsOf(g *graph.Graph, job string) []graph.Node {
 	return out
 }
 
-func triggerFilters(t graph.Trigger) string {
+func triggerFilters(lang i18n.Lang, t graph.Trigger) string {
 	var parts []string
-	add := func(label string, v []string) {
-		if len(v) > 0 {
-			parts = append(parts, label+" "+codes(v))
+	for _, f := range []struct {
+		values []string
+		text   string
+	}{
+		{t.Branches, lang.F("ブランチ %s", codes(lang, t.Branches))},
+		{t.BranchesIgnore, lang.F("除くブランチ %s", codes(lang, t.BranchesIgnore))},
+		{t.Tags, lang.F("タグ %s", codes(lang, t.Tags))},
+		{t.TagsIgnore, lang.F("除くタグ %s", codes(lang, t.TagsIgnore))},
+		{t.Paths, lang.F("パス %s", codes(lang, t.Paths))},
+		{t.PathsIgnore, lang.F("除くパス %s", codes(lang, t.PathsIgnore))},
+		{t.Types, lang.F("種類 %s", codes(lang, t.Types))},
+		{t.Schedules, lang.F("スケジュール %s", codes(lang, t.Schedules))},
+	} {
+		if len(f.values) > 0 {
+			parts = append(parts, f.text)
 		}
 	}
-	add("ブランチ", t.Branches)
-	add("除くブランチ", t.BranchesIgnore)
-	add("タグ", t.Tags)
-	add("除くタグ", t.TagsIgnore)
-	add("パス", t.Paths)
-	add("除くパス", t.PathsIgnore)
-	add("種類", t.Types)
-	add("スケジュール", t.Schedules)
-	return strings.Join(parts, "；")
+	return strings.Join(parts, lang.T("；"))
 }

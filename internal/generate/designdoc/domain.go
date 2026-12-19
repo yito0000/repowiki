@@ -2,13 +2,13 @@ package designdoc
 
 import (
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 	"github.com/yito0000/repowiki/internal/platform/workspace"
 )
@@ -19,9 +19,11 @@ const DomainPath = "design/domain-model.md"
 // DomainKey はドメインの型の一覧の YAML のキー。
 const DomainKey = "domain"
 
-// DomainHeader は domain.yaml の先頭に書くコメント。
-const DomainHeader = "# repowiki が候補から選んだドメインの中心の型。書き換えると次の生成の入力になる。\n" +
-	"# members には型のノードの ID だけを書ける。excluded に書いた型は候補として LLM に渡さない。\n"
+// DomainHeader は domain.yaml の先頭に書くコメントを返す。
+func DomainHeader(lang i18n.Lang) string {
+	return lang.T("# repowiki が候補から選んだドメインの中心の型。書き換えると次の生成の入力になる。\n" +
+		"# members には型のノードの ID だけを書ける。excluded に書いた型は候補として LLM に渡さない。\n")
+}
 
 // DomainCandidateLimit は LLM に渡す候補の数の上限。超えたら参照の多い順に渡す。
 const DomainCandidateLimit = 200
@@ -198,10 +200,11 @@ func Domain(in DomainInput) *Page {
 	}
 
 	p := &Page{Path: DomainPath}
-	p.heading(1, "ドメインモデル")
-	p.para("ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、"+code(string(workspace.Domain))+" に固定している。", types...)
+	lang := in.Links.Lang()
+	p.heading(1, lang.T("ドメインモデル"))
+	p.para(lang.F("ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、%s に固定している。", code(string(workspace.Domain))), types...)
 
-	p.heading(2, "クラス図")
+	p.heading(2, lang.T("クラス図"))
 	var classes []mermaid.Class
 	var crs []mermaid.ClassRelation
 	inDrawn := map[string]bool{}
@@ -223,27 +226,28 @@ func Domain(in DomainInput) *Page {
 		crs = append(crs, mermaid.ClassRelation{From: e.From, To: e.To, Kind: d.Via, Label: d.Name})
 	}
 	p.diagram(mermaid.ClassDiagramOf(classes, crs), ev...)
-	p.para("実線の矢印はフィールド、ひし形は埋め込み、点線の矢印はメソッドの引数か戻り値での参照を表す。", ev...)
+	p.para(lang.T("実線の矢印はフィールド、ひし形は埋め込み、点線の矢印はメソッドの引数か戻り値での参照を表す。"), ev...)
 	if len(rest) > 0 {
-		p.para("型が "+strconv.Itoa(len(ordered))+" あり、図の上限（"+strconv.Itoa(limit)+"）を超えたため、次の型は図に載せていない。", rest...)
+		p.para(lang.F("型が %d あり、図の上限（%d）を超えたため、次の型は図に載せていない。", len(ordered), limit), rest...)
 		for _, id := range rest {
 			n, _ := g.Node(id)
 			p.item(code(n.Name), id)
 		}
 	}
 
-	p.heading(2, "型")
+	p.heading(2, lang.Plural("型"))
 	sorted := append([]string(nil), types...)
 	sort.Strings(sorted)
 	for _, id := range sorted {
 		n, _ := g.Node(id)
 		dd, _ := graph.Data[*graph.DeclData](n)
 		p.heading(3, n.Name)
-		pkg := ""
+		def := mdLink(n.Location.File, in.Links.Source(p.Path, n.Location.File, n.Location.StartLine))
 		if dd != nil {
-			pkg = "パッケージ " + code(dd.Package) + "、"
+			p.para(lang.F("パッケージ %s、定義 %s", code(dd.Package), def), id)
+		} else {
+			p.para(lang.F("定義 %s", def), id)
 		}
-		p.para(pkg+"定義 "+mdLink(n.Location.File, in.Links.Source(p.Path, n.Location.File, n.Location.StartLine)), id)
 		if in.LLMBlock != nil {
 			for _, b := range in.Descriptions[id] {
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
@@ -256,7 +260,7 @@ func Domain(in DomainInput) *Page {
 			}
 		}
 		if len(refs) > 0 {
-			p.item("参照する型："+strings.Join(dedupStrings(refs), "、"), id)
+			p.item(lang.F("参照する型：%s", lang.Join(dedupStrings(refs))), id)
 		}
 		if in.TablePage != nil {
 			for _, e := range g.Outgoing(id, graph.EdgeMapsTo) {
@@ -266,7 +270,7 @@ func Domain(in DomainInput) *Page {
 				if !ok || td == nil || page == "" {
 					continue
 				}
-				p.item("対応するテーブル："+mdLink(code(td.DisplayName()), in.Links.Page(p.Path, page)), id, e.To)
+				p.item(lang.F("対応するテーブル：%s", mdLink(code(td.DisplayName()), in.Links.Page(p.Path, page))), id, e.To)
 			}
 		}
 	}

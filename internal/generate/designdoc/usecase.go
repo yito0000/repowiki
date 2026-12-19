@@ -9,6 +9,7 @@ import (
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
+	"github.com/yito0000/repowiki/internal/platform/i18n"
 	"github.com/yito0000/repowiki/internal/platform/llm"
 )
 
@@ -44,7 +45,8 @@ func (u UseCase) Evidence(g *graph.Graph) []string {
 // UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
 // 起点は、HTTP のエンドポイントは処理する関数、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
 // gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
-func UseCases(g *graph.Graph, depth int) []UseCase {
+// lang は Title の言語。main 関数の Title の括弧だけが変わる。
+func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 	if depth <= 0 {
 		depth = 5
 	}
@@ -101,7 +103,7 @@ func UseCases(g *graph.Graph, depth int) []UseCase {
 	}
 	for _, m := range mainFuncs(g) {
 		n, _ := g.Node(m)
-		out = append(out, trace(g, UseCase{ID: m, Title: "main（" + path.Dir(n.Location.File) + "）", Start: m}, depth))
+		out = append(out, trace(g, UseCase{ID: m, Title: lang.F("main（%s）", path.Dir(n.Location.File)), Start: m}, depth))
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Title < out[j].Title })
 	return out
@@ -320,20 +322,21 @@ type UseCasesInput struct {
 // UseCasesPage はユースケースのページを組み立てる。入口が一つもなければ nil を返す。
 func UseCasesPage(in UseCasesInput) *Page {
 	g := in.Graph
-	ucs := UseCases(g, in.Depth)
+	lang := in.Links.Lang()
+	ucs := UseCases(g, in.Depth, lang)
 	if len(ucs) == 0 {
 		return nil
 	}
 	p := &Page{Path: UseCasesPath}
-	p.heading(1, "ユースケース")
+	p.heading(1, lang.T("ユースケース"))
 	var all []string
 	for _, u := range ucs {
 		all = append(all, u.ID)
 	}
-	p.para("入口（HTTP のエンドポイント、CLI のコマンド、gRPC のメソッド、ほかの入口を持たない main）ごとに、静的な呼び出しグラフを辿った処理の流れ。"+
-		"点線の矢印は、インターフェースや関数の値を通した呼び出しで、実際に呼ばれるかを断定できない候補である。", all...)
+	p.para(lang.T("入口（HTTP のエンドポイント、CLI のコマンド、gRPC のメソッド、ほかの入口を持たない main）ごとに、静的な呼び出しグラフを辿った処理の流れ。"+
+		"点線の矢印は、インターフェースや関数の値を通した呼び出しで、実際に呼ばれるかを断定できない候補である。"), all...)
 	if in.CHA {
-		p.para("呼び出しグラフは CHA で作ったため、候補の呼び出しが実際より多く描かれている。", all...)
+		p.para(lang.T("呼び出しグラフは CHA で作ったため、候補の呼び出しが実際より多く描かれている。"), all...)
 	}
 	for _, u := range ucs {
 		p.heading(2, u.Title)
@@ -342,13 +345,13 @@ func UseCasesPage(in UseCasesInput) *Page {
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
 			}
 		}
-		p.diagram(sequence(g, u), u.Evidence(g)...)
+		p.diagram(sequence(lang, g, u), u.Evidence(g)...)
 	}
 	return p
 }
 
 // sequence はユースケースのシーケンス図を書き出す。
-func sequence(g *graph.Graph, u UseCase) mermaid.Diagram {
+func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
 	entry := "entry:" + u.ID
 	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
 	for _, f := range u.Funcs {
@@ -364,11 +367,11 @@ func sequence(g *graph.Graph, u UseCase) mermaid.Diagram {
 		msgs = append(msgs, mermaid.Message{From: e.From, To: e.To, Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
 		if truncated[e.To] && !noted[e.To] {
 			noted[e.To] = true
-			msgs = append(msgs, mermaid.Message{From: e.To, Note: "以下省略"})
+			msgs = append(msgs, mermaid.Message{From: e.To, Note: lang.T("以下省略")})
 		}
 	}
 	if truncated[u.Start] {
-		msgs = append(msgs, mermaid.Message{From: u.Start, Note: "以下省略"})
+		msgs = append(msgs, mermaid.Message{From: u.Start, Note: lang.T("以下省略")})
 	}
 	return mermaid.SequenceDiagramOf(parts, msgs)
 }

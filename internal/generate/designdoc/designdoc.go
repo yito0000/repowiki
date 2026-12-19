@@ -64,12 +64,12 @@ func code(s string) string {
 	return "`" + s + "`"
 }
 
-func codes(ss []string) string {
+func codes(lang i18n.Lang, ss []string) string {
 	out := make([]string, len(ss))
 	for i, s := range ss {
 		out[i] = code(s)
 	}
-	return strings.Join(out, "、")
+	return lang.Join(out)
 }
 
 func mdLink(text, target string) string {
