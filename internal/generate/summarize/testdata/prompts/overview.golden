@@ -35,10 +35,31 @@ func routes(r chi.Router) {
 }
 </REPO_INPUT_2b8d5606d3f5>
 
+Function that leads to the registration of entry points and may apply middleware to them id=example.com/r/cmd/app#handler
+<REPO_INPUT_7ebadc6852bd id="example.com/r/cmd/app#handler">
+func handler() http.Handler {
+	r := chi.NewRouter()
+	routes(r)
+	return r
+}
+</REPO_INPUT_7ebadc6852bd>
+
+Function that leads to the registration of entry points and may apply middleware to them id=example.com/r/cmd/app#main
+<REPO_INPUT_72261ef04fd9 id="example.com/r/cmd/app#main">
+func main() {
+	serve(audit.Log(handler()))
+}
+</REPO_INPUT_72261ef04fd9>
+
 Package id=example.com/r/api
 <REPO_INPUT_3cb2920e8178 id="example.com/r/api">
 - [overview] It serves the orders. (evidence: example.com/r/api#create)
 </REPO_INPUT_3cb2920e8178>
+
+Package id=example.com/r/audit
+<REPO_INPUT_a1f06299c059 id="example.com/r/audit">
+- [overview] It logs each request. (evidence: example.com/r/audit)
+</REPO_INPUT_a1f06299c059>
 
 Package id=example.com/r/auth
 <REPO_INPUT_12d90763a66e id="example.com/r/auth">

@@ -89,8 +89,8 @@ func overviewEntries(g *graph.Graph) [][2]any {
 }
 
 // overviewMaterial は、一つのリクエストかコマンドに起きることを書くための入力と、根拠に使ってよいノード ID を返す。
-// 入口を登録する関数のソース、登録するパッケージとそれが直接 import するパッケージの概要、テーブル、ユースケースの流れの順に、上限に収まるだけ載せる。
-// 認証などのミドルウェアは登録する関数で掛けることが多く、ハンドラから辿った流れには現れない。流れは数が多く、先に置くとソースが入らなくなるので最後に置く。
+// 入口を登録する関数とその呼び出し元のソース、それらのパッケージと直接 import するパッケージの概要、テーブル、ユースケースの流れの順に、上限に収まるだけ載せる。
+// 認証などのミドルウェアは登録する関数か、auth(routes()) のようにその呼び出し元で掛けることが多く、ハンドラから辿った流れには現れない。流れは数が多く、先に置くとソースが入らなくなるので最後に置く。
 func overviewMaterial(g *graph.Graph, in OverviewInput) (string, []string) {
 	var sb strings.Builder
 	var allowed []string
@@ -118,13 +118,31 @@ func overviewMaterial(g *graph.Graph, in OverviewInput) (string, []string) {
 			}
 		}
 	}
-	for _, id := range slices.Sorted(maps.Keys(registrars)) {
+	// 呼び出し元は、登録する関数に近いものから順に後ろへ足す
+	funcs := slices.Sorted(maps.Keys(registrars))
+	seen := maps.Clone(registrars)
+	for i := 0; i < len(funcs); i++ {
+		var callers []string
+		for _, e := range g.Incoming(funcs[i], graph.EdgeCalls) {
+			if !seen[e.From] {
+				seen[e.From] = true
+				callers = append(callers, e.From)
+			}
+		}
+		slices.Sort(callers)
+		funcs = append(funcs, callers...)
+	}
+	for _, id := range funcs {
 		n, _ := g.Node(id)
 		d, ok := graph.Data[*graph.DeclData](n)
 		if !ok {
 			continue
 		}
-		add("Function that registers entry points and applies the middleware, if any", id, d.Source)
+		title := "Function that registers entry points and applies the middleware, if any"
+		if !registrars[id] {
+			title = "Function that leads to the registration of entry points and may apply middleware to them"
+		}
+		add(title, id, d.Source)
 		pkgs[d.Package] = true
 		for _, e := range g.Outgoing(d.Package, graph.EdgeImports) {
 			pkgs[e.To] = true

@@ -29,6 +29,9 @@ func overviewGraph(t *testing.T) *graph.Graph {
 		{ID: "example.com/r/auth", Kind: graph.KindPackage, Name: "auth", Data: &graph.PackageData{ImportPath: "example.com/r/auth", Name: "auth", Module: "example.com/r", Dir: "auth"}},
 		{ID: "example.com/r/api#routes", Kind: graph.KindFunction, Name: "routes", Data: &graph.DeclData{Package: "example.com/r/api", Source: "func routes(r chi.Router) {\n\tr.Use(auth.Session)\n\tr.Post(\"/orders\", create)\n}"}},
 		{ID: "example.com/r/api#create", Kind: graph.KindFunction, Name: "create", Data: &graph.DeclData{Package: "example.com/r/api", Source: "func create() {}"}},
+		{ID: "example.com/r/cmd/app#main", Kind: graph.KindFunction, Name: "main", Data: &graph.DeclData{Package: "example.com/r/cmd/app", Source: "func main() {\n\tserve(audit.Log(handler()))\n}"}},
+		{ID: "example.com/r/cmd/app#handler", Kind: graph.KindFunction, Name: "handler", Data: &graph.DeclData{Package: "example.com/r/cmd/app", Source: "func handler() http.Handler {\n\tr := chi.NewRouter()\n\troutes(r)\n\treturn r\n}"}},
+		{ID: "example.com/r/audit", Kind: graph.KindPackage, Name: "audit", Data: &graph.PackageData{ImportPath: "example.com/r/audit", Name: "audit", Module: "example.com/r", Dir: "audit"}},
 		{ID: "http:POST /orders", Kind: graph.KindEndpoint, Name: "POST /orders", Data: &graph.EndpointData{Method: "POST", Path: "/orders", Registrar: "example.com/r/api#routes"}},
 		{ID: "db:orders", Kind: graph.KindTable, Name: "orders", Data: &graph.TableData{Schema: "public", Name: "orders"}},
 		{ID: "db:audit", Kind: graph.KindTable, Name: "audit", Data: &graph.TableData{Schema: "public", Name: "audit", Comment: "who did what"}},
@@ -39,6 +42,9 @@ func overviewGraph(t *testing.T) *graph.Graph {
 	}
 	g.AddEdge(graph.Edge{From: "example.com/r/api", To: "example.com/r/auth", Kind: graph.EdgeImports})
 	g.AddEdge(graph.Edge{From: "example.com/r/auth", To: "example.com/r/lib", Kind: graph.EdgeImports})
+	g.AddEdge(graph.Edge{From: "example.com/r/cmd/app", To: "example.com/r/audit", Kind: graph.EdgeImports})
+	g.AddEdge(graph.Edge{From: "example.com/r/cmd/app#main", To: "example.com/r/cmd/app#handler", Kind: graph.EdgeCalls})
+	g.AddEdge(graph.Edge{From: "example.com/r/cmd/app#handler", To: "example.com/r/api#routes", Kind: graph.EdgeCalls})
 	return g
 }
 
@@ -56,8 +62,9 @@ func overviewInput() OverviewInput {
 				{Section: "overview", Text: "It serves the orders.", Evidence: []string{"example.com/r/api#create"}},
 				{Section: "usage", Text: "Call routes once.", Evidence: []string{"example.com/r/api#routes"}},
 			},
-			"example.com/r/auth": {{Section: "overview", Text: "It checks the session cookie.", Evidence: []string{"example.com/r/auth"}}},
-			"example.com/r/lib":  {{Section: "overview", Text: "It runs things.", Evidence: []string{"example.com/r/lib"}}},
+			"example.com/r/auth":  {{Section: "overview", Text: "It checks the session cookie.", Evidence: []string{"example.com/r/auth"}}},
+			"example.com/r/audit": {{Section: "overview", Text: "It logs each request.", Evidence: []string{"example.com/r/audit"}}},
+			"example.com/r/lib":   {{Section: "overview", Text: "It runs things.", Evidence: []string{"example.com/r/lib"}}},
 		},
 		Tables: map[string][]llm.Block{"db:orders": {
 			{Target: "db:orders", Text: "One row per order.", Evidence: []string{"db:orders"}},
@@ -170,11 +177,12 @@ func TestPageKey(t *testing.T) {
 }
 
 // TestOverviewMaterial は、一つのリクエストに起きることを書く入力に、入口を登録する関数のソースからユースケースの流れまでが決めた順に入ることを確かめる。
+// 登録する関数の呼び出し元は、近いものから順に、その後に入る。
 func TestOverviewMaterial(t *testing.T) {
 	g := overviewGraph(t)
 	text, allowed := overviewMaterial(g, overviewInput())
 	last := -1
-	for _, want := range []string{"r.Use(auth.Session)", "It serves the orders.", "It checks the session cookie.", "public.audit: who did what", "public.orders: One row per order.", "It stores the order."} {
+	for _, want := range []string{"r.Use(auth.Session)", "chi.NewRouter()", "audit.Log(handler())", "It serves the orders.", "It logs each request.", "It checks the session cookie.", "public.audit: who did what", "public.orders: One row per order.", "It stores the order."} {
 		i := strings.Index(text, want)
 		if i < last || i < 0 {
 			t.Errorf("%q is missing or out of order:\n%s", want, text)
