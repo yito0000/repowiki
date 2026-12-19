@@ -29,6 +29,27 @@ func TestTranslations(t *testing.T) {
 	}
 }
 
+// notLabels は、ページや .repowiki/ に書く文言ではないので、T、Plural、F を通さない日本語のリテラル。
+// 入力を読むときに探す言葉と、開発者にだけ見えるエラーを置く。書き出す文言はここに足さず、en.go に対訳を書く。
+var notLabels = map[string]string{
+	"internal/generate/designdoc/release.go: トランクベース":        "ブランチ戦略の名前を文書から探す言葉",
+	"internal/generate/designdoc/release.go: リリース":           "リリースの手順を書いた見出しを文書から探す言葉",
+	"internal/generate/designdoc/release.go: 互換性":            "互換性の方針を文書から探す言葉",
+	"internal/generate/designdoc/release.go: セマンティックバージョニング": "互換性の方針を文書から探す言葉",
+	"internal/generate/designdoc/release.go: 後方互換":           "互換性の方針を文書から探す言葉",
+	`internal/generate/testdesign/page.go: (?i)テスト(方針|戦略|の方針|の書き方|について)|(^|[^a-z0-9-])(testing|tests|tdd|test (strategy|policy|plan|guidelines?)|coverage)([^a-z0-9-]|$)|^\s*test\s*$|カバレッジ`: "テストの方針を書いた見出しを文書から探す正規表現",
+	"internal/generate/testdesign/page.go: 。": "文書の最初の文の終わりを探す文字",
+	"internal/platform/llm/claudecode/claudecode.go: claudecode: go test の中で本物の claude を起動しようとした。":         "go test の中でだけ返すエラー",
+	"internal/platform/llm/claudecode/claudecode.go: 偽の claude を Command に指定するか、ビルドタグ claudeprobe のテストにする": "go test の中でだけ返すエラー",
+}
+
+// TestNoBypass は、T、Plural、F を通していない日本語のリテラルを、notLabels にあるものを除いて報告する。
+func TestNoBypass(t *testing.T) {
+	for _, f := range checkBypass(sources(t), notLabels) {
+		t.Error(f)
+	}
+}
+
 // sources は cmd と internal の、テストと testdata を除く Go のファイルを、リポジトリのルートからのパスと中身の対応で返す。
 func sources(t *testing.T) map[string]string {
 	t.Helper()

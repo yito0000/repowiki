@@ -19,8 +19,14 @@ import (
 
 var update = flag.Bool("update", false, "update golden files")
 
-// fixtureWiki は internal/output/render/testdata/repo を一時ディレクトリに写し、その中の wiki/ に --no-llm 相当のページを書き出す。
+// fixtureWiki は internal/output/render/testdata/repo を一時ディレクトリに写し、その中の wiki/ に --no-llm 相当のページを日本語で書き出す。
 func fixtureWiki(t *testing.T) (repo, wiki string) {
+	t.Helper()
+	return fixtureWikiIn(t, "ja")
+}
+
+// fixtureWikiIn は、固定の文言の言語を決めて fixtureWiki と同じ wiki を書き出す。
+func fixtureWikiIn(t *testing.T, language string) (repo, wiki string) {
 	t.Helper()
 	repo = t.TempDir()
 	copyTree(t, filepath.Join("..", "render", "testdata", "repo"), repo)
@@ -34,7 +40,7 @@ func fixtureWiki(t *testing.T) (repo, wiki string) {
 	}
 	s := &render.Site{
 		Facts:   render.Facts{Graph: res.Graph, RepoRoot: repo, GOOS: res.GOOS, GOARCH: res.GOARCH, GoVersion: "go1.27.0"},
-		Options: render.Options{OutDir: wiki, Language: "ja", Repowiki: "v0.0.0-test"},
+		Options: render.Options{OutDir: wiki, Language: language, Repowiki: "v0.0.0-test"},
 	}
 	files, err := s.Build()
 	if err != nil {
@@ -248,7 +254,7 @@ func TestWrite(t *testing.T) {
 	other := t.TempDir()
 	os.WriteFile(filepath.Join(other, "keep.txt"), []byte("x"), 0o644)
 	res := buildFrom(t, repo, wiki)
-	if err := Write(other, res.Files); err != ErrNotOurs {
+	if err := Write(other, res.Files, res.Lang); err != ErrNotOurs {
 		t.Errorf("err = %v", err)
 	}
 	if entries, _ := os.ReadDir(other); len(entries) != 1 {
@@ -257,7 +263,7 @@ func TestWrite(t *testing.T) {
 
 	// 空の出力先に書き出すと .repowiki-html と assets ができる
 	dest := filepath.Join(t.TempDir(), "site")
-	if err := Write(dest, res.Files); err != nil {
+	if err := Write(dest, res.Files, res.Lang); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{MarkerName, "assets/viewer.js", "assets/viewer.css", "index.html", "design/build-deploy.html"} {
@@ -271,7 +277,7 @@ func TestWrite(t *testing.T) {
 
 	// 二回続けて書き出すと差分が生じない
 	before := snapshot(t, dest)
-	if err := Write(dest, buildFrom(t, repo, wiki).Files); err != nil {
+	if err := Write(dest, buildFrom(t, repo, wiki).Files, res.Lang); err != nil {
 		t.Fatal(err)
 	}
 	after := snapshot(t, dest)
@@ -287,7 +293,7 @@ func TestWrite(t *testing.T) {
 	// ページが一つ減ると、そのページの HTML が消える
 	files := buildFrom(t, repo, wiki).Files
 	delete(files, "design/release.html")
-	if err := Write(dest, files); err != nil {
+	if err := Write(dest, files, res.Lang); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dest, "design", "release.html")); err == nil {

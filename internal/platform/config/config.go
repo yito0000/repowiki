@@ -88,8 +88,10 @@ func (c Config) WithDefaults() Config {
 }
 
 // initialConfig は初回に書き出す設定ファイル。既定値を知らなくても一行で変えられるよう、language を明示する。
-const initialConfig = `# repowiki の設定。https://github.com/yito0000/repowiki を参照。
-# language は LLM が書く本文の言語（en、ja など）。
+// 書き出すときの language は必ず en なので、コメントも英語にする。
+const initialConfig = `# Settings for repowiki. See https://github.com/yito0000/repowiki.
+# language is the language of the text the LLM writes (en, ja, and so on).
+# Headings and other fixed labels are in Japanese for ja and in English for everything else.
 language: en
 `
 

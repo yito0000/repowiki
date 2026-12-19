@@ -77,9 +77,6 @@ var en = map[string]string{
 	"根拠：": "Evidence: ",
 	"出典：": "Documented in: ",
 
-	// .repowiki/ の一覧の先頭のコメント
-	"# repowiki が分けたページの記録。閾値を下回っても分けたまま出し、ファイルやデータベースが消えたら外す。\n# files は独立したページにしたファイル、split_databases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。\n": "# Pages that repowiki has split. They stay split even when they fall below the threshold, and are removed when the file or database is gone.\n# files lists the files that have their own page. split_databases lists the schema sources whose table definitions are split into one page per table.\n",
-
 	// アーキテクチャ設計
 	"アーキテクチャ設計": "Architecture",
 	"パッケージの import の関係から、リポジトリの構成と依存の向きを示す。": "This page shows how the repository is structured and which way its dependencies point, based on the imports between packages.",
@@ -304,9 +301,6 @@ var en = map[string]string{
 	"主な属性":    "Main attributes",
 	"説明":      "Description",
 
-	// .repowiki/ の一覧の先頭のコメント 2
-	"# repowiki が候補から選んだドメインの中心の型。書き換えると次の生成の入力になる。\n# members には型のノードの ID だけを書ける。excluded に書いた型は候補として LLM に渡さない。\n": "# Central domain types that repowiki chose from the candidates. Your edits are used by the next generation.\n# members accepts only node IDs of types. Types listed under excluded are not offered to the LLM as candidates.\n",
-
 	// 機能別リファレンス
 	"機能別リファレンス：%s": "Reference by feature: %s",
 	"リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できなかった。リファレンスは一つにまとめている。": "The repository has no git tags, so it is unknown whether each module is released on its own. The reference is kept in one place.",
@@ -350,9 +344,21 @@ var en = map[string]string{
 	"--with-coverage で go test -coverprofile を実行して測った文単位のカバレッジ。条件網羅や分岐網羅は測っていない。": "Statement coverage measured by running go test -coverprofile with --with-coverage. Condition coverage and branch coverage are not measured.",
 	"文書に書かれた方針": "Policies stated in the documents",
 
-	// .repowiki/ の一覧の先頭のコメント 3
+	// 閲覧用の HTML
+	"一覧にない記述":  "Not in the evidence list",
+	"LLM の判断":  "LLM judgment",
+	"文書の記載":    "From the documents",
+	"ページの一覧":   "All pages",
+	"トップ":      "Top",
+	"このページの目次": "Contents of this page",
+	"このページ":    "This page",
+
+	// .repowiki/ の一覧と、html の目印のファイルの先頭のコメント
+	"# repowiki が分けたページの記録。閾値を下回っても分けたまま出し、ファイルやデータベースが消えたら外す。\n# files は独立したページにしたファイル、split_databases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。\n":                                                                                                "# Pages that repowiki has split. They stay split even when they fall below the threshold, and are removed when the file or database is gone.\n# files lists the files that have their own page. split_databases lists the schema sources whose table definitions are split into one page per table.\n",
+	"# repowiki が候補から選んだドメインの中心の型。書き換えると次の生成の入力になる。\n# members には型のノードの ID だけを書ける。excluded に書いた型は候補として LLM に渡さない。\n":                                                                                                                        "# Central domain types that repowiki chose from the candidates. Your edits are used by the next generation.\n# members accepts only node IDs of types. Types listed under excluded are not offered to the LLM as candidates.\n",
 	"# repowiki が入口、設定のキー、公開 API を束ねた機能。書き換えると次の生成の入力になる。\n# slug はページの URL になるので、title だけを変えれば表示名だけが変わる。title は用語集としてほかのページの生成にも渡るので、変えるとそれらも作り直される。\n# members にはパッケージの ID も書け、そのパッケージの公開された関数と型すべてを指す。excluded に書いたノードは check で報告しない。\n": "# Features that repowiki grouped from entry points, configuration keys, and the public API. Your edits are used by the next generation.\n# slug becomes the page URL, so change only title to rename a feature. Titles are also given to other pages as a glossary, so changing one regenerates those pages.\n# members also accepts a package ID, which stands for all exported functions and types of that package. check does not report nodes listed under excluded.\n",
 	"# repowiki がパッケージを束ねたコンポーネント。書き換えると次の生成の入力になる。\n# slug はページのアンカーになるので、title だけを変えれば表示名だけが変わる。\n":                                                                                                                                       "# Components that repowiki grouped from packages. Your edits are used by the next generation.\n# slug becomes the page anchor, so change only title to rename a component.\n",
+	"# repowiki html が書き出したファイル。次の html の実行で、ここにあって作らなかったファイルを消す。\n":                                                                                                                                                                        "# Files written by repowiki html. The next run deletes the files listed here that it no longer produces.\n",
 }
 
 // enPlural は、Plural に渡す日本語の名詞から英語の複数形への表。
