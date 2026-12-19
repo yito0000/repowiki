@@ -50,7 +50,7 @@ func TestBuild_English(t *testing.T) {
 	repo, wiki := fixtureWikiIn(t, "en")
 	page := "modules/example.com/mod/pkg/core/index.md"
 	addToPage(t, wiki, page, block.Block{Kind: block.Paragraph, Basis: block.Judgment, Text: "core does the work. Evidence: [`Run`](core.go#L1), [`Stop`](core.go#L9)"})
-	addToPage(t, wiki, page, block.Block{Kind: block.Item, Basis: block.Doc, Text: "core is small. Documented in: [`README.md`](README.md)"})
+	addToPage(t, wiki, page, block.Block{Kind: block.Item, Basis: block.Doc, Text: "core is small. Evidence: none is needed. Documented in: [`README.md`](README.md)"})
 	full := filepath.Join(wiki, filepath.FromSlash(page))
 	md, _ := os.ReadFile(full)
 	os.WriteFile(full, append(md, "\nA hand-written paragraph.\n"...), 0o644)
@@ -70,7 +70,7 @@ func TestBuild_English(t *testing.T) {
 	core := string(res.Files[HTMLPath(page)])
 	for _, want := range []string{
 		`<span class="mark mark-judgment">LLM judgment</span>core does the work. <span class="basis-links">Evidence: <a `,
-		`<span class="mark mark-doc">From the documents</span>core is small. <span class="basis-links">Documented in: <a `,
+		`<span class="mark mark-doc">From the documents</span>core is small. Evidence: none is needed. <span class="basis-links">Documented in: <a `,
 		`<span class="mark mark-unlisted">Not in the evidence list</span>A hand-written paragraph.`,
 		`<nav class="toc" aria-label="Contents of this page">`,
 	} {

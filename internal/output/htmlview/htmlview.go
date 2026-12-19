@@ -373,16 +373,16 @@ func (c *converter) blocks(bs []block.Block) string {
 
 // basisText は、根拠の印の付くブロックの本文を HTML にする。末尾の「根拠：」「出典：」（英語では Evidence: と Documented in:）からの
 // リンクの列は、本文と見分けられるよう別の要素に入れる（internal/output/render の summaries が本文の後ろに空白を挟んで付ける）。
+// 印と同じ語は LLM の本文にも現れうるので、どちらの印も探して、後ろにあるほうで分ける。
 func (c *converter) basisText(text, class string) string {
 	if class == "" {
 		return c.inline(text)
 	}
-	for _, label := range []string{c.res.Lang.T("根拠："), c.res.Lang.T("出典：")} {
-		if i := strings.LastIndex(text, " "+label); i > 0 {
-			return c.inline(text[:i]) + " <span class=\"basis-links\">" + c.inline(text[i+1:]) + "</span>"
-		}
+	i := max(strings.LastIndex(text, " "+c.res.Lang.T("根拠：")), strings.LastIndex(text, " "+c.res.Lang.T("出典：")))
+	if i <= 0 {
+		return c.inline(text)
 	}
-	return c.inline(text)
+	return c.inline(text[:i]) + " <span class=\"basis-links\">" + c.inline(text[i+1:]) + "</span>"
 }
 
 var slugDrop = regexp.MustCompile(`[^\p{L}\p{N}\p{M} _-]`)
