@@ -142,7 +142,7 @@ func TestOverview_TableOfContentsOrder(t *testing.T) {
 // TestOverview_DesignDocumentsInReadingOrder は、設計書が、渡した順でもパスの順でもなく、全体から細部への順に並ぶことを確かめる。
 func TestOverview_DesignDocumentsInReadingOrder(t *testing.T) {
 	g := moduleGraph(t, &graph.ModuleData{Path: "example.com/r", Dir: "."})
-	order := []string{"usecases", "api", "architecture", "domain-model", "business-logic", "database", "infrastructure", "build-deploy", "release", "testing", "another", "zzz"}
+	order := []string{"usage-flows", "usecases", "api", "architecture", "domain-model", "business-logic", "database", "infrastructure", "build-deploy", "release", "testing", "another", "zzz"}
 	var pages []PageInfo
 	for _, name := range order {
 		pages = append(pages, PageInfo{Path: "design/" + name + ".md", Title: name, Evidence: []string{"mod:example.com/r"}})

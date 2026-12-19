@@ -8,7 +8,6 @@ var en = map[string]string{
 	"プロダクト概要": "Product overview",
 	"このリポジトリの目的と入口、生成した文書への目次を示す。": "This page gives the purpose and entry points of the repository and links to the generated documents.",
 	"目的":        "Purpose",
-	"入口":        "Entry points",
 	"目次":        "Contents",
 	"機能別リファレンス": "Reference by feature",
 	"リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できず、リファレンスを一つにまとめている。タグを取得して（`git fetch --tags`）生成し直すと、分け方を判定できる。": "The repository has no git tags, so it is unknown whether each module is released on its own, and the reference is kept in one place. Fetch the tags (`git fetch --tags`) and generate again to decide how to split it.",
@@ -219,6 +218,15 @@ var en = map[string]string{
 	"外部のハンドラの振る舞いは書かない":                  "The behavior of external handlers is not described",
 	"。": ". ",
 
+	// 利用の流れ
+	"利用の流れ": "Usage flows",
+	"利用者が一つの用を済ませるまでに、どの入口をどの順に使うかの代表的な例。テスト、文書、入口の説明から LLM が推測したもので、この順に使われることを静的解析で確かめてはいない。": "Typical examples of which entry points someone uses, and in what order, to get one thing done. The LLM inferred them from the tests, the documents, and the descriptions of the entry points. Static analysis has not confirmed that they are used in this order.",
+	"この順は、テストや文書ではなく、入口の説明から推測した。": "This order was inferred from the descriptions of the entry points, not from tests or documents.",
+	"順番":   "Step",
+	"入口":   "Entry point",
+	"すること": "What the user does",
+	"ソース":  "source",
+
 	// ドメインモデル、ユースケース、ビジネスロジック
 	"ドメインモデル": "Domain model",
 	"ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、%s に固定している。": "The central types of the domain and how they refer to each other. The LLM chose the types from candidates narrowed down by static analysis, and the choice is kept in %s.",
@@ -365,6 +373,7 @@ var en = map[string]string{
 
 // enPlural は、Plural に渡す日本語の名詞から英語の複数形への表。
 var enPlural = map[string]string{
+	"入口":      "Entry points",
 	"モジュール":   "Modules",
 	"パッケージ":   "Packages",
 	"宣言":      "Declarations",

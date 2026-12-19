@@ -25,7 +25,7 @@ type PageInfo struct {
 
 // overviewSectionTitles はプロダクト概要の LLM の節の見出しを返す。
 func overviewSectionTitles(lang i18n.Lang) []sectionTitle {
-	return []sectionTitle{{"purpose", lang.T("目的")}, {"entrypoints", lang.T("入口")}}
+	return []sectionTitle{{"purpose", lang.T("目的")}, {"entrypoints", lang.Plural("入口")}}
 }
 
 // pageInfos は書き出す形にしたページから、目次の材料を取り出す。パスの順に並べる。
@@ -55,7 +55,7 @@ func isDesignPage(p string) bool { return path.Dir(p) == "design" }
 
 // designReadingOrder は、目次に設計書を並べる順。初めて読む人が上から読めるように、アプリケーションの全体が分かるものから細部へ並べる。
 var designReadingOrder = []string{
-	designdoc.UseCasesPath, designdoc.APIPath, designdoc.ArchitecturePath, designdoc.DomainPath, designdoc.BusinessLogicPath,
+	designdoc.UsageFlowsPath, designdoc.UseCasesPath, designdoc.APIPath, designdoc.ArchitecturePath, designdoc.DomainPath, designdoc.BusinessLogicPath,
 	designdoc.DatabasePath, designdoc.InfrastructurePath, designdoc.BuildDeployPath, designdoc.ReleasePath, testdesign.PagePath,
 }
 

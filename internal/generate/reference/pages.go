@@ -235,7 +235,7 @@ func featurePage(in Input, u registry.Unit, module string) Page {
 		}
 	}
 	if len(entries) > 0 {
-		p.heading(3, lang.T("入口"))
+		p.heading(3, lang.Plural("入口"))
 		for _, n := range entries {
 			p.item(entryText(lang, n), n.ID)
 		}

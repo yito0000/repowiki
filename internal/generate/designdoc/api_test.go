@@ -27,7 +27,7 @@ func apiGraph() *graph.Graph {
 		if d.ViaImport {
 			id = graph.EndpointID(d.Source+"#init", method, path)
 		}
-		g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Name: method + " " + path, Data: &d})
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Name: method + " " + path, Location: graph.Location{File: "api/routes.go", StartLine: 12}, Data: &d})
 		if handler != "" {
 			g.AddEdge(graph.Edge{From: id, To: handler, Kind: graph.EdgeHandles})
 		}
