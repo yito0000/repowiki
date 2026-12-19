@@ -19,19 +19,19 @@ func write(t *testing.T, body string) string {
 	return root
 }
 
-const rel = workspace.Components
+const components = workspace.Components
 
 func TestLoadSave_RoundTrip(t *testing.T) {
 	root := write(t, "components:\n  - slug: storage\n    title: 保存\n    members: [m/store]\nexcluded: [m/tools]\n")
-	r, err := Load(root, rel, "components", graph.KindPackage)
+	r, err := Load(root, components, "components", graph.KindPackage)
 	if err != nil || !r.Exists || r.Units[0].Title != "保存" || r.Excluded[0] != "m/tools" {
 		t.Fatalf("r = %+v, err = %v", r, err)
 	}
 	r.Units[0].Title = "ストレージ"
-	if err := r.Save(root, rel, "# header\n"); err != nil {
+	if err := r.Save(root, components, "# header\n"); err != nil {
 		t.Fatal(err)
 	}
-	r2, _ := Load(root, rel, "components")
+	r2, _ := Load(root, components, "components")
 	if r2.Units[0].Title != "ストレージ" || r2.Units[0].Slug != "storage" {
 		t.Errorf("r2 = %+v", r2)
 	}
@@ -44,7 +44,7 @@ func TestLoadSave_RoundTrip(t *testing.T) {
 func TestLoad_Reserved(t *testing.T) {
 	for _, slug := range []string{"index", "unsorted", "Bad Slug", "日本語"} {
 		root := write(t, "components:\n  - slug: "+slug+"\n    title: x\n    members: []\n")
-		if _, err := Load(root, rel, "components"); err == nil || !strings.Contains(err.Error(), "components.yaml") {
+		if _, err := Load(root, components, "components"); err == nil || !strings.Contains(err.Error(), "components.yaml") {
 			t.Errorf("%s: err = %v", slug, err)
 		}
 	}
@@ -52,15 +52,15 @@ func TestLoad_Reserved(t *testing.T) {
 
 func TestMissing_NotRemoved(t *testing.T) {
 	root := write(t, "components:\n  - slug: core\n    title: Core\n    members: [m/old, m/core]\n")
-	r, _ := Load(root, rel, "components", graph.KindPackage)
+	r, _ := Load(root, components, "components", graph.KindPackage)
 	g := graph.New()
 	g.AddNode(graph.Node{ID: "m/core", Kind: graph.KindPackage})
 	g.AddNode(graph.Node{ID: "m/core#F", Kind: graph.KindFunction})
 	if got := r.Missing(g); !slices.Equal(got, []string{"m/old"}) {
 		t.Errorf("missing = %v", got)
 	}
-	r.Save(root, rel, "")
-	r2, _ := Load(root, rel, "components")
+	r.Save(root, components, "")
+	r2, _ := Load(root, components, "components")
 	if !slices.Contains(r2.Units[0].Members, "m/old") {
 		t.Error("missing IDs must stay in the file")
 	}
