@@ -1,6 +1,7 @@
 package render
 
 import (
+	"cmp"
 	"path"
 	"slices"
 	"sort"
@@ -82,14 +83,27 @@ func designPages(pages []PageInfo) []PageInfo {
 			out = append(out, info)
 		}
 	}
-	rank := func(p string) int {
+	slices.SortFunc(out, func(a, b PageInfo) int { return ComparePages(a.Path, b.Path) })
+	return out
+}
+
+// groupReadingOrder は、出力先の直下のディレクトリを目次に並べる順。コードの構造に沿うモジュールのページは最後に置く。
+var groupReadingOrder = []string{reference.Dir, "design", "modules"}
+
+// ComparePages は、出力先からのパスを読む順に比べる。プロダクト概要の目次と、閲覧用の HTML の一覧が同じ順になるように共有する。
+// 順を決めていないものは、ディレクトリでは先頭に、設計書では末尾に置き、同じ順位の中はパスの順にする。
+func ComparePages(a, b string) int {
+	group := func(p string) int {
+		dir, _, _ := strings.Cut(p, "/")
+		return slices.Index(groupReadingOrder, dir)
+	}
+	design := func(p string) int {
 		if i := slices.Index(designReadingOrder, p); i >= 0 {
 			return i
 		}
 		return len(designReadingOrder)
 	}
-	sort.SliceStable(out, func(i, j int) bool { return rank(out[i].Path) < rank(out[j].Path) })
-	return out
+	return cmp.Or(cmp.Compare(group(a), group(b)), cmp.Compare(design(a), design(b)), strings.Compare(a, b))
 }
 
 // overviewPage はプロダクト概要のページを組み立てる。pages は、ほかのページを書き出す形にしたもの。

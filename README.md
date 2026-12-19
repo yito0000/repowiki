@@ -380,7 +380,7 @@ jobs:
 
 - 読むのは Markdown のページ、`.evidence.json`、`.diagrams.json` だけで、リポジトリの解析も LLM の呼び出しもしない
 - wiki の出力先のファイルは書き換えない
-- `site/` には、ページごとに `.md` を `.html` に替えたパスの HTML、すべてのページへの目次を持つ `index.html`、同梱の Mermaid と閲覧用の JavaScript と CSS（`assets/`）ができる
+- `site/` には、ページごとに `.md` を `.html` に替えたパスの HTML、すべてのページへの目次（プロダクト概要と同じ順に並べる）を持つ `index.html`、同梱の Mermaid と閲覧用の JavaScript と CSS（`assets/`）ができる
 - 外部の資源は読まないので、`file://` で開いても図が描ける
 
 ### 図と本文の表示

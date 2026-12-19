@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -185,7 +186,7 @@ func plainText(s string) string {
 }
 
 // pageTree はページのパスをディレクトリの階層に沿って並べたリストを返す。from はリンクの基準のディレクトリ（HTML の出力先からのパス）。
-// current が空でなければ左の一覧として組み立て、そのページの項目に印を付ける。左の一覧では、
+// 並びはプロダクト概要の目次と同じ読む順にする。current が空でなければ左の一覧として組み立て、そのページの項目に印を付ける。左の一覧では、
 // ディレクトリの index.md をディレクトリの名前のリンクにし、ページを持たず一つのディレクトリだけを持つ階層をまとめて、入れ子を浅くする。
 func pageTree(from string, pages []string, titles map[string]string, current string) string {
 	side := current != ""
@@ -225,10 +226,10 @@ func pageTree(from string, pages []string, titles map[string]string, current str
 		return "<a href=\"" + html.EscapeString(escapePath(relPath(from, HTMLPath(p)))) + "\"" + title + ">" + html.EscapeString(text) + "</a>"
 	}
 	var sb strings.Builder
-	var write func(d *dir)
-	write = func(d *dir) {
+	var write func(d *dir, prefix string)
+	write = func(d *dir, prefix string) {
 		sb.WriteString("<ul>\n")
-		sort.Strings(d.files)
+		slices.SortFunc(d.files, render.ComparePages)
 		for _, p := range d.files {
 			sb.WriteString("<li" + curAttr(p) + ">" + link(p, plainText(titles[p])) + " <span class=\"path\">" + html.EscapeString(p) + "</span></li>\n")
 		}
@@ -236,12 +237,13 @@ func pageTree(from string, pages []string, titles map[string]string, current str
 		for n := range d.dirs {
 			names = append(names, n)
 		}
-		sort.Strings(names)
+		slices.SortFunc(names, func(a, b string) int { return render.ComparePages(prefix+a, prefix+b) })
 		for _, n := range names {
 			sub, label := d.dirs[n], n
+			subPrefix := prefix + n + "/"
 			for side && len(sub.files) == 0 && sub.index == "" && len(sub.dirs) == 1 {
 				for k, v := range sub.dirs {
-					sub, label = v, label+"/"+k
+					sub, label, subPrefix = v, label+"/"+k, subPrefix+k+"/"
 				}
 			}
 			if sub.index != "" {
@@ -251,13 +253,13 @@ func pageTree(from string, pages []string, titles map[string]string, current str
 			}
 			sb.WriteString("\n")
 			if len(sub.files) > 0 || len(sub.dirs) > 0 {
-				write(sub)
+				write(sub, subPrefix)
 			}
 			sb.WriteString("</li>\n")
 		}
 		sb.WriteString("</ul>\n")
 	}
-	write(root)
+	write(root, "")
 	return sb.String()
 }
 
