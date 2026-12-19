@@ -76,7 +76,7 @@ func TestScenarioOrdersSeedUsecase(t *testing.T) {
 			}
 		}
 		compareSet(t, "participants", participants, []string{
-			"main（cmd/seed）",
+			"main (cmd/seed)",
 			"seed.main",
 			"context.Background",
 			"sql.Open",
@@ -90,7 +90,7 @@ func TestScenarioOrdersSeedUsecase(t *testing.T) {
 			"os.Getenv",
 		})
 		compareSet(t, "calls", calls, []string{
-			"main（cmd/seed） -> seed.main",
+			"main (cmd/seed) -> seed.main",
 			"seed.main -> context.Background",
 			"seed.main -> sql.Open",
 			"seed.main -> seed.Seeder.Run",
