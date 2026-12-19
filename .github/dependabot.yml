@@ -5,6 +5,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # init と analyze は同じ版でないと CodeQL の解析が失敗するので、1 つの PR にまとめる
+      codeql-action:
+        patterns:
+          - "github/codeql-action/*"
   - package-ecosystem: gomod
     directory: /
     schedule:
