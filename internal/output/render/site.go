@@ -70,9 +70,11 @@ type LLMOutput struct {
 	APIDescriptions map[string][]llm.Block
 	// UseCaseDescriptions はユースケースの ID ごとの流れの説明、Rules は規則に選ばれた関数の ID ごとの説明。
 	UseCaseDescriptions, Rules map[string][]llm.Block
+	// UsageFlows は利用者が入口を使う順。
+	UsageFlows []designdoc.UsageFlow
 	// TestJudgments はテスト関数のノード ID ごとのケースと分岐の判断。
 	TestJudgments map[string][]llm.Block
-	// Overview はプロダクト概要の目的と入口の説明。
+	// Overview はプロダクト概要の目的、入口、処理の流れの概要の説明。
 	Overview []llm.Block
 }
 
@@ -284,6 +286,12 @@ func (s *Site) buildPages(l linker) []*page {
 	}
 	if up := designdoc.UseCasesPage(designdoc.UseCasesInput{
 		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: lo.UseCaseDescriptions,
+		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+	}); up != nil {
+		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})
+	}
+	if up := designdoc.UsageFlowsPage(designdoc.UsageFlowsInput{
+		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, Flows: lo.UsageFlows,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); up != nil {
 		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -411,4 +412,25 @@ func TestBuild_Navigation(t *testing.T) {
 			t.Errorf("asset URLs lack the version:\n%s", page[:600])
 		}
 	})
+}
+
+// TestPageTree_ReadingOrder は、ページの一覧がプロダクト概要の目次と同じ順（機能別リファレンス、設計書を読む順に、最後にモジュール）に並ぶことを確かめる。
+func TestPageTree_ReadingOrder(t *testing.T) {
+	want := []string{"index", "reference/pay", "design/usage-flows", "design/usecases", "design/api", "design/testing", "design/database/users", "modules/example.com/mod/pkg/core/zz", "modules/example.com/mod/pkg/design/aa"}
+	titles := map[string]string{}
+	var pages []string
+	for _, p := range want {
+		pages = append(pages, p+".md")
+		titles[p+".md"] = p
+	}
+	slices.Sort(pages)
+	for _, current := range []string{"", "index.md"} {
+		var got []string
+		for _, m := range regexp.MustCompile(`href="([^"]+)\.html"`).FindAllStringSubmatch(pageTree(".", pages, titles, current), -1) {
+			got = append(got, m[1])
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("current %q:\ngot  %v\nwant %v", current, got, want)
+		}
+	}
 }

@@ -955,6 +955,25 @@
     },
     {
       "page": "index.md",
+      "hash": "sha256:346d9656f9e9379afcf4f0f1c06ef6ddf78624a0e72c2ec1c50943bbbf4ba0e8",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
       "hash": "sha256:3a902f842201f6bf4a959ae7d6b91e8c79700c9643c46348f4406bed4e65e1db",
       "basis": "fact",
       "evidence": [
@@ -969,6 +988,25 @@
     {
       "page": "index.md",
       "hash": "sha256:65292d5e1a084e5a2018428316e8d7caa58c9900b0aa4f1f5d636a36156d230c",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "mod:example.com/mod",
+          "version": "sha256:542a63e9faf6a72d639b04b52704d0ed004b5f7a95d793f2b6668b806484762b",
+          "file": "go.mod",
+          "line": 1
+        },
+        {
+          "id": "mod:example.com/mod/tools",
+          "version": "sha256:88975bee40689443e8ae215a51ce973ea6e1424a801cb50e8214f4233e78769f",
+          "file": "tools/go.mod",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "page": "index.md",
+      "hash": "sha256:7d5ee0887fa7f671bb758c36151f4d2439290c26580509cb9a576a1542fa946b",
       "basis": "fact",
       "evidence": [
         {
@@ -1050,6 +1088,10 @@
     },
     {
       "page": "index.md",
+      "hash": "sha256:bd82a9dbe68d27a27426c1202779ab34bffa276a8e6d2555c8724dc2d815ff4d"
+    },
+    {
+      "page": "index.md",
       "hash": "sha256:c58b4deef9d68a77eb7c13450b64bf3f2f250e5c675b88d0025addef0ab95736",
       "basis": "fact",
       "evidence": [
@@ -1092,10 +1134,6 @@
     {
       "page": "index.md",
       "hash": "sha256:dbf01004c0a287c8ff4adde559e91265cb99493a2a3bd04b02cb8719cdb71b93"
-    },
-    {
-      "page": "index.md",
-      "hash": "sha256:e2c785313100a7d8834a0d6ad8e03632f5d85f954674ad5f31bde5d30857905d"
     },
     {
       "page": "modules/example.com/mod/index.md",

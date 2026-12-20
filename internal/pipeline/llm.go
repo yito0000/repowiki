@@ -95,9 +95,10 @@ func logEstimate(log func(string), plan summarize.Plan, an *analysis, feats *reg
 	}
 }
 
-// logUseCaseEstimate は、ユースケースと規則の呼び出しの数の見積もりのログを書く。
+// logUseCaseEstimate は、ユースケース、規則、利用の流れの呼び出しの数の見積もりのログを書く。
 func logUseCaseEstimate(log func(string), opts summarize.Options, glossary summarize.Glossary, ucs []designdoc.UseCase, depth int, ruleCands []string) {
-	log(fmt.Sprintf("describing the use cases takes up to %d LLM calls and choosing the business rules up to %d", summarize.UseCaseCalls(opts, glossary, ucs, depth), summarize.RuleCalls(opts.Graph, ruleCands)))
+	log(fmt.Sprintf("describing the use cases takes up to %d LLM calls, choosing the business rules up to %d, and describing the usage flows up to %d",
+		summarize.UseCaseCalls(opts, glossary, ucs, depth), summarize.RuleCalls(opts.Graph, ruleCands), summarize.UsageFlowCalls(designdoc.UsageEntries(opts.Graph, ucs))))
 }
 
 // estimateLLM は --dry-run の見積もりを出す。LLM を呼ばず、.repowiki/ にも何も書かない。
@@ -167,7 +168,7 @@ func summarizeRepo(ctx context.Context, req GenerateRequest, s settings, repo st
 		}
 		// プロダクト概要はほかの呼び出しの後の一回
 		left++
-		req.Warn(usageStopMessage(r.mon, s.usageLimit, "grouping and describing the components, the CI jobs, the tables, the infrastructure, the features, the domain types, the use cases, the business rules, the test cases, the endpoints, and the product overview", left))
+		req.Warn(usageStopMessage(r.mon, s.usageLimit, "grouping and describing the components, the CI jobs, the tables, the infrastructure, the features, the domain types, the use cases, the usage flows, the business rules, the test cases, the endpoints, and the product overview", left))
 		return nil, ErrUsageLimit
 	}
 	if len(result.Failed) > 0 {
@@ -342,7 +343,10 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	logUseCaseEstimate(r.req.Log, opts, glossary, ucs, depth, ruleCands)
 	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, depth)
 	ruleDesc := summarize.SelectRules(ctx, opts, glossary, ruleCands)
+	// 利用の流れ：ユースケースの説明も入力にするので、その後に一回
+	flows := summarize.DescribeUsageFlows(ctx, opts, glossary, designdoc.UsageEntries(g, ucs), ucDesc.Blocks)
 	failAll("describing the use cases", ucDesc.Failed)
+	failAll("describing the usage flows", flows.Failed)
 	failAll("choosing the business rules", ruleDesc.Failed)
 	// テスト設計のケースと分岐の判断：テーブル駆動テストを持つパッケージごとに一回
 	testJudge := summarize.JudgeTests(ctx, opts)
@@ -351,7 +355,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	apiDesc := summarize.DescribeEndpoints(ctx, opts, g)
 	failAll("describing the endpoints", apiDesc.Failed)
 
-	left := jobs.Left + tables.Left + infraDesc.Left + featureDesc.Left + apiDesc.Left + domainDesc.Left + ucDesc.Left + ruleDesc.Left + testJudge.Left
+	left := jobs.Left + tables.Left + infraDesc.Left + featureDesc.Left + apiDesc.Left + domainDesc.Left + ucDesc.Left + flows.Left + ruleDesc.Left + testJudge.Left
 	return &llmOutput{
 		out: &render.LLMOutput{
 			Summaries:               render.Summaries{Files: result.Files, Packages: result.Packages, Modules: result.Modules, Missing: result.Missing},
@@ -367,6 +371,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 			InfraDescriptions:       infraDesc.Resources,
 			APIDescriptions:         apiDesc.Endpoints,
 			UseCaseDescriptions:     ucDesc.Blocks,
+			UsageFlows:              flows.Flows,
 			Rules:                   ruleDesc.Blocks,
 			TestJudgments:           testJudge.Blocks,
 		},
@@ -378,6 +383,7 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 			designdoc.DomainPath:         summarize.PageKey(domainDesc.Keys...),
 			designdoc.InfrastructurePath: summarize.PageKey(infraDesc.Keys...),
 			designdoc.UseCasesPath:       summarize.PageKey(ucDesc.Keys...),
+			designdoc.UsageFlowsPath:     summarize.PageKey(flows.Keys...),
 			designdoc.BusinessLogicPath:  summarize.PageKey(ruleDesc.Keys...),
 			testdesign.PagePath:          summarize.PageKey(testJudge.Keys...),
 			designdoc.APIPath:            summarize.PageKey(apiDesc.Keys...),
@@ -388,10 +394,11 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	}, left
 }
 
-// describeOverview は工程 10（プロダクト概要）である。ほかのすべての要約とページを決めた後に、目的と入口を書かせて site に渡す。
+// describeOverview は工程 10（プロダクト概要）である。ほかのすべての要約とページを決めた後に、目的、入口、処理の流れの概要を書かせて site に渡す。
 // 利用上限で止まったら ErrUsageLimit を返す。失敗したら failed を true にする。
 func describeOverview(ctx context.Context, req GenerateRequest, s settings, lo *llmOutput, site *render.Site) (failed bool, err error) {
-	in := summarize.OverviewInput{Modules: lo.out.Summaries.Modules, ModuleKeys: lo.moduleKeys, Features: lo.out.Features.Units}
+	in := summarize.OverviewInput{Modules: lo.out.Summaries.Modules, ModuleKeys: lo.moduleKeys, Features: lo.out.Features.Units,
+		Packages: lo.out.Summaries.Packages, Tables: lo.out.TableDescriptions, UseCases: lo.out.UseCaseDescriptions}
 	for _, p := range site.Pages() {
 		in.Pages = append(in.Pages, summarize.OverviewPage{Path: p.Path, Title: p.Title, Lead: p.Lead, Key: lo.pageKeys[p.Path]})
 	}

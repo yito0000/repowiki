@@ -26,6 +26,7 @@ import (
 
 func main() {
 	http.HandleFunc("/orders", list)
+	http.HandleFunc("GET /orders/{id}", show)
 	http.ListenAndServe(":8080", nil)
 }
 
@@ -35,6 +36,8 @@ func list(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	}
 }
+
+func show(w http.ResponseWriter, r *http.Request) {}
 `,
 		"order/order.go": `// Package order has the orders.
 package order
@@ -92,7 +95,11 @@ func TestValidate(t *testing.T) {
 // TestGenerate_LLMDescriptionsOnPages は、LLM が書いた説明が種類ごとに決まったページに載ることを確かめる。
 // 偽の LLM は節と対象の入った文を返すので、どれか一つを渡し忘れても、ほかの説明と取り違えても落ちる。
 func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
+	var overview string
 	fakeLLM(t, func(_ *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+		if strings.Contains(r.Prompt, "Write the top page of the wiki") {
+			overview = r.Prompt
+		}
 		var blocks []llm.Block
 		for _, target := range r.Targets {
 			blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Target: target,
@@ -115,8 +122,12 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		{"機能", "reference/everything.md", "LLM purpose of feature:everything"},
 		{"ドメインの型", "design/domain-model.md", "LLM role of example.com/shop/order#Order"},
 		{"ユースケース", "design/usecases.md", "LLM flow of http:example.com/shop#main ANY /orders"},
+		{"利用の流れ", "design/usage-flows.md", "## Everyday use\n\nSomeone gets it done."},
 		{"ビジネスの規則", "design/business-logic.md", "LLM rule of example.com/shop/order#Order.Validate"},
 		{"テストのケース", "modules/example.com/shop/pkg/order/index.md", "LLM cases of test:example.com/shop/order#TestValidate"},
+		{"処理の流れの概要", "index.md", "### Authentication and authorization\n\nSummary. Evidence: [`example.com/shop`](../go.mod#L1)\n\n- For details, see [API specification](design/api.md)."},
+		{"処理の流れの概要から利用の流れへのリンク", "index.md", "- For details, see [Usage flows](design/usage-flows.md), [Use cases](design/usecases.md), [Business logic](design/business-logic.md)."},
+		{"処理の流れの概要からデータベースへのリンク", "index.md", "- For details, see [Database design](design/database.md)."},
 		{"エンドポイント", "design/api.md", "LLM io of http:example.com/shop#main ANY /orders"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -125,6 +136,19 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("プロダクト概要の入力に、入口を登録する関数と、パッケージ、テーブル、ユースケースの説明が入る", func(t *testing.T) {
+		for _, want := range []string{
+			`http.HandleFunc("GET /orders/{id}", show)`,
+			"Package id=example.com/shop/order\n",
+			"orders: LLM purpose of db:db/schema.sql#public.orders",
+			"LLM flow of http:example.com/shop#main ANY /orders",
+		} {
+			if !strings.Contains(overview, want) {
+				t.Errorf("the input lacks %q:\n%s", want, overview)
+			}
+		}
+	})
 
 	t.Run("--frozen で機能の一覧に足さなかった公開 API は未分類のページに載る", func(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(repo, "order", "refund.go"), []byte("package order\n\n// Refund refunds an order.\nfunc Refund() {}\n"), 0o644); err != nil {

@@ -7,14 +7,20 @@ var en = map[string]string{
 	// プロダクト概要
 	"プロダクト概要": "Product overview",
 	"このリポジトリの目的と入口、生成した文書への目次を示す。": "This page gives the purpose and entry points of the repository and links to the generated documents.",
-	"目的":        "Purpose",
-	"入口":        "Entry points",
-	"目次":        "Contents",
-	"機能別リファレンス": "Reference by feature",
+	"目的":             "Purpose",
+	"処理の流れの概要":       "Outline of the processing",
+	"認証と認可":          "Authentication and authorization",
+	"本体の処理":          "Main processing",
+	"データの記録":         "Recorded data",
+	"詳しくは %s を参照する。": "For details, see %s.",
+	"目次":             "Contents",
+	"機能別リファレンス":      "Reference by feature",
 	"リポジトリに git のタグがないため、モジュールごとにリリースされるかを判定できず、リファレンスを一つにまとめている。タグを取得して（`git fetch --tags`）生成し直すと、分け方を判定できる。": "The repository has no git tags, so it is unknown whether each module is released on its own, and the reference is kept in one place. Fetch the tags (`git fetch --tags`) and generate again to decide how to split it.",
 	"%s のリファレンス": "Reference for %s",
 	"設計書":        "Design documents",
-	"モジュール間の依存":  "Dependencies between modules",
+	"全体が分かる文書から細部の文書へ、読む順に並べている。":                                          "Listed in reading order, from the documents that show the whole to those that show the details.",
+	"モジュールとパッケージのページは、コードを関数や型の単位で説明する。全体を知るために読む必要はない。コードを読むときや変えるときに使う。": "The module and package pages explain the code down to each function and type. You do not need them to understand the whole. Use them when you read or change the code.",
+	"モジュール間の依存": "Dependencies between modules",
 	"各モジュールの `go.mod` の `require` と、リポジトリ内を指す `replace` から描いた。矢印は依存する側から依存される側へ向く。": "Drawn from the `require` directives in each `go.mod` and the `replace` directives that point inside the repository. Each arrow points from a module to one it depends on.",
 	"モジュール":  "Module",
 	"ディレクトリ": "Directory",
@@ -217,6 +223,15 @@ var en = map[string]string{
 	"外部のハンドラの振る舞いは書かない":                  "The behavior of external handlers is not described",
 	"。": ". ",
 
+	// 利用の流れ
+	"利用の流れ": "Usage flows",
+	"利用者が一つの用を済ませるまでに、どの入口をどの順に使うかの代表的な例。テスト、文書、入口の説明から LLM が推測したもので、この順に使われることを静的解析で確かめてはいない。": "Typical examples of which entry points someone uses, and in what order, to get one thing done. The LLM inferred them from the tests, the documents, and the descriptions of the entry points. Static analysis has not confirmed that they are used in this order.",
+	"この順は、テストや文書ではなく、入口の説明から推測した。": "This order was inferred from the descriptions of the entry points, not from tests or documents.",
+	"順番":   "Step",
+	"入口":   "Entry point",
+	"すること": "What the user does",
+	"ソース":  "source",
+
 	// ドメインモデル、ユースケース、ビジネスロジック
 	"ドメインモデル": "Domain model",
 	"ドメインの中心となる型と、型のあいだの参照の関係。型は、静的に絞った候補から LLM が選び、%s に固定している。": "The central types of the domain and how they refer to each other. The LLM chose the types from candidates narrowed down by static analysis, and the choice is kept in %s.",
@@ -363,6 +378,7 @@ var en = map[string]string{
 
 // enPlural は、Plural に渡す日本語の名詞から英語の複数形への表。
 var enPlural = map[string]string{
+	"入口":      "Entry points",
 	"モジュール":   "Modules",
 	"パッケージ":   "Packages",
 	"宣言":      "Declarations",

@@ -58,7 +58,7 @@ var languageCases = []languageCase{
 		repo: serviceRepo,
 		pages: []string{"index.md", "design/api.md", "design/architecture.md", "design/build-deploy.md", "design/business-logic.md",
 			"design/database.md", "design/domain-model.md", "design/infrastructure.md", "design/release.md", "design/testing.md",
-			"design/usecases.md", "reference/index.md", "reference/everything.md", "reference/unsorted.md"},
+			"design/usage-flows.md", "design/usecases.md", "reference/index.md", "reference/everything.md", "reference/unsorted.md"},
 	},
 	{
 		name:  "routers and interface handlers",

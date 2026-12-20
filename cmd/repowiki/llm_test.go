@@ -71,6 +71,9 @@ func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response
 				raw, _ := json.Marshal(map[string]any{"features": []map[string]any{{"slug": "everything", "title": "Everything", "members": s.Properties.Features.Items.Properties.Members.Items.Enum}}})
 				return llm.Response{Raw: raw, Cost: 0.1}, nil
 			}
+			if len(r.Schema) > 0 && strings.Contains(string(r.Schema), `"flows"`) {
+				return llm.Response{Raw: fakeFlow(r.Schema), Cost: 0.1}, nil
+			}
 			if len(r.Schema) > 0 {
 				// コンポーネントへの束ね：新しいパッケージをすべて一つのコンポーネントに入れる
 				var ids []string
@@ -87,13 +90,43 @@ func fakeLLM(t *testing.T, fn func(*llm.UsageMonitor, llm.Request) (llm.Response
 				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Target: target, Text: "About this file.", Basis: llm.Judgment, Evidence: []string{target}})
 			}
 			if len(r.Targets) == 0 {
-				blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Text: "Summary.", Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+				for _, section := range r.Sections {
+					blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: section, Text: "Summary.", Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+				}
 			}
 			return llm.Response{Blocks: blocks, Cost: 0.5}, nil
 		}}
 	}
 	t.Cleanup(func() { newClient = old })
 	return &calls
+}
+
+// fakeFlow は、利用の流れの応答を schema の許す値だけで作る。初めの二つの入口を順に使う流れを一つ返し、手掛かりがあれば初めの一つを挙げる。
+func fakeFlow(schema json.RawMessage) json.RawMessage {
+	type enum struct {
+		Items struct {
+			Enum       []string `json:"enum"`
+			Properties struct {
+				Entry struct {
+					Enum []string `json:"enum"`
+				} `json:"entry"`
+			} `json:"properties"`
+		} `json:"items"`
+	}
+	var s struct {
+		Properties struct {
+			Flows struct {
+				Items struct {
+					Properties struct{ Clues, Steps enum } `json:"properties"`
+				} `json:"items"`
+			} `json:"flows"`
+		} `json:"properties"`
+	}
+	json.Unmarshal(schema, &s)
+	clues, entries := s.Properties.Flows.Items.Properties.Clues.Items.Enum, s.Properties.Flows.Items.Properties.Steps.Items.Properties.Entry.Enum
+	raw, _ := json.Marshal(map[string]any{"flows": []map[string]any{{"title": "Everyday use", "purpose": "Someone gets it done.", "clues": append([]string{}, clues[:min(len(clues), 1)]...),
+		"steps": []map[string]string{{"entry": entries[0], "text": "Start here."}, {"entry": entries[1], "text": "Go on."}}}}})
+	return raw
 }
 
 func fixtureRepo(t *testing.T) (string, string) {
