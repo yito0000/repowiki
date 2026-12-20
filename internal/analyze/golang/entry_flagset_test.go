@@ -7,7 +7,7 @@ import (
 	"github.com/yito0000/repowiki/internal/graph"
 )
 
-// TestEntry_FlagSetNotSubcommand は、名前が空、バイナリと同じ、または定数でない FlagSet から、
+// TestEntry_FlagSetNotSubcommand は、名前が空、バイナリと同じ、または定数でない FlagSet と、Parse を呼ばない FlagSet から、
 // サブコマンドを作らないことを確かめる。sync は、同じ形で名前だけが違うサブコマンド。
 func TestEntry_FlagSetNotSubcommand(t *testing.T) {
 	g := analyzeFixture(t, "flagsets", Options{}).Graph
