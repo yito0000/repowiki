@@ -89,16 +89,27 @@ func (w *walker) flagData(call *ast.CallExpr, a flagArgs) (graph.FlagData, bool)
 	return d, true
 }
 
-// flag は flag パッケージのフラグ定義を検出する。
+// flag は flag パッケージのフラグ定義と、FlagSet によるサブコマンドを検出する。
 func (w *walker) flag(call *ast.CallExpr, fn *types.Func) {
 	if fn.Pkg() == nil || fn.Pkg().Path() != "flag" {
+		return
+	}
+	root := binaryName(w.p)
+	if fn.Name() == "Parse" && isMethod(fn) {
+		// フラグを一つも定義しないサブコマンドもあるので、引数を解釈する時点でもコマンドを作る。
+		// NewFlagSet の時点で作ると、ライブラリに渡すだけの FlagSet までサブコマンドになる。
+		// 名前が空かバイナリと同じ FlagSet は、サブコマンドではなくバイナリ自身のものとみなす
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+			if name := w.flagSets[w.identObj(sel.X)]; name != "" && name != root {
+				w.x.ensureCommand(root+" "+name, "flag", "", w.x.loc(call.Pos()))
+			}
+		}
 		return
 	}
 	a, ok := parseFlagFunc(fn.Name(), false)
 	if !ok {
 		return
 	}
-	root := binaryName(w.p)
 	cmd := root
 	if sig, _ := fn.Type().(*types.Signature); sig != nil && sig.Recv() != nil {
 		sel, ok := call.Fun.(*ast.SelectorExpr)

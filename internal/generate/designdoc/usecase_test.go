@@ -217,3 +217,18 @@ func TestBusinessLogic_Golden(t *testing.T) {
 		}
 	})
 }
+
+// TestUseCases_PackageLevelFlagSets は、FlagSet をパッケージ変数に置いた CLI でも、main から始まるユースケースが残ることを確かめる。
+func TestUseCases_PackageLevelFlagSets(t *testing.T) {
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: filepath.Join("testdata", "flagvars")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var starts []string
+	for _, u := range UseCases(res.Graph, 5, i18n.Ja) {
+		starts = append(starts, u.Start)
+	}
+	if want := []string{"example.com/flagvars#main"}; !slices.Equal(starts, want) {
+		t.Errorf("use cases start at %q, want %q", starts, want)
+	}
+}
