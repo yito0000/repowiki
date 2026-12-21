@@ -108,7 +108,7 @@ HTTP や gRPC で呼ぶのが利用者のクライアントか、ほかのサー
 
 | 相手 | 呼ばれた宣言 |
 | --- | --- |
-| データベース | `database/sql`、pgx、sqlx、GORM、bun、gocql のパッケージの宣言と、MongoDB の `mongo` のパッケージの宣言 |
+| データベース | `database/sql`、pgx、sqlx、GORM、bun、gocql のパッケージの宣言と、MongoDB の `mongo` とその下のパッケージの宣言 |
 | Redis、Memcached | go-redis、redigo、gomemcache のパッケージの宣言 |
 | Kafka、NATS、RabbitMQ | kafka-go、sarama、confluent-kafka-go、nats.go、amqp091-go、streadway/amqp のパッケージの宣言 |
 | HTTP の API | `net/http` の送る関数（`Get`、`Post`、`PostForm`、`Head` と、`Client` の同名のメソッドと `Do`）、`net/http/httputil` の `NewSingleHostReverseProxy`、resty のパッケージの宣言 |
@@ -118,14 +118,16 @@ HTTP や gRPC で呼ぶのが利用者のクライアントか、ほかのサー
 | AWS、Google Cloud のサービス | `aws-sdk-go` と `aws-sdk-go-v2` の `service/<名前>`、`cloud.google.com/go/<名前>` のパッケージの宣言。相手の名前に `<名前>` を添える |
 
 表のパスの下にあっても、外部と通信しない補助のパッケージ（値の型の `database/sql/driver`、pgx の `pgtype`、Google Cloud の `civil`、`internal`、`auth`、`iam`、`longrunning`、`compute/metadata`、`rpcreplay`）は分類しない。
-値の型だけを使うパッケージ（日付の型や ID の型を持つだけの DTO など）を、データベースやクラウドのサービスを呼ぶものとして描かないためである。
+これらの値の型だけを使うパッケージ（日付の型や ID の型を持つだけの DTO など）を、データベースやクラウドのサービスを呼ぶものとして描かないためである。
+ただし、`database/sql` 自身の値の型（`NullString` など）のメソッドは区別しないので、それだけを使うパッケージもデータベースを呼ぶパッケージとして表に出る。
 
 キュー（Kafka、NATS、RabbitMQ と、AWS の SQS、SNS、Kinesis、Google Cloud の Pub/Sub）は、リクエストが届く元にも、送る先にもなる。
 そこで、呼ばれた宣言の名前（メソッドなら型名を除いた部分）で向きを決める。
-`Consume`、`Subscribe`、`Receive`、`ReadMessage`、`ReadBatch`、`Fetch`、`Poll`、`GetRecords` で始まるか、`Subscribe` か `Consume` を含めば（`QueueSubscribe`、`PullSubscribe`）、キューから中央へ矢印を引く。
+`Consume`、`Subscribe`、`Receive`、`ReadMessage`、`ReadBatch`、`FetchMessage`、`Poll`、`GetRecords` で始まるか、`Subscribe` か `Consume` を含めば（`QueueSubscribe`、`PullSubscribe`）、キューから中央へ矢印を引く。
+`Consume` を含む名前には、消費する側のクライアントを作る名前（`NewConsumer`）や、管理の名前（JetStream の `AddConsumer`）も入る。前者は受け取る向きとして正しいが、後者は送るだけのサービスでも受け取る向きの矢印を引くことになる。
 `Publish`、`Produce`、`Send`、`Write`、`PutRecord` で始まれば、中央からキューへ矢印を引く。
-`Read` だけを語にしないのは、メタデータを読む名前（kafka-go の `ReadPartitions`）も拾うためである。
-どちらにも当たらない宣言（クライアントを作る関数など）だけを呼んでいれば、つながっていることしか分からないので、中央からキューへの矢印を引く。
+`Read` や `Fetch` だけを語にしないのは、メタデータを読む名前（kafka-go の `ReadPartitions`、sarama の `FetchOffset`）も拾うためである。
+どちらにも当たらない宣言（接続する関数など）だけを呼んでいれば、つながっていることしか分からないので、中央からキューへの矢印を引く。
 
 接続先そのもの（ホスト名、どのデータベースか、どの API か）は読まない。
 接続先は呼び出しの引数か設定の値に書かれ、環境ごとに変わるか、実行時に組み立てられることが多いので、静的に読むと一つの値を断定することになる。

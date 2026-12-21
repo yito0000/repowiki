@@ -73,9 +73,10 @@ var cloudSDKs = []struct {
 
 // キューの宣言の名前（メソッドなら型名を除いた部分）の語。受け取る語ならキューから、送る語ならキューへ矢印を引く。
 // consumeHeads と produceHeads は名前の頭に、consumeParts は名前のどこかに現れる語（QueueSubscribe、PullSubscribe）。
-// Read と Fetch は、メタデータを取る ReadPartitions のような名前も拾うので、メッセージを読む名前に絞る。
+// Read と Fetch は、メタデータを取る名前（ReadPartitions、FetchOffset）も拾うので、メッセージを読む名前に絞る。
+// Consume を含む語は、消費する側のクライアントを作る名前（NewConsumer）や管理の名前（AddConsumer）も拾い、受け取る向きにする。
 var (
-	consumeHeads = []string{"Consume", "Subscribe", "Receive", "ReadMessage", "ReadBatch", "FetchMessage", "Fetch", "Poll", "GetRecords"}
+	consumeHeads = []string{"Consume", "Subscribe", "Receive", "ReadMessage", "ReadBatch", "FetchMessage", "Poll", "GetRecords"}
 	consumeParts = []string{"Subscribe", "Consume"}
 	produceHeads = []string{"Publish", "Produce", "Send", "Write", "PutRecord"}
 )
@@ -367,7 +368,7 @@ func (p *Page) contextSection(g *graph.Graph, l Links, pkgLink func(id string) s
 
 	all := sortedKeys(seen)
 	p.heading(2, lang.T("システムの外側"))
-	p.para(lang.T("入口（HTTP のエンドポイント、gRPC のサービス、CLI のコマンド）と、外部パッケージの宣言への呼び出しから、このリポジトリに入ってくる相手と、このリポジトリが呼び出す相手を示す。"+
+	p.para(lang.T("入口（HTTP のエンドポイント、gRPC のサービス、CLI のコマンド）と、外部パッケージの関数やメソッドを使う箇所から、このリポジトリに入ってくる相手と、このリポジトリが呼び出す相手を示す。"+
 		"呼び出す相手は呼ばれたパッケージの種類から決めたもので、接続先のホストや、どのデータベースかは読み取っていない。"), all...)
 	p.diagram(mermaid.FlowchartDiagram("LR", nodes, edges), all...)
 	p.header(lang.T("相手"), lang.T("向き"), lang.T("入口か呼び出す宣言"), lang.Plural("パッケージ"))

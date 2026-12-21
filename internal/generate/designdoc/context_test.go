@@ -74,6 +74,8 @@ func TestQueueDirection(t *testing.T) {
 		{"Client.PutRecord", false, true},
 		// メタデータを読む名前は受け取る語に当てない
 		{"Conn.ReadPartitions", false, false},
+		{"Broker.FetchOffset", false, false},
+		{"Consumer.FetchMessage", true, false},
 		// 型の名前は見ない（Reader の Close は向きが分からない）
 		{"Reader.Close", false, false},
 		{"Connect", false, false},
@@ -104,7 +106,7 @@ func TestLastPathElem(t *testing.T) {
 // contextGraph は、HTTP のエンドポイント、gRPC のサービス、CLI のコマンド、ほかの入口に届かない main と、
 // データベース、Kafka、NATS を使うリポジトリのグラフを返す。外部の宣言の辺は、解析器が作る形に合わせる。
 func contextGraph() *graph.Graph {
-	g := pkgGraph("cmd/app", "cmd/worker", "cmd/admin", "api", "pb", "store", "queue")
+	g := pkgGraph("cmd/app", "cmd/worker", "cmd/admin", "api", "pb", "store", "queue", "consumer")
 	g.AddNode(graph.Node{ID: "m", Kind: graph.KindModule, Data: &graph.ModuleData{Path: "example.com/shop/v2"}})
 	fn := func(pkg, name string) string {
 		id := "m/" + pkg + "#" + name
@@ -148,8 +150,10 @@ func contextGraph() *graph.Graph {
 	g.AddEdge(graph.Edge{From: notify, To: "github.com/segmentio/kafka-go#Writer.WriteMessages", Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
 	// sarama の ConsumerGroup はインターフェースで、実装の値は sarama の中で作られるので、呼び出しの辺はできない。
 	// ファイルからインターフェースのメソッドへの参照の辺だけがある
-	queueFile := file("queue", "queue/consume.go", false)
-	g.AddEdge(graph.Edge{From: queueFile, To: ext("github.com/IBM/sarama#ConsumerGroup.Consume", "func (sarama.ConsumerGroup).Consume(...) error"), Kind: graph.EdgeReferences})
+	// 参照の辺の元のパッケージ（consumer）は、呼び出しの辺を持たなくても表のパッケージの列に出る
+	consumerFile := file("consumer", "consumer/consume.go", false)
+	g.AddEdge(graph.Edge{From: consumerFile, To: ext("github.com/IBM/sarama#ConsumerGroup.Consume", "func (sarama.ConsumerGroup).Consume(...) error"), Kind: graph.EdgeReferences})
+	queueFile := file("queue", "queue/types.go", false)
 	// 型だけの参照と、テストのファイルからの参照は、使い方を表さないので描かない
 	g.AddEdge(graph.Edge{From: queueFile, To: ext("github.com/redis/go-redis/v9#Client", "type redis.Client struct{...}"), Kind: graph.EdgeReferences})
 	testFile := file("queue", "queue/consume_test.go", true)
@@ -244,7 +248,7 @@ func TestArchitecture_ContextSection(t *testing.T) {
 		t.Errorf("http row = %+v", http)
 	}
 	kafka := rows["Kafka"]
-	if kafka.Cells[1] != "入ってくる、呼び出す" || kafka.Cells[3] != "[m/queue](modules/m/queue/index.md)" {
+	if kafka.Cells[1] != "入ってくる、呼び出す" || kafka.Cells[3] != "[m/consumer](modules/m/consumer/index.md)、[m/queue](modules/m/queue/index.md)" {
 		t.Errorf("kafka row = %+v", kafka)
 	}
 	// ノードのある宣言は pkg.go.dev にリンクして根拠にし、ノードのない宣言は呼び出した関数を根拠にする

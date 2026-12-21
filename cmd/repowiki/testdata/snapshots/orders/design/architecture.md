@@ -4,7 +4,7 @@ This page shows what sends requests to the repository and what the repository ca
 
 ## Outside the repository
 
-This section shows what sends requests to the repository and what the repository calls, based on the entry points (HTTP endpoints, gRPC services, and CLI commands) and the calls to declarations of external packages. What the repository calls is decided by the kind of the called package. The host it connects to, or which database it uses, is not read.
+This section shows what sends requests to the repository and what the repository calls, based on the entry points (HTTP endpoints, gRPC services, and CLI commands) and the places that use functions and methods of external packages. What the repository calls is decided by the kind of the called package. The host it connects to, or which database it uses, is not read.
 
 ```mermaid
 flowchart LR

@@ -6,6 +6,41 @@
   "blocks": [
     {
       "page": "design/architecture.md",
+      "hash": "sha256:0934665f69dbc1c02acd48d051ad9660ca0cb934bee7504e71abaab353b65356",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Result.LastInsertId",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:15d292ea8c75797a9cb94bb4ff5e0ba24abd656464bcb09ab6d3c5f098e0ab7e",
       "basis": "fact",
       "evidence": [
@@ -239,41 +274,6 @@
     {
       "page": "design/architecture.md",
       "hash": "sha256:eecd3ad58f32207ff9e301aba303ea6a633a39b941cf50e18ffba7afba4a1b99"
-    },
-    {
-      "page": "design/architecture.md",
-      "hash": "sha256:eef4937764d4ead0f0085bd31fb4d0dd639e77b44c6ff5cd1290d04a41f080b8",
-      "basis": "fact",
-      "evidence": [
-        {
-          "id": "database/sql#DB.ExecContext",
-          "version": "<outside the repository>"
-        },
-        {
-          "id": "database/sql#Open",
-          "version": "<outside the repository>"
-        },
-        {
-          "id": "database/sql#Result.LastInsertId",
-          "version": "<outside the repository>"
-        },
-        {
-          "id": "example.com/orders/cmd/seed",
-          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
-          "file": "cmd/seed"
-        },
-        {
-          "id": "example.com/orders/cmd/seed#main",
-          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
-          "file": "cmd/seed/main.go",
-          "line": 14
-        },
-        {
-          "id": "example.com/orders/store",
-          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
-          "file": "store"
-        }
-      ]
     },
     {
       "page": "design/database.md",
