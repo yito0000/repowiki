@@ -18,7 +18,7 @@ flowchart LR
 | Party | Direction | Entry points or called declarations | Packages |
 | --- | --- | --- | --- |
 | People running commands | Incoming | `seed.main` | [example.com/orders/cmd/seed](../modules/example.com/orders/pkg/cmd/seed/index.md) |
-| Database | Outgoing | [`sql.DB.ExecContext`](https://pkg.go.dev/database/sql#DB.ExecContext), [`sql.Open`](https://pkg.go.dev/database/sql#Open) | [example.com/orders/cmd/seed](../modules/example.com/orders/pkg/cmd/seed/index.md), [example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |
+| Database | Outgoing | [`sql.DB.ExecContext`](https://pkg.go.dev/database/sql#DB.ExecContext), [`sql.Open`](https://pkg.go.dev/database/sql#Open), [`sql.Result.LastInsertId`](https://pkg.go.dev/database/sql#Result.LastInsertId) | [example.com/orders/cmd/seed](../modules/example.com/orders/pkg/cmd/seed/index.md), [example.com/orders/store](../modules/example.com/orders/pkg/store/index.md) |
 
 What the repository calls is drawn only from calls to packages whose kind repowiki knows (databases, caches, queues, HTTP, gRPC, mail, external commands, and the AWS and Google Cloud SDKs). The repository may also call something that is not in the diagram.
 

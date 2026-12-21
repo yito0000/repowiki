@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strings"
 
+	"golang.org/x/mod/module"
+
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/llm"
@@ -241,10 +243,19 @@ func apiEndpoints(g *graph.Graph) []graph.Node {
 }
 
 // shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。
+// パッケージ名の代わりに、パスの最後の要素（メジャーバージョンの /vN や gopkg.in の .vN を除く）を使う。
 func shortDecl(id string) string {
 	pkg, name, ok := strings.Cut(id, "#")
 	if !ok {
 		return id
 	}
-	return pkg[strings.LastIndex(pkg, "/")+1:] + "." + name
+	return lastPathElem(pkg) + "." + name
+}
+
+// lastPathElem は、パッケージかモジュールのパスの最後の要素を返す。github.com/redis/go-redis/v9 は go-redis、gopkg.in/yaml.v3 は yaml にする。
+func lastPathElem(path string) string {
+	if prefix, _, ok := module.SplitPathVersion(path); ok && prefix != "" {
+		path = prefix
+	}
+	return path[strings.LastIndex(path, "/")+1:]
 }

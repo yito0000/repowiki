@@ -35,18 +35,31 @@ func named(s string) func(i18n.Lang) string { return func(i18n.Lang) string { re
 
 // externalRules は外部の相手の分類の表（docs/design/design-docs.md の「システムの外側」）。
 var externalRules = []externalRule{
-	{pkgs: []string{"database/sql", "github.com/jackc/pgx", "github.com/jmoiron/sqlx", "gorm.io/gorm", "github.com/uptrace/bun", "go.mongodb.org/mongo-driver", "github.com/gocql/gocql"}, key: "database", label: func(l i18n.Lang) string { return l.T("データベース") }},
+	{pkgs: []string{"database/sql", "github.com/jackc/pgx", "github.com/jmoiron/sqlx", "gorm.io/gorm", "github.com/uptrace/bun", "go.mongodb.org/mongo-driver/mongo", "go.mongodb.org/mongo-driver/v2/mongo", "github.com/gocql/gocql"}, key: "database", label: func(l i18n.Lang) string { return l.T("データベース") }},
 	{pkgs: []string{"github.com/redis/go-redis", "github.com/go-redis/redis", "github.com/gomodule/redigo"}, key: "redis", label: named("Redis")},
 	{pkgs: []string{"github.com/bradfitz/gomemcache"}, key: "memcached", label: named("Memcached")},
 	{pkgs: []string{"github.com/segmentio/kafka-go", "github.com/IBM/sarama", "github.com/Shopify/sarama", "github.com/confluentinc/confluent-kafka-go"}, key: "kafka", label: named("Kafka"), queue: true},
 	{pkgs: []string{"github.com/nats-io/nats.go"}, key: "nats", label: named("NATS"), queue: true},
 	{pkgs: []string{"github.com/rabbitmq/amqp091-go", "github.com/streadway/amqp"}, key: "rabbitmq", label: named("RabbitMQ"), queue: true},
 	{pkgs: []string{"net/http"}, names: []string{"Get", "Post", "PostForm", "Head", "Client.Do", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
+	{pkgs: []string{"net/http/httputil"}, names: []string{"NewSingleHostReverseProxy"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
 	{pkgs: []string{"github.com/go-resty/resty"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
 	{pkgs: []string{"google.golang.org/grpc"}, names: []string{"Dial", "DialContext", "NewClient"}, key: "grpc-server", label: func(l i18n.Lang) string { return l.T("gRPC のサーバ") }},
 	{pkgs: []string{"net/smtp"}, names: []string{"SendMail", "Dial"}, key: "smtp", label: func(l i18n.Lang) string { return l.T("メールサーバ") }},
 	{pkgs: []string{"os/exec"}, names: []string{"Command", "CommandContext"}, key: "command", label: func(l i18n.Lang) string { return l.T("外部のコマンド") }},
 }
+
+// notExternal は、分類の表のパスの下にあっても外部と通信しない補助のパッケージ（値の型、内部の実装、認証の部品）。
+// このパスかその下のパッケージの宣言は、どの相手にも分類しない。
+var notExternal = []string{
+	"database/sql/driver",
+	"github.com/jackc/pgx/v4/pgtype", "github.com/jackc/pgx/v5/pgtype",
+	"cloud.google.com/go/civil", "cloud.google.com/go/internal", "cloud.google.com/go/auth",
+	"cloud.google.com/go/iam", "cloud.google.com/go/longrunning", "cloud.google.com/go/compute/metadata", "cloud.google.com/go/rpcreplay",
+}
+
+// underPath は、パッケージのパス pkg が p そのものか、その下のパッケージかを返す。
+func underPath(pkg, p string) bool { return pkg == p || strings.HasPrefix(pkg, p+"/") }
 
 // cloudSDKs は、サービスごとにパッケージを分けたクラウドの SDK。パスの次の要素をサービスの名前にする。
 var cloudSDKs = []struct {
@@ -58,10 +71,13 @@ var cloudSDKs = []struct {
 	{"cloud.google.com/go/", "gcp", "Google Cloud", []string{"pubsub"}},
 }
 
-// キューの宣言の名前の頭の語。受け取る語ならキューから、送る語ならキューへ矢印を引く。
+// キューの宣言の名前（メソッドなら型名を除いた部分）の語。受け取る語ならキューから、送る語ならキューへ矢印を引く。
+// consumeHeads と produceHeads は名前の頭に、consumeParts は名前のどこかに現れる語（QueueSubscribe、PullSubscribe）。
+// Read と Fetch は、メタデータを取る ReadPartitions のような名前も拾うので、メッセージを読む名前に絞る。
 var (
-	consumeWords = []string{"Consume", "Subscribe", "Receive", "Read", "Fetch", "Poll"}
-	produceWords = []string{"Publish", "Produce", "Send", "Write"}
+	consumeHeads = []string{"Consume", "Subscribe", "Receive", "ReadMessage", "ReadBatch", "FetchMessage", "Fetch", "Poll", "GetRecords"}
+	consumeParts = []string{"Subscribe", "Consume"}
+	produceHeads = []string{"Publish", "Produce", "Send", "Write", "PutRecord"}
 )
 
 // externalSystem は呼ばれた宣言の外部の相手。当たる規則がなければ ok は false。
@@ -71,13 +87,18 @@ type externalSystem struct {
 }
 
 func classifyExternal(lang i18n.Lang, pkg, name string) (externalSystem, bool) {
+	for _, p := range notExternal {
+		if underPath(pkg, p) {
+			return externalSystem{}, false
+		}
+	}
 	for _, r := range externalRules {
 		for _, p := range r.pkgs {
 			if len(r.names) > 0 {
 				if pkg != p || !slices.Contains(r.names, name) {
 					continue
 				}
-			} else if pkg != p && !strings.HasPrefix(pkg, p+"/") {
+			} else if !underPath(pkg, p) {
 				continue
 			}
 			return externalSystem{key: r.key, label: r.label(lang), queue: r.queue}, true
@@ -102,12 +123,17 @@ func queueDirection(name string) (in, out bool) {
 	if i := strings.LastIndex(name, "."); i >= 0 {
 		name = name[i+1:]
 	}
-	for _, w := range consumeWords {
+	for _, w := range consumeHeads {
 		if strings.HasPrefix(name, w) {
 			return true, false
 		}
 	}
-	for _, w := range produceWords {
+	for _, w := range consumeParts {
+		if strings.Contains(name, w) {
+			return true, false
+		}
+	}
+	for _, w := range produceHeads {
 		if strings.HasPrefix(name, w) {
 			return false, true
 		}
@@ -159,7 +185,18 @@ func declPackage(g *graph.Graph, id string) string {
 	return ""
 }
 
-// contextActors は、入ってくる相手と呼び出す相手を、入ってくる相手を先に、それぞれ key の順に返す。
+// filePackage はファイルのノード ID から、そのファイルを含むパッケージのノード ID を返す。
+func filePackage(g *graph.Graph, id string) string {
+	for _, e := range g.Incoming(id, graph.EdgeContains) {
+		if n, ok := g.Node(e.From); ok && n.Kind == graph.KindPackage {
+			return n.ID
+		}
+	}
+	return ""
+}
+
+// contextActors は、入口から決めた相手（HTTP、gRPC、コマンドの順）を先に、外部の宣言から決めた相手を key の順に後に返す。
+// 外部の宣言から決めた相手には、受け取るだけのキューのように、入ってくる向きだけを持つものもある。
 func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 	var incoming []*contextActor
 	httpIn := &contextActor{key: "http-client", label: lang.T("HTTP のクライアント"), in: true, page: APIPath}
@@ -170,12 +207,10 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 	grpc := &contextActor{key: "grpc-client", label: lang.T("gRPC のクライアント"), in: true, page: APIPath}
 	for _, n := range g.NodesOfKind(graph.KindService) {
 		d, _ := graph.Data[*graph.ServiceData](n)
-		pkg := ""
+		grpc.add(code(d.Name), d.Name, n.ID, "")
 		for _, e := range g.Incoming(d.Register, graph.EdgeCalls) {
-			pkg = declPackage(g, e.From)
-			break
+			grpc.add(code(d.Name), d.Name, n.ID, declPackage(g, e.From))
 		}
-		grpc.add(code(d.Name), d.Name, n.ID, pkg)
 	}
 	cmd := &contextActor{key: "operator", label: lang.T("コマンドを実行する人"), in: true}
 	for _, n := range g.NodesOfKind(graph.KindCommand) {
@@ -191,24 +226,28 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		}
 	}
 
-	// 外部の宣言への呼び出しの辺を辿る。インターフェースを通して外部の非公開の型のメソッドが呼ばれる辺は、
-	// 呼ばれる側の宣言がノードにないので、辺の行き先の ID からパッケージと名前を読む
+	// 外部の宣言を使う辺を辿る。材料は二つある。
+	// 一つは関数から外部の宣言への呼び出しの辺で、インターフェースを通して外部の型のメソッドが呼ばれる辺も、
+	// 値の流れが見えれば入る。その呼ばれる側の宣言はノードにないことがあるので、辺の行き先の ID からパッケージと名前を読む。
+	// もう一つは、テストでないファイルから外部の関数やメソッドへの参照の辺である。外部のインターフェースのメソッド
+	// （sarama の ConsumerGroup.Consume など）を呼んでも、実装の値が外部で作られると呼び出しの辺はできないので、参照で補う。
 	byKey := map[string]*contextActor{}
-	for _, e := range g.Edges() {
-		if e.Kind != graph.EdgeCalls {
-			continue
-		}
-		n, exists := g.Node(e.To)
+	use := func(from, to, pkg string, ref bool) {
+		n, exists := g.Node(to)
 		if exists && n.Kind != graph.KindExternal {
-			continue
+			return
 		}
-		pkg, name, ok := strings.Cut(e.To, "#")
-		if !ok {
-			continue
+		xd, _ := graph.Data[*graph.ExternalData](n)
+		if ref && (xd == nil || !strings.HasPrefix(xd.Signature, "func")) {
+			return // 型の参照は使い方を表さない
 		}
-		sys, ok := classifyExternal(lang, pkg, name)
+		ext, name, ok := strings.Cut(to, "#")
 		if !ok {
-			continue
+			return
+		}
+		sys, ok := classifyExternal(lang, ext, name)
+		if !ok {
+			return
 		}
 		a := byKey[sys.key]
 		if a == nil {
@@ -222,12 +261,25 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		} else {
 			a.out = true
 		}
-		short := shortDecl(e.To)
-		text, ev := code(short), e.From
-		if xd, ok := graph.Data[*graph.ExternalData](n); ok {
-			text, ev = mdLink(text, xd.PkgGoDevURL()), e.To
+		short := shortDecl(to)
+		text, ev := code(short), from
+		if xd != nil {
+			text, ev = mdLink(text, xd.PkgGoDevURL()), to
 		}
-		a.add(text, short, ev, declPackage(g, e.From))
+		a.add(text, short, ev, pkg)
+	}
+	for _, e := range g.Edges() {
+		switch e.Kind {
+		case graph.EdgeCalls:
+			use(e.From, e.To, declPackage(g, e.From), false)
+		case graph.EdgeReferences:
+			f, ok := g.Node(e.From)
+			fd, _ := graph.Data[*graph.FileData](f)
+			if !ok || fd == nil || fd.Test || fd.Excluded != "" {
+				continue
+			}
+			use(e.From, e.To, filePackage(g, e.From), true)
+		}
 	}
 	keys := map[string]bool{}
 	for k := range byKey {
@@ -245,12 +297,13 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 	return out
 }
 
-// contextCenterLabel は図の中央の箱の名前を返す。モジュールが一つならそのパスの最後の要素、複数なら「このリポジトリ」。
+// contextCenterLabel は図の中央の箱の名前を返す。モジュールが一つならそのパスの最後の要素（メジャーバージョンの /vN を除く）、
+// 複数なら「このリポジトリ」。
 func contextCenterLabel(g *graph.Graph, lang i18n.Lang) string {
 	mods := g.NodesOfKind(graph.KindModule)
 	if len(mods) == 1 {
 		if md, ok := graph.Data[*graph.ModuleData](mods[0]); ok && md.Path != "" {
-			return md.Path[strings.LastIndex(md.Path, "/")+1:]
+			return lastPathElem(md.Path)
 		}
 	}
 	return lang.T("このリポジトリ")

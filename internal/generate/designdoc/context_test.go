@@ -37,6 +37,14 @@ func TestClassifyExternal(t *testing.T) {
 		{"database/sqlite#Open", "", "", false},
 		// サービスの名前のないクラウドの SDK のパス
 		{"cloud.google.com/go#Version", "", "", false},
+		{"net/http/httputil#NewSingleHostReverseProxy", "http-api", "HTTP の API", false},
+		{"go.mongodb.org/mongo-driver/v2/mongo#Collection.Find", "database", "データベース", false},
+		// 分類の表のパスの下にある、外部と通信しない補助のパッケージ
+		{"go.mongodb.org/mongo-driver/bson/primitive#NewObjectID", "", "", false},
+		{"github.com/jackc/pgx/v5/pgtype#Text.Scan", "", "", false},
+		{"database/sql/driver#IsValue", "", "", false},
+		{"cloud.google.com/go/civil#DateOf", "", "", false},
+		{"cloud.google.com/go/compute/metadata#ProjectID", "", "", false},
 	}
 	for _, c := range cases {
 		pkg, name, _ := strings.Cut(c.id, "#")
@@ -59,6 +67,13 @@ func TestQueueDirection(t *testing.T) {
 		{"Writer.WriteMessages", false, true},
 		{"Conn.Publish", false, true},
 		{"syncProducer.SendMessage", false, true},
+		{"Conn.QueueSubscribe", true, false},
+		{"JetStreamContext.PullSubscribe", true, false},
+		{"Client.GetRecords", true, false},
+		{"Client.SubscribeToShard", true, false},
+		{"Client.PutRecord", false, true},
+		// メタデータを読む名前は受け取る語に当てない
+		{"Conn.ReadPartitions", false, false},
 		// 型の名前は見ない（Reader の Close は向きが分からない）
 		{"Reader.Close", false, false},
 		{"Connect", false, false},
@@ -72,30 +87,73 @@ func TestQueueDirection(t *testing.T) {
 	}
 }
 
-// contextGraph は、HTTP のエンドポイント、CLI のコマンドを持たない main、データベースと Kafka と NATS への呼び出しを持つグラフを返す。
+func TestLastPathElem(t *testing.T) {
+	for in, want := range map[string]string{
+		"net/http": "http", "github.com/redis/go-redis/v9": "go-redis", "gopkg.in/yaml.v3": "yaml",
+		"example.com/probe/v2": "probe", "github.com/jackc/pgx/v5/pgxpool": "pgxpool", "shop": "shop",
+	} {
+		if got := lastPathElem(in); got != want {
+			t.Errorf("%s: got %q, want %q", in, got, want)
+		}
+	}
+	if got := shortDecl("github.com/redis/go-redis/v9#Client.Get"); got != "go-redis.Client.Get" {
+		t.Errorf("shortDecl = %q", got)
+	}
+}
+
+// contextGraph は、HTTP のエンドポイント、gRPC のサービス、CLI のコマンド、ほかの入口に届かない main と、
+// データベース、Kafka、NATS を使うリポジトリのグラフを返す。外部の宣言の辺は、解析器が作る形に合わせる。
 func contextGraph() *graph.Graph {
-	g := pkgGraph("cmd/app", "cmd/worker", "api", "store", "queue")
-	g.AddNode(graph.Node{ID: "m", Kind: graph.KindModule, Data: &graph.ModuleData{Path: "example.com/shop"}})
+	g := pkgGraph("cmd/app", "cmd/worker", "cmd/admin", "api", "pb", "store", "queue")
+	g.AddNode(graph.Node{ID: "m", Kind: graph.KindModule, Data: &graph.ModuleData{Path: "example.com/shop/v2"}})
 	fn := func(pkg, name string) string {
 		id := "m/" + pkg + "#" + name
 		g.AddNode(graph.Node{ID: id, Kind: graph.KindFunction, Name: name, Data: &graph.DeclData{Package: "m/" + pkg}})
+		return id
+	}
+	file := func(pkg, path string, test bool) string {
+		id := graph.FileID(path)
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindFile, Data: &graph.FileData{Path: path, Test: test}})
+		g.AddEdge(graph.Edge{From: "m/" + pkg, To: id, Kind: graph.EdgeContains})
+		return id
+	}
+	ext := func(id, sig string) string {
+		pkg, name, _ := strings.Cut(id, "#")
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindExternal, Data: &graph.ExternalData{Package: pkg, Name: name, Signature: sig}})
 		return id
 	}
 	for _, d := range []string{"cmd/app", "cmd/worker"} {
 		n, _ := g.Node("m/" + d)
 		n.Data.(*graph.PackageData).Name = "main"
 	}
-	appMain, workerMain := fn("cmd/app", "main"), fn("cmd/worker", "main")
+	appFile := file("cmd/app", "cmd/app/main.go", false)
+	g.AddNode(graph.Node{ID: "m/cmd/app#main", Kind: graph.KindFunction, Name: "main", Location: graph.Location{File: "cmd/app/main.go", StartLine: 1, EndLine: 20}, Data: &graph.DeclData{Package: "m/cmd/app"}})
+	g.AddEdge(graph.Edge{From: appFile, To: "m/cmd/app#main", Kind: graph.EdgeContains})
+	appMain, workerMain := "m/cmd/app#main", fn("cmd/worker", "main")
 	routes, find, consume, notify := fn("api", "Routes"), fn("store", "Find"), fn("queue", "Consume"), fn("queue", "Notify")
+	register, adminServe := fn("pb", "RegisterOrdersServer"), fn("cmd/admin", "Serve")
 	g.AddEdge(graph.Edge{From: appMain, To: routes, Kind: graph.EdgeCalls})
 	g.AddEdge(graph.Edge{From: workerMain, To: consume, Kind: graph.EdgeCalls})
 	g.AddNode(graph.Node{ID: "endpoint:GET /items", Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "GET", Path: "/items", Registrar: routes}})
-	g.AddNode(graph.Node{ID: "database/sql#DB.QueryContext", Kind: graph.KindExternal, Data: &graph.ExternalData{Package: "database/sql", Name: "DB.QueryContext", Standard: true}})
-	g.AddEdge(graph.Edge{From: find, To: "database/sql#DB.QueryContext", Kind: graph.EdgeCalls})
-	// sarama の送る側はインターフェース越しに非公開の型のメソッドが呼ばれるので、呼ばれる側のノードはない
-	g.AddEdge(graph.Edge{From: notify, To: "github.com/IBM/sarama#syncProducer.SendMessage", Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
-	g.AddNode(graph.Node{ID: "github.com/segmentio/kafka-go#Reader.ReadMessage", Kind: graph.KindExternal, Data: &graph.ExternalData{Package: "github.com/segmentio/kafka-go", Name: "Reader.ReadMessage"}})
-	g.AddEdge(graph.Edge{From: consume, To: "github.com/segmentio/kafka-go#Reader.ReadMessage", Kind: graph.EdgeCalls})
+	// CLI のコマンドは、定義の行を含む関数（cmd/app の main）のパッケージで受ける
+	g.AddNode(graph.Node{ID: "command:shop serve", Kind: graph.KindCommand, Location: graph.Location{File: "cmd/app/main.go", StartLine: 5}, Data: &graph.CommandData{Path: "shop serve"}})
+	// gRPC のサービスは、登録の関数を呼ぶすべてのパッケージで受ける
+	g.AddNode(graph.Node{ID: "service:shop.Orders", Kind: graph.KindService, Data: &graph.ServiceData{Name: "shop.Orders", Register: register}})
+	g.AddEdge(graph.Edge{From: appMain, To: register, Kind: graph.EdgeCalls})
+	g.AddEdge(graph.Edge{From: adminServe, To: register, Kind: graph.EdgeCalls})
+
+	g.AddEdge(graph.Edge{From: find, To: ext("database/sql#DB.QueryContext", "func (*sql.DB).QueryContext(...)"), Kind: graph.EdgeCalls})
+	// kafka-go の Writer をリポジトリのインターフェースに入れて送る。値の流れが見えるので呼び出しの辺はできるが、
+	// メソッドはリポジトリから名前で参照されないので、呼ばれる側のノードはない
+	g.AddEdge(graph.Edge{From: notify, To: "github.com/segmentio/kafka-go#Writer.WriteMessages", Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
+	// sarama の ConsumerGroup はインターフェースで、実装の値は sarama の中で作られるので、呼び出しの辺はできない。
+	// ファイルからインターフェースのメソッドへの参照の辺だけがある
+	queueFile := file("queue", "queue/consume.go", false)
+	g.AddEdge(graph.Edge{From: queueFile, To: ext("github.com/IBM/sarama#ConsumerGroup.Consume", "func (sarama.ConsumerGroup).Consume(...) error"), Kind: graph.EdgeReferences})
+	// 型だけの参照と、テストのファイルからの参照は、使い方を表さないので描かない
+	g.AddEdge(graph.Edge{From: queueFile, To: ext("github.com/redis/go-redis/v9#Client", "type redis.Client struct{...}"), Kind: graph.EdgeReferences})
+	testFile := file("queue", "queue/consume_test.go", true)
+	g.AddEdge(graph.Edge{From: testFile, To: ext("os/exec#Command", "func exec.Command(...) *exec.Cmd"), Kind: graph.EdgeReferences})
 	// NATS はつなぐ関数だけを呼ぶので、向きは分からない
 	g.AddEdge(graph.Edge{From: notify, To: "github.com/nats-io/nats.go#Connect", Kind: graph.EdgeCalls})
 	// 表にないパッケージと、リポジトリの中の関数への呼び出しは描かない
@@ -139,53 +197,68 @@ func TestArchitecture_ContextSection(t *testing.T) {
 			rows[b.Cells[0]] = b
 		}
 	}
+	// 中央の箱は、モジュールのパスの最後の要素から /v2 を除いた名前にする
 	want := "flowchart LR\n" +
 		`  n0["データベース"]` + "\n" +
-		`  n1["HTTP のクライアント"]` + "\n" +
-		`  n2["Kafka"]` + "\n" +
-		`  n3["NATS"]` + "\n" +
-		`  n4["コマンドを実行する人"]` + "\n" +
-		`  n5["shop"]` + "\n" +
-		"  n1 --> n5\n" +
-		"  n2 --> n5\n" +
-		"  n4 --> n5\n" +
-		"  n5 --> n0\n" +
-		"  n5 --> n2\n" +
-		"  n5 --> n3\n"
+		`  n1["gRPC のクライアント"]` + "\n" +
+		`  n2["HTTP のクライアント"]` + "\n" +
+		`  n3["Kafka"]` + "\n" +
+		`  n4["NATS"]` + "\n" +
+		`  n5["コマンドを実行する人"]` + "\n" +
+		`  n6["shop"]` + "\n" +
+		"  n1 --> n6\n" +
+		"  n2 --> n6\n" +
+		"  n3 --> n6\n" +
+		"  n5 --> n6\n" +
+		"  n6 --> n0\n" +
+		"  n6 --> n3\n" +
+		"  n6 --> n4\n"
 	if diagram != want {
 		t.Errorf("diagram:\n%s\nwant:\n%s", diagram, want)
 	}
 
-	// 入ってくる相手を先に、呼び出す相手を key の順に並べる
+	// 入口から決めた相手を先に、外部の宣言から決めた相手を key の順に並べる
 	var order []string
 	for _, b := range blocks {
 		if b.Kind == block.Row && !b.Header {
 			order = append(order, b.Cells[0])
 		}
 	}
-	if got := strings.Join(order, ","); got != "HTTP のクライアント,コマンドを実行する人,データベース,Kafka,NATS" {
+	if got := strings.Join(order, ","); got != "HTTP のクライアント,gRPC のクライアント,コマンドを実行する人,データベース,Kafka,NATS" {
 		t.Errorf("rows = %s", got)
 	}
 
 	// cmd/app の main はエンドポイントの登録に届くので、コマンドの入口に数えない
 	op := rows["コマンドを実行する人"]
-	if op.Cells[2] != "`worker.main`" || !slices.Contains(op.Evidence, "m/cmd/worker#main") || slices.Contains(op.Evidence, "m/cmd/app#main") {
+	if op.Cells[2] != "`shop serve`、`worker.main`" || op.Cells[3] != "[m/cmd/app](modules/m/cmd/app/index.md)、[m/cmd/worker](modules/m/cmd/worker/index.md)" ||
+		!slices.Contains(op.Evidence, "command:shop serve") || !slices.Contains(op.Evidence, "m/cmd/worker#main") || slices.Contains(op.Evidence, "m/cmd/app#main") {
 		t.Errorf("operator row = %+v", op)
+	}
+	grpc := rows["gRPC のクライアント"]
+	if grpc.Cells[1] != "入ってくる" || grpc.Cells[2] != "`shop.Orders`（[API 仕様](design/api.md)）" ||
+		grpc.Cells[3] != "[m/cmd/admin](modules/m/cmd/admin/index.md)、[m/cmd/app](modules/m/cmd/app/index.md)" || !slices.Contains(grpc.Evidence, "service:shop.Orders") {
+		t.Errorf("grpc row = %+v", grpc)
 	}
 	http := rows["HTTP のクライアント"]
 	if http.Cells[1] != "入ってくる" || !strings.Contains(http.Cells[2], "`GET /items`（[API 仕様](design/api.md)）") || !strings.Contains(http.Cells[3], "m/api") {
 		t.Errorf("http row = %+v", http)
 	}
 	kafka := rows["Kafka"]
-	if kafka.Cells[1] != "入ってくる、呼び出す" || !strings.Contains(kafka.Cells[3], "m/queue") {
+	if kafka.Cells[1] != "入ってくる、呼び出す" || kafka.Cells[3] != "[m/queue](modules/m/queue/index.md)" {
 		t.Errorf("kafka row = %+v", kafka)
 	}
 	// ノードのある宣言は pkg.go.dev にリンクして根拠にし、ノードのない宣言は呼び出した関数を根拠にする
-	if !strings.Contains(kafka.Cells[2], "[`kafka-go.Reader.ReadMessage`](https://pkg.go.dev/github.com/segmentio/kafka-go#Reader.ReadMessage)") ||
-		!strings.Contains(kafka.Cells[2], "`sarama.syncProducer.SendMessage`") ||
-		!slices.Contains(kafka.Evidence, "github.com/segmentio/kafka-go#Reader.ReadMessage") ||
+	if !strings.Contains(kafka.Cells[2], "[`sarama.ConsumerGroup.Consume`](https://pkg.go.dev/github.com/IBM/sarama#ConsumerGroup.Consume)") ||
+		!strings.Contains(kafka.Cells[2], "`kafka-go.Writer.WriteMessages`") ||
+		!slices.Contains(kafka.Evidence, "github.com/IBM/sarama#ConsumerGroup.Consume") ||
 		!slices.Contains(kafka.Evidence, "m/queue#Notify") {
 		t.Errorf("kafka row = %+v", kafka)
+	}
+	if _, ok := rows["Redis"]; ok {
+		t.Errorf("a type reference made a row: %+v", rows["Redis"])
+	}
+	if _, ok := rows["外部のコマンド"]; ok {
+		t.Errorf("a reference from a test file made a row: %+v", rows["外部のコマンド"])
 	}
 	db := rows["データベース"]
 	if db.Cells[1] != "呼び出す" || !slices.Contains(db.Evidence, "database/sql#DB.QueryContext") || !strings.Contains(db.Cells[3], "m/store") || strings.Contains(db.Cells[3], "m/api") {
@@ -193,7 +266,7 @@ func TestArchitecture_ContextSection(t *testing.T) {
 	}
 	for _, b := range blocks {
 		for _, id := range b.Evidence {
-			if strings.HasPrefix(id, "github.com/IBM/sarama") || strings.HasPrefix(id, "strings#") {
+			if _, ok := g.Node(id); !ok {
 				t.Errorf("evidence %q has no node: %+v", id, b)
 			}
 		}

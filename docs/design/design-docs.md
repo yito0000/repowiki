@@ -84,7 +84,7 @@ CI は当面 GitHub Actions だけに対応する。
 図は、中央にこのリポジトリを一つの箱として置き、入ってくる相手から中央へ、中央から呼び出す相手へ矢印を引く。
 どのパッケージが受け、どのパッケージが呼ぶかは、図の下の表に書く。
 パッケージごとに箱を分けると、データベースを呼ぶパッケージが多いリポジトリでは矢印が増え、全体をつかむための図にならないためである。
-中央の箱の名前は、モジュールが一つならそのパスの最後の要素とし、複数なら「このリポジトリ」とする。
+中央の箱の名前は、モジュールが一つならそのパスの最後の要素（メジャーバージョンの `/v2` などを除く）とし、複数なら「このリポジトリ」とする。
 
 入ってくる相手は、入口のノードから決める。
 
@@ -94,24 +94,37 @@ CI は当面 GitHub Actions だけに対応する。
 | gRPC のクライアント | gRPC のサービス |
 | コマンドを実行する人 | CLI のコマンドと、ほかの入口に届かない `main` 関数（ユースケースの起点と同じ判定） |
 
-呼び出す相手は、リポジトリの関数から外部パッケージの宣言への呼び出しの辺を、呼ばれた宣言のパッケージで分類して決める。
+HTTP や gRPC で呼ぶのが利用者のクライアントか、ほかのサービスかは区別しない。
+呼ぶ側はリポジトリの外にあり、コードからは分からないためである。
+
+呼び出す相手は、外部パッケージの宣言を使う辺を、その宣言のパッケージで分類して決める。
 分類の表は repowiki が持ち、LLM には判断させない。
-テストの呼び出しは呼び出しグラフに入らないので、図にも入らない。
+使う辺には次の二つを数える。
+
+- **呼び出しの辺**：リポジトリの関数から外部の関数やメソッドへの辺。インターフェースを通して外部の型のメソッドが呼ばれる場合も、具体的な値の流れが見えれば辺ができる。その行き先の宣言はノードにないことがあるので、辺の行き先の ID からパッケージと名前を読み、呼び出した関数を根拠にする
+- **参照の辺**：テストでないファイルから外部の関数やメソッドへの辺。外部のインターフェースのメソッド（sarama の `ConsumerGroup.Consume` など）を呼んでも、実装の値が外部パッケージの中で作られると、呼び出しの辺はできない。参照の辺はこの場合にも残るので、呼び出しの辺を補う。型の参照は、フィールドの型に持つだけのパッケージも拾うので数えない
+
+テストの呼び出しは呼び出しグラフに入らず、テストのファイルからの参照も数えないので、図には入らない。
 
 | 相手 | 呼ばれた宣言 |
 | --- | --- |
-| データベース | `database/sql`、pgx、sqlx、GORM、bun、MongoDB、gocql のパッケージの宣言 |
+| データベース | `database/sql`、pgx、sqlx、GORM、bun、gocql のパッケージの宣言と、MongoDB の `mongo` のパッケージの宣言 |
 | Redis、Memcached | go-redis、redigo、gomemcache のパッケージの宣言 |
 | Kafka、NATS、RabbitMQ | kafka-go、sarama、confluent-kafka-go、nats.go、amqp091-go、streadway/amqp のパッケージの宣言 |
-| HTTP の API | `net/http` の送る関数（`Get`、`Post`、`PostForm`、`Head` と、`Client` の同名のメソッドと `Do`）、resty のパッケージの宣言 |
+| HTTP の API | `net/http` の送る関数（`Get`、`Post`、`PostForm`、`Head` と、`Client` の同名のメソッドと `Do`）、`net/http/httputil` の `NewSingleHostReverseProxy`、resty のパッケージの宣言 |
 | gRPC のサーバ | `google.golang.org/grpc` の `Dial`、`DialContext`、`NewClient` |
 | メールサーバ | `net/smtp` の `SendMail`、`Dial` |
 | 外部のコマンド | `os/exec` の `Command`、`CommandContext` |
 | AWS、Google Cloud のサービス | `aws-sdk-go` と `aws-sdk-go-v2` の `service/<名前>`、`cloud.google.com/go/<名前>` のパッケージの宣言。相手の名前に `<名前>` を添える |
 
+表のパスの下にあっても、外部と通信しない補助のパッケージ（値の型の `database/sql/driver`、pgx の `pgtype`、Google Cloud の `civil`、`internal`、`auth`、`iam`、`longrunning`、`compute/metadata`、`rpcreplay`）は分類しない。
+値の型だけを使うパッケージ（日付の型や ID の型を持つだけの DTO など）を、データベースやクラウドのサービスを呼ぶものとして描かないためである。
+
 キュー（Kafka、NATS、RabbitMQ と、AWS の SQS、SNS、Kinesis、Google Cloud の Pub/Sub）は、リクエストが届く元にも、送る先にもなる。
 そこで、呼ばれた宣言の名前（メソッドなら型名を除いた部分）で向きを決める。
-`Consume`、`Subscribe`、`Receive`、`Read`、`Fetch`、`Poll` で始まればキューから中央へ、`Publish`、`Produce`、`Send`、`Write` で始まれば中央からキューへ矢印を引く。
+`Consume`、`Subscribe`、`Receive`、`ReadMessage`、`ReadBatch`、`Fetch`、`Poll`、`GetRecords` で始まるか、`Subscribe` か `Consume` を含めば（`QueueSubscribe`、`PullSubscribe`）、キューから中央へ矢印を引く。
+`Publish`、`Produce`、`Send`、`Write`、`PutRecord` で始まれば、中央からキューへ矢印を引く。
+`Read` だけを語にしないのは、メタデータを読む名前（kafka-go の `ReadPartitions`）も拾うためである。
 どちらにも当たらない宣言（クライアントを作る関数など）だけを呼んでいれば、つながっていることしか分からないので、中央からキューへの矢印を引く。
 
 接続先そのもの（ホスト名、どのデータベースか、どの API か）は読まない。
