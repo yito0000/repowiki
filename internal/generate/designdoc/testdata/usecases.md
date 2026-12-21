@@ -7,17 +7,11 @@
 ```mermaid
 sequenceDiagram
   participant p0 as GET /deep
-  participant p1 as api.handler.deep
-  participant p2 as deep.D1
-  participant p3 as deep.D2
-  participant p4 as deep.D3
-  participant p5 as deep.D4
+  participant p1 as api
+  participant p2 as deep
   p0->>p1: deep
   p1->>p2: D1
-  p2->>p3: D2
-  p3->>p4: D3
-  p4->>p5: D4
-  Note over p5: 以下省略
+  Note over p2: 以下省略
 ```
 
 ## POST /orders
@@ -27,24 +21,12 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant p0 as POST /orders
-  participant p1 as api.handler.create
-  participant p2 as order.Service.Create
-  participant p3 as order.Order.Validate
-  participant p4 as errors.New
-  participant p5 as store.memStore.Save
-  participant p6 as store.sqlStore.Save
-  participant p7 as sql.DB.ExecContext
-  participant p8 as http.Error
-  participant p9 as http.Request.Context
+  participant p1 as api
+  participant p2 as order
+  participant p3 as store
   p0->>p1: create
   p1->>p2: Create
-  p2->>p3: Validate
-  p3->>p4: New
-  p2-->>p5: Save
-  p2-->>p6: Save
-  p6->>p7: ExecContext
-  p1->>p8: Error
-  p1->>p9: Context
+  p2-->>p3: Save
 ```
 
 ## PUT /orders/{id}
@@ -52,24 +34,12 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant p0 as PUT /orders/{id}
-  participant p1 as api.handler.update
-  participant p2 as order.Service.Update
-  participant p3 as order.Order.Validate
-  participant p4 as errors.New
-  participant p5 as store.memStore.Save
-  participant p6 as store.sqlStore.Save
-  participant p7 as sql.DB.ExecContext
-  participant p8 as http.Error
-  participant p9 as http.Request.Context
+  participant p1 as api
+  participant p2 as order
+  participant p3 as store
   p0->>p1: update
   p1->>p2: Update
-  p2->>p3: Validate
-  p3->>p4: New
-  p2-->>p5: Save
-  p2-->>p6: Save
-  p6->>p7: ExecContext
-  p1->>p8: Error
-  p1->>p9: Context
+  p2-->>p3: Save
 ```
 
 ## main（cmd/tool）
@@ -77,8 +47,8 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant p0 as main（cmd/tool）
-  participant p1 as tool.main
-  participant p2 as deep.D7
+  participant p1 as cmd/tool
+  participant p2 as deep
   p0->>p1: main
   p1->>p2: D7
 ```

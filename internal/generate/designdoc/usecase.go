@@ -23,9 +23,9 @@ type UseCase struct {
 	Title string
 	// Start は起点の関数。
 	Start string
-	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
+	// Calls は辿った呼び出しの辺を、辿った順に並べたもの。図に描くのは、このうちパッケージをまたぐ辺だけである。
 	Calls []graph.Edge
-	// Funcs は図に描いた関数（起点を含む、辿った順）。外部の関数も含む。
+	// Funcs は辿った関数（起点を含む、辿った順）。外部の関数も含む。
 	Funcs []string
 	// Truncated は上限の深さにあって、その先の呼び出しを描かなかった関数。
 	Truncated []string
@@ -266,7 +266,7 @@ func isCandidate(e graph.Edge) bool {
 	return d.Candidate
 }
 
-// trace は起点から深さの上限まで呼び出しを辿り、図に描く辺を決める。関数は一度だけ展開し、外部の関数は展開しない。
+// trace は起点から深さの上限まで呼び出しを辿る。関数は一度だけ展開し、外部の関数は展開しない。
 func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	expanded := map[string]bool{}
 	inFuncs := map[string]bool{}
@@ -350,33 +350,72 @@ func UseCasesPage(in UseCasesInput) *Page {
 	return p
 }
 
-// sequence はユースケースのシーケンス図を書き出す。
+// sequence はユースケースのシーケンス図を書き出す。参加者は入口と、リポジトリ内のパッケージである。
+// 矢印はパッケージをまたぐ呼び出しだけを、辿った順に描く。外部の関数への呼び出しと同じパッケージの中の呼び出しは描かず、
+// 両端と名前と線の種類が同じ矢印は最初の一つだけを描く。「以下省略」は、その先を描かなかった関数を含むパッケージに一つだけ添える。
 func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
+	pkgOf := map[string]string{} // 関数の ID → パッケージのノード ID。宣言の属性を持つリポジトリ内の関数だけを入れる
+	for _, f := range u.Funcs {
+		if n, ok := g.Node(f); ok {
+			if dd, ok := graph.Data[*graph.DeclData](n); ok {
+				pkgOf[f] = dd.Package
+			}
+		}
+	}
 	entry := "entry:" + u.ID
 	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
-	for _, f := range u.Funcs {
-		parts = append(parts, mermaid.Participant{ID: f, Label: funcLabel(g, f)})
+	inParts := map[string]bool{entry: true}
+	drawn := map[mermaid.Message]bool{}
+	var msgs []mermaid.Message
+	draw := func(m mermaid.Message) {
+		if m.From == "" || m.To == "" || m.From == m.To || drawn[m] {
+			return
+		}
+		drawn[m] = true
+		msgs = append(msgs, m)
+		for _, id := range []string{m.From, m.To} {
+			if !inParts[id] {
+				inParts[id] = true
+				parts = append(parts, mermaid.Participant{ID: id, Label: packageLabel(g, id)})
+			}
+		}
 	}
-	msgs := []mermaid.Message{{From: entry, To: u.Start, Label: shortFunc(g, u.Start)}}
 	truncated := map[string]bool{}
 	for _, t := range u.Truncated {
 		truncated[t] = true
 	}
 	noted := map[string]bool{}
-	for _, e := range u.Calls {
-		msgs = append(msgs, mermaid.Message{From: e.From, To: e.To, Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
-		if truncated[e.To] && !noted[e.To] {
-			noted[e.To] = true
-			msgs = append(msgs, mermaid.Message{From: e.To, Note: lang.T("以下省略")})
+	note := func(f string) {
+		// 参加者にならなかったパッケージへの注記は、SequenceDiagramOf が描かない
+		if p := pkgOf[f]; truncated[f] && p != "" && !noted[p] {
+			noted[p] = true
+			msgs = append(msgs, mermaid.Message{From: p, Note: lang.T("以下省略")})
 		}
 	}
-	if truncated[u.Start] {
-		msgs = append(msgs, mermaid.Message{From: u.Start, Note: lang.T("以下省略")})
+	draw(mermaid.Message{From: entry, To: pkgOf[u.Start], Label: shortFunc(g, u.Start)})
+	for _, e := range u.Calls {
+		draw(mermaid.Message{From: pkgOf[e.From], To: pkgOf[e.To], Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
+		note(e.To)
 	}
+	note(u.Start)
 	return mermaid.SequenceDiagramOf(parts, msgs)
 }
 
-// funcLabel は参加者の名前。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。
+// packageLabel はシーケンス図の参加者にするパッケージの名前。リポジトリのルートからの相対ディレクトリにし、ルートのパッケージはパッケージ名にする。
+// インポートパスの末尾の要素だけでは、cmd/seed（package main）と seed のように別のパッケージが同じ名前になる。
+func packageLabel(g *graph.Graph, id string) string {
+	n, _ := g.Node(id)
+	pd, _ := graph.Data[*graph.PackageData](n)
+	if pd == nil {
+		return path.Base(id)
+	}
+	if d := packageDirLabel(n); d != "." {
+		return d
+	}
+	return pd.Name
+}
+
+// funcLabel は関数の表示名。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。
 func funcLabel(g *graph.Graph, id string) string {
 	if n, ok := g.Node(id); ok && n.Kind != graph.KindExternal {
 		if dd, ok := graph.Data[*graph.DeclData](n); ok {

@@ -65,64 +65,7 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:1c8a0688456b68f870bf5d043229ff779f76cbb76220e3bcf788bdfc0c288a8c",
-      "kind": "sequenceDiagram",
-      "nodes": [
-        {
-          "alias": "p0",
-          "id": "entry:http:example.com/httpapi#routes GET /orders",
-          "label": "GET /orders"
-        },
-        {
-          "alias": "p1",
-          "id": "example.com/httpapi/api#orders.List",
-          "label": "api.orders.List"
-        },
-        {
-          "alias": "p2",
-          "id": "encoding/json#Encoder.Encode",
-          "label": "json.Encoder.Encode"
-        },
-        {
-          "alias": "p3",
-          "id": "encoding/json#NewEncoder",
-          "label": "json.NewEncoder"
-        }
-      ],
-      "lines": [
-        {
-          "text": "sequenceDiagram"
-        },
-        {
-          "text": "  participant p0 as GET /orders",
-          "node": "p0"
-        },
-        {
-          "text": "  participant p1 as api.orders.List",
-          "node": "p1"
-        },
-        {
-          "text": "  participant p2 as json.Encoder.Encode",
-          "node": "p2"
-        },
-        {
-          "text": "  participant p3 as json.NewEncoder",
-          "node": "p3"
-        },
-        {
-          "text": "  p0->>p1: List"
-        },
-        {
-          "text": "  p1->>p2: Encode"
-        },
-        {
-          "text": "  p1->>p3: NewEncoder"
-        }
-      ]
-    },
-    {
-      "page": "design/usecases.md",
-      "hash": "sha256:4b7c7a11c1a8ecc6b7f8bc974698b4b8e1a4826276e799fc8ccd4f4c9de8d74b",
+      "hash": "sha256:0586894e081f154c3f95cb1e15402ed66f31a3c3b2c55a73a0bad3104f1da50c",
       "kind": "sequenceDiagram",
       "nodes": [
         {
@@ -132,23 +75,8 @@
         },
         {
           "alias": "p1",
-          "id": "example.com/httpapi/api#orders.Create",
-          "label": "api.orders.Create"
-        },
-        {
-          "alias": "p2",
-          "id": "encoding/json#Decoder.Decode",
-          "label": "json.Decoder.Decode"
-        },
-        {
-          "alias": "p3",
-          "id": "encoding/json#NewDecoder",
-          "label": "json.NewDecoder"
-        },
-        {
-          "alias": "p4",
-          "id": "net/http#Error",
-          "label": "http.Error"
+          "id": "example.com/httpapi/api",
+          "label": "api"
         }
       ],
       "lines": [
@@ -160,71 +88,17 @@
           "node": "p0"
         },
         {
-          "text": "  participant p1 as api.orders.Create",
+          "text": "  participant p1 as api",
           "node": "p1"
-        },
-        {
-          "text": "  participant p2 as json.Decoder.Decode",
-          "node": "p2"
-        },
-        {
-          "text": "  participant p3 as json.NewDecoder",
-          "node": "p3"
-        },
-        {
-          "text": "  participant p4 as http.Error",
-          "node": "p4"
         },
         {
           "text": "  p0->>p1: Create"
-        },
-        {
-          "text": "  p1->>p2: Decode"
-        },
-        {
-          "text": "  p1->>p3: NewDecoder"
-        },
-        {
-          "text": "  p1->>p4: Error"
         }
       ]
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:7bdcf926f67ae9a9044d36e53fa03b78e81abde5d954e785e5d45ea138176cf4",
-      "kind": "sequenceDiagram",
-      "nodes": [
-        {
-          "alias": "p0",
-          "id": "entry:http:example.com/httpapi#main GET /healthz",
-          "label": "GET /healthz"
-        },
-        {
-          "alias": "p1",
-          "id": "example.com/httpapi/api#Health",
-          "label": "api.Health"
-        }
-      ],
-      "lines": [
-        {
-          "text": "sequenceDiagram"
-        },
-        {
-          "text": "  participant p0 as GET /healthz",
-          "node": "p0"
-        },
-        {
-          "text": "  participant p1 as api.Health",
-          "node": "p1"
-        },
-        {
-          "text": "  p0->>p1: Health"
-        }
-      ]
-    },
-    {
-      "page": "design/usecases.md",
-      "hash": "sha256:ca210312c67c6b04490821a92915963feebeafab3647adbb098f76db02931059",
+      "hash": "sha256:588414c15a9306ccb80ebdb1924e14caebebef447d44506282e274c4d2c3b6d7",
       "kind": "sequenceDiagram",
       "nodes": [
         {
@@ -234,18 +108,8 @@
         },
         {
           "alias": "p1",
-          "id": "example.com/httpapi/legacy#Handler",
-          "label": "legacy.Handler"
-        },
-        {
-          "alias": "p2",
-          "id": "net/http#NewServeMux",
-          "label": "http.NewServeMux"
-        },
-        {
-          "alias": "p3",
-          "id": "net/http#ServeMux.HandleFunc",
-          "label": "http.ServeMux.HandleFunc"
+          "id": "example.com/httpapi/legacy",
+          "label": "legacy"
         }
       ],
       "lines": [
@@ -257,25 +121,77 @@
           "node": "p0"
         },
         {
-          "text": "  participant p1 as legacy.Handler",
+          "text": "  participant p1 as legacy",
           "node": "p1"
         },
         {
-          "text": "  participant p2 as http.NewServeMux",
-          "node": "p2"
-        },
-        {
-          "text": "  participant p3 as http.ServeMux.HandleFunc",
-          "node": "p3"
-        },
-        {
           "text": "  p0->>p1: Handler"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:b180138dc34f2e47234b7d558a5d08fd16025cf587981d5f95777d92ce5c8ce5",
+      "kind": "sequenceDiagram",
+      "nodes": [
+        {
+          "alias": "p0",
+          "id": "entry:http:example.com/httpapi#main GET /healthz",
+          "label": "GET /healthz"
         },
         {
-          "text": "  p1->>p2: NewServeMux"
+          "alias": "p1",
+          "id": "example.com/httpapi/api",
+          "label": "api"
+        }
+      ],
+      "lines": [
+        {
+          "text": "sequenceDiagram"
         },
         {
-          "text": "  p1->>p3: HandleFunc"
+          "text": "  participant p0 as GET /healthz",
+          "node": "p0"
+        },
+        {
+          "text": "  participant p1 as api",
+          "node": "p1"
+        },
+        {
+          "text": "  p0->>p1: Health"
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:b4cd9810bb3a8562d4da753541c51bfd1c4aa0b97e62b35d1f31e0f9005c8c44",
+      "kind": "sequenceDiagram",
+      "nodes": [
+        {
+          "alias": "p0",
+          "id": "entry:http:example.com/httpapi#routes GET /orders",
+          "label": "GET /orders"
+        },
+        {
+          "alias": "p1",
+          "id": "example.com/httpapi/api",
+          "label": "api"
+        }
+      ],
+      "lines": [
+        {
+          "text": "sequenceDiagram"
+        },
+        {
+          "text": "  participant p0 as GET /orders",
+          "node": "p0"
+        },
+        {
+          "text": "  participant p1 as api",
+          "node": "p1"
+        },
+        {
+          "text": "  p0->>p1: List"
         }
       ]
     }
