@@ -31,7 +31,7 @@ type UseCase struct {
 	Truncated []string
 }
 
-// Evidence は図の根拠のノード ID（入口と、図に描いたリポジトリ内の関数）。
+// Evidence は図の根拠のノード ID（入口と、辿った関数のうちリポジトリ内のもの）。同じパッケージの中の呼び出し先のように、矢印を描かない関数も含む。
 func (u UseCase) Evidence(g *graph.Graph) []string {
 	ev := []string{u.ID}
 	for _, f := range u.Funcs {
