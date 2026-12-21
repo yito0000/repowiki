@@ -157,6 +157,14 @@ func TestUseCasesPage_Golden(t *testing.T) {
 			t.Errorf("lines = %q, want %q", lines, want)
 		}
 	})
+	t.Run("深さ 1 では起点のハンドラの以下省略が api に添えられる", func(t *testing.T) {
+		md := block.Write(UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 1}).Blocks)
+		_, lines := seqOf(section(md, "GET /deep"))
+		want := []string{"GET /deep ->> api: deep", "Note over api: 以下省略"}
+		if !slices.Equal(lines, want) {
+			t.Errorf("lines = %q, want %q", lines, want)
+		}
+	})
 	t.Run("--no-llm では説明がなくシーケンス図だけが載る", func(t *testing.T) {
 		md := block.Write(UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 5}).Blocks)
 		if strings.Contains(md, "注文を検証してから") || !strings.Contains(md, "sequenceDiagram") {
@@ -283,5 +291,19 @@ func TestUseCasesPage_RootPackage(t *testing.T) {
 	wantLines := []string{"flagvars ->> main: main"}
 	if !slices.Equal(parts, wantParts) || !slices.Equal(lines, wantLines) {
 		t.Errorf("participants = %q, want %q\nlines = %q, want %q", parts, wantParts, lines, wantLines)
+	}
+}
+
+// TestUseCasesPage_OneNotePerPackage は、同じパッケージの二つの関数がどちらも深さの上限にあるとき、
+// 「以下省略」がそのパッケージに一つだけ添えられることを確かめる。
+func TestUseCasesPage_OneNotePerPackage(t *testing.T) {
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: filepath.Join("testdata", "notes")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, lines := seqOf(block.Write(UseCasesPage(UseCasesInput{Graph: res.Graph, Links: nopLinks{}, Depth: 2}).Blocks))
+	want := []string{"main（cmd/pair） ->> cmd/pair: main", "cmd/pair ->> step: A", "Note over step: 以下省略", "cmd/pair ->> step: B"}
+	if !slices.Equal(lines, want) {
+		t.Errorf("lines = %q, want %q", lines, want)
 	}
 }
