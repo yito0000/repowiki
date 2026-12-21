@@ -113,11 +113,11 @@ func Build(o Options) (*Result, error) {
 			body += "<section class=\"page-list\">\n<h2 id=\"all-pages\">" + lang.T("ページの一覧") + "</h2>\n" + pageTree(".", built, titles, "") + "</section>\n"
 			c.toc = append(c.toc, tocEntry{level: 2, id: "all-pages", text: lang.T("ページの一覧")})
 		}
-		res.Files[HTMLPath(p)] = []byte(document(lang, p, titles[p], body, pageTree(path.Dir(p), built, titles, p), c.toc))
+		res.Files[HTMLPath(p)] = []byte(document(lang, p, titles[p], body, pageTree(path.Dir(p), built, titles, p), c.toc, c.marked))
 	}
 	if _, ok := parsed["index.md"]; !ok {
 		body := "<h1 id=\"all-pages\">" + lang.T("ページの一覧") + "</h1>\n<section class=\"page-list\">\n" + pageTree(".", built, titles, "") + "</section>\n"
-		res.Files["index.html"] = []byte(document(lang, "index.md", lang.T("ページの一覧"), body, pageTree(".", built, titles, "index.md"), nil))
+		res.Files["index.html"] = []byte(document(lang, "index.md", lang.T("ページの一覧"), body, pageTree(".", built, titles, "index.md"), nil, false))
 	}
 	return res, nil
 }
@@ -141,26 +141,40 @@ type tocEntry struct {
 // EvidenceStorageKey は、印と根拠を見せるかの選択を保存する localStorage のキー。値は "shown" か "hidden"。
 const EvidenceStorageKey = "repowiki.evidence"
 
-// evidenceScript は、保存した選択を読んで html 要素の data-evidence を決める。選択がなければ隠す。
-// localStorage を使えない（file:// で禁じられている、容量がない）ときも隠し、ボタンでの切り替えだけを働かせる。
-const evidenceScript = `<script>(function(){var v="hidden";try{if(localStorage.getItem("` + EvidenceStorageKey + `")==="shown"){v="shown"}}catch(e){}document.documentElement.setAttribute("data-evidence",v)})();</script>`
+// evidenceScript は、保存した選択を読んで html 要素の data-evidence とボタンの aria-pressed を決め、ボタンで切り替える。
+// 選択がなければ隠す。localStorage を使えない（禁じられている、容量がない）ときも隠し、保存せずに切り替えだけを働かせる。
+// ほかのタブでの選択（storage）と、戻る操作で bfcache から復元したページ（pageshow）にも、保存した選択を当て直す。
+const evidenceScript = `(function(){var k="` + EvidenceStorageKey + `",r=document.documentElement,b=document.getElementById("evidence-toggle");` +
+	`function saved(){try{return localStorage.getItem(k)==="shown"}catch(e){return false}}` +
+	`function apply(s){r.setAttribute("data-evidence",s?"shown":"hidden");b.setAttribute("aria-pressed",s?"true":"false")}` +
+	`apply(saved());` +
+	`b.addEventListener("click",function(){var s=r.getAttribute("data-evidence")!=="shown";apply(s);try{localStorage.setItem(k,s?"shown":"hidden")}catch(e){}});` +
+	`addEventListener("storage",function(e){if(e.key===k||e.key===null){apply(saved())}});` +
+	`addEventListener("pageshow",function(e){if(e.persisted){apply(saved())}})})();`
 
 // document はページの HTML の全体を組み立てる。page は wiki の出力先からのパスで、資源への相対パスの計算に使う。
 // tree は左に置くページの一覧、toc は右に置くページの中の目次（h2 と h3）。
+// toggle は、LLM の判断か文書の記載の印があるページで、印と根拠の表示を切り替えるボタンを置くかを示す。
 // html 要素の lang は、viewer.js が図の操作のラベルの言語を決めるのにも使う。
-func document(lang i18n.Lang, page, title, body, tree string, toc []tocEntry) string {
+func document(lang i18n.Lang, page, title, body, tree string, toc []tocEntry, toggle bool) string {
 	up := strings.Repeat("../", strings.Count(page, "/"))
 	var sb strings.Builder
 	sb.WriteString("<!doctype html>\n<html lang=\"" + string(lang) + "\">\n<head>\n<meta charset=\"utf-8\">\n")
 	sb.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	sb.WriteString("<title>" + html.EscapeString(plainText(title)) + "</title>\n")
-	// 印と根拠を見せるかを、本文を描く前に html 要素の data-evidence に決める（viewer.js は本文の後に読むので、そこで決めると一瞬だけ違う表示が出る）。
-	// JavaScript が動かなければ属性が付かず、印と根拠はすべて見え、切り替えのボタンは隠れる。
-	sb.WriteString(evidenceScript + "\n")
 	sb.WriteString("<link rel=\"stylesheet\" href=\"" + up + "assets/viewer.css?v=" + assetVersion + "\">\n</head>\n<body>\n")
 	sb.WriteString("<header class=\"top\"><button type=\"button\" class=\"nav-toggle\" aria-label=\"" + lang.T("ページの一覧") + "\" aria-controls=\"site-nav\" aria-expanded=\"false\">☰</button>" +
-		"<a class=\"home\" href=\"" + up + "index.html\">" + lang.T("トップ") + "</a> <span class=\"path\">" + html.EscapeString(page) + "</span>" +
-		"<button type=\"button\" class=\"evidence-toggle\" aria-pressed=\"false\">" + lang.T("印と根拠を表示") + "</button></header>\n")
+		"<a class=\"home\" href=\"" + up + "index.html\">" + lang.T("トップ") + "</a> <span class=\"path\">" + html.EscapeString(page) + "</span>")
+	if toggle {
+		sb.WriteString("<button type=\"button\" class=\"evidence-toggle\" id=\"evidence-toggle\" aria-pressed=\"false\">" + lang.T("印と根拠を表示") + "</button>")
+	}
+	sb.WriteString("</header>\n")
+	if toggle {
+		// 本文より前で、印と根拠を見せるかを決め、ボタンを働かせる。viewer.js は本文と mermaid.min.js の後に読むので、
+		// そこで決めると一瞬だけ違う表示が出て、読み終えるまでボタンが効かない。
+		// JavaScript が動かなければ data-evidence が付かず、印と根拠はすべて見え、ボタンは隠れる（viewer.css）。
+		sb.WriteString("<script>" + evidenceScript + "</script>\n")
+	}
 	sb.WriteString("<div class=\"layout\">\n<nav class=\"site-nav\" id=\"site-nav\" aria-label=\"" + lang.T("ページの一覧") + "\">\n" + tree + "</nav>\n")
 	sb.WriteString("<main>\n" + body + "</main>\n")
 	// 同じ文言の h3（「この規則を通るユースケース」など）は節ごとに繰り返されるので、目次には載せない
@@ -283,6 +297,8 @@ type converter struct {
 	res      *Result
 	ids      map[string]int
 	toc      []tocEntry
+	// marked は、LLM の判断か文書の記載の印を付けたブロックがあったかを示す（印と根拠の切り替えのボタンを置くか）。
+	marked bool
 }
 
 // mark はブロックの根拠の種類の印を返す。事実のブロックには付けない。記録のないブロックは数える。
@@ -294,8 +310,10 @@ func (c *converter) mark(b block.Block) (class, label string) {
 	}
 	switch eb.Basis {
 	case string(block.Judgment):
+		c.marked = true
 		return "judgment", c.res.Lang.T("LLM の判断")
 	case string(block.Doc):
+		c.marked = true
 		return "doc", c.res.Lang.T("文書の記載")
 	}
 	return "", ""
