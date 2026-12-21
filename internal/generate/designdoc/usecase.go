@@ -317,6 +317,8 @@ type UseCasesInput struct {
 	// Descriptions はユースケースの ID ごとの流れの説明。nil なら（--no-llm）シーケンス図だけを載せる。
 	Descriptions map[string][]llm.Block
 	LLMBlock     func(from string, b llm.Block) block.Block
+	// PackagePage はパッケージのノード ID から、そのパッケージのページのパスを返す。nil なら参加者にページを付けない。
+	PackagePage func(pkgID string) string
 }
 
 // UseCasesPage はユースケースのページを組み立てる。入口が一つもなければ nil を返す。
@@ -345,7 +347,7 @@ func UseCasesPage(in UseCasesInput) *Page {
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
 			}
 		}
-		p.diagram(sequence(lang, g, u), u.Evidence(g)...)
+		p.diagram(sequence(lang, g, u, in.PackagePage), u.Evidence(g)...)
 	}
 	return p
 }
@@ -353,7 +355,8 @@ func UseCasesPage(in UseCasesInput) *Page {
 // sequence はユースケースのシーケンス図を書き出す。参加者は入口と、リポジトリ内のパッケージである。
 // 矢印はパッケージをまたぐ呼び出しだけを、辿った順に描く。外部の関数への呼び出しと同じパッケージの中の呼び出しは描かず、
 // 両端と名前と線の種類が同じ矢印は最初の一つだけを描く。「以下省略」は、その先を描かなかった関数を含むパッケージに一つだけ添える。
-func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
+// pkgPage が nil でなければ、パッケージの参加者にそのパッケージのページを付ける。
+func sequence(lang i18n.Lang, g *graph.Graph, u UseCase, pkgPage func(pkgID string) string) mermaid.Diagram {
 	pkgOf := map[string]string{} // 関数の ID → パッケージのノード ID。宣言の属性を持つリポジトリ内の関数だけを入れる
 	for _, f := range u.Funcs {
 		if n, ok := g.Node(f); ok {
@@ -376,7 +379,11 @@ func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
 		for _, id := range []string{m.From, m.To} {
 			if !inParts[id] {
 				inParts[id] = true
-				parts = append(parts, mermaid.Participant{ID: id, Label: packageLabel(g, id)})
+				pt := mermaid.Participant{ID: id, Label: packageLabel(g, id)}
+				if pkgPage != nil {
+					pt.Page = pkgPage(id)
+				}
+				parts = append(parts, pt)
 			}
 		}
 	}

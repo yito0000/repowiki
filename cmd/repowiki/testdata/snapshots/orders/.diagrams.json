@@ -126,17 +126,20 @@
         {
           "alias": "p1",
           "id": "example.com/orders/cmd/seed",
-          "label": "cmd/seed"
+          "label": "cmd/seed",
+          "page": "modules/example.com/orders/pkg/cmd/seed/index.md"
         },
         {
           "alias": "p2",
           "id": "example.com/orders/seed",
-          "label": "seed"
+          "label": "seed",
+          "page": "modules/example.com/orders/pkg/seed/index.md"
         },
         {
           "alias": "p3",
           "id": "example.com/orders/store",
-          "label": "store"
+          "label": "store",
+          "page": "modules/example.com/orders/pkg/store/index.md"
         }
       ],
       "lines": [

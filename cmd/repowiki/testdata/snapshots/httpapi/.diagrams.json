@@ -76,7 +76,8 @@
         {
           "alias": "p1",
           "id": "example.com/httpapi/api",
-          "label": "api"
+          "label": "api",
+          "page": "modules/example.com/httpapi/pkg/api/index.md"
         }
       ],
       "lines": [
@@ -109,7 +110,8 @@
         {
           "alias": "p1",
           "id": "example.com/httpapi/legacy",
-          "label": "legacy"
+          "label": "legacy",
+          "page": "modules/example.com/httpapi/pkg/legacy/index.md"
         }
       ],
       "lines": [
@@ -142,7 +144,8 @@
         {
           "alias": "p1",
           "id": "example.com/httpapi/api",
-          "label": "api"
+          "label": "api",
+          "page": "modules/example.com/httpapi/pkg/api/index.md"
         }
       ],
       "lines": [
@@ -175,7 +178,8 @@
         {
           "alias": "p1",
           "id": "example.com/httpapi/api",
-          "label": "api"
+          "label": "api",
+          "page": "modules/example.com/httpapi/pkg/api/index.md"
         }
       ],
       "lines": [

@@ -3,6 +3,7 @@ package designdoc
 import (
 	"bytes"
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/generate/block"
+	"github.com/yito0000/repowiki/internal/generate/mermaid"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/graph/registry"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
@@ -305,5 +307,35 @@ func TestUseCasesPage_OneNotePerPackage(t *testing.T) {
 	want := []string{"main（cmd/pair） ->> cmd/pair: main", "cmd/pair ->> step: A", "Note over step: 以下省略", "cmd/pair ->> step: B"}
 	if !slices.Equal(lines, want) {
 		t.Errorf("lines = %q, want %q", lines, want)
+	}
+}
+
+// TestUseCasesPage_ParticipantPages は、パッケージの参加者にパッケージのページが付き、入口の参加者には付かないことを確かめる。
+// 参加者のパッケージは図の根拠に入らないので、HTML の図でノードからページへ移るには、このページが要る。
+func TestUseCasesPage_ParticipantPages(t *testing.T) {
+	g := usecaseGraph(t)
+	p := UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 5,
+		PackagePage: func(id string) string { return "modules/" + id + "/index.md" }})
+	var d *mermaid.Diagram
+	for i, b := range p.Blocks {
+		if b.Kind == block.Heading && b.Text == "POST /orders" {
+			d = p.Blocks[i+1].Diagram
+		}
+	}
+	if d == nil {
+		t.Fatal("no diagram for POST /orders")
+	}
+	pages := map[string]string{}
+	for _, n := range d.Nodes {
+		pages[n.Label] = n.Page
+	}
+	want := map[string]string{
+		"POST /orders": "",
+		"api":          "modules/" + shopAPI + "/index.md",
+		"order":        "modules/" + shopOrder + "/index.md",
+		"store":        "modules/" + shopStore + "/index.md",
+	}
+	if !maps.Equal(pages, want) {
+		t.Errorf("pages = %v, want %v", pages, want)
 	}
 }
