@@ -194,7 +194,6 @@ func Architecture(in ArchitectureInput) *Page {
 		all = append(all, n.ID)
 	}
 	p.heading(1, lang.T("アーキテクチャ設計"))
-	p.para(lang.T("パッケージの import の関係から、リポジトリの構成と依存の向きを示す。"), all...)
 
 	pkgLink := func(n graph.Node) string {
 		pd, _ := graph.Data[*graph.PackageData](n)
@@ -204,6 +203,20 @@ func Architecture(in ArchitectureInput) *Page {
 	for _, n := range pkgs {
 		byID[n.ID] = n
 	}
+
+	// 冒頭の段落は、システムの外側の節を書いたかで変える
+	outside := &Page{Path: p.Path}
+	text := lang.T("パッケージの import の関係から、リポジトリの構成と依存の向きを示す。")
+	if outside.contextSection(g, in.Links, func(id string) string {
+		if n, ok := byID[id]; ok {
+			return pkgLink(n)
+		}
+		return code(id)
+	}) {
+		text = lang.T("このリポジトリに入ってくる相手と、このリポジトリが呼び出す相手を示し、パッケージの import の関係から、リポジトリの構成と依存の向きを示す。")
+	}
+	p.para(text, all...)
+	p.Blocks = append(p.Blocks, outside.Blocks...)
 
 	var comps []unit
 	if in.Components != nil {

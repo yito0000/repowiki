@@ -27,14 +27,7 @@ var rfcRe = regexp.MustCompile(`\bRFC ?(\d{3,5})\b`)
 // 公開されないと判定した import による登録は載せず、パッケージのページの注意点に任せる。
 func API(in APIInput) *Page {
 	g := in.Graph
-	var endpoints []graph.Node
-	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
-		d, ok := graph.Data[*graph.EndpointData](n)
-		if !ok || (d.ViaImport && d.Exposure == graph.NotExposed) {
-			continue
-		}
-		endpoints = append(endpoints, n)
-	}
+	endpoints := apiEndpoints(g)
 	services := g.NodesOfKind(graph.KindService)
 	if len(endpoints) == 0 && len(services) == 0 {
 		return nil
@@ -232,6 +225,19 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 		}
 	}
 	p.row(cells, ev...)
+}
+
+// apiEndpoints は API 仕様のページに載せるエンドポイントを返す。公開されないと判定した import による登録は除く。
+func apiEndpoints(g *graph.Graph) []graph.Node {
+	var out []graph.Node
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		d, ok := graph.Data[*graph.EndpointData](n)
+		if !ok || (d.ViaImport && d.Exposure == graph.NotExposed) {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 // shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。

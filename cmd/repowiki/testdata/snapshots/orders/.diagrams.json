@@ -59,6 +59,55 @@
       ]
     },
     {
+      "page": "design/architecture.md",
+      "hash": "sha256:c8014791ac5e315609db15d585a08c17487996be3d5d0b4f1fe01e26a9bbdd2a",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "context:ext:database",
+          "label": "Database"
+        },
+        {
+          "alias": "n1",
+          "id": "context:ext:operator",
+          "label": "People running commands"
+        },
+        {
+          "alias": "n2",
+          "id": "context:repo",
+          "label": "orders"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"Database\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"People running commands\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n2[\"orders\"]",
+          "node": "n2"
+        },
+        {
+          "text": "  n1 --> n2",
+          "from": "n1",
+          "to": "n2"
+        },
+        {
+          "text": "  n2 --> n0",
+          "from": "n2",
+          "to": "n0"
+        }
+      ]
+    },
+    {
       "page": "design/database.md",
       "hash": "sha256:baa5eb6f519334b6c4d818451de85b27b6086ec960572a5a559236dd1a38b024",
       "kind": "erDiagram",
