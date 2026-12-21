@@ -73,6 +73,7 @@ func TestBuild_English(t *testing.T) {
 		`<span class="mark mark-doc">From the documents</span>core is small. Evidence: none is needed. <span class="basis-links">Documented in: <a `,
 		`<span class="mark mark-unlisted">Not in the evidence list</span>A hand-written paragraph.`,
 		`<nav class="toc" aria-label="Contents of this page">`,
+		`<button type="button" class="evidence-toggle" aria-pressed="false">Show labels and evidence</button>`,
 	} {
 		if !strings.Contains(core, want) {
 			t.Errorf("the package page lacks %q:\n%s", want, core)

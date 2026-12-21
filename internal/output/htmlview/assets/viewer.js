@@ -344,8 +344,43 @@
     }
   }
 
+  // EVIDENCE_KEY は、印と根拠を見せるかの選択を保存する localStorage のキー。
+  // ページの head のスクリプト（htmlview.go の evidenceScript）と同じキーを使う（Go のテストで確かめている）。
+  var EVIDENCE_KEY = "repowiki.evidence";
+
+  // setupEvidenceToggle は、LLM の判断と文書の記載の印、根拠のリンクの列を見せるか隠すかを、上の帯のボタンで切り替える。
+  // 選んだ状態は localStorage に保存し、ほかのページとほかのタブにも効かせる。初めの状態は head のスクリプトが決めている。
+  function setupEvidenceToggle() {
+    var btn = document.querySelector(".evidence-toggle");
+    var root = document.documentElement;
+    if (!btn || !root.hasAttribute("data-evidence")) { return; }
+    // 切り替えるものがないページ（ページの一覧など）ではボタンを出さない
+    if (!document.querySelector("main .mark-judgment, main .mark-doc, main .basis-links")) {
+      btn.hidden = true;
+      return;
+    }
+    function apply(shown) {
+      root.setAttribute("data-evidence", shown ? "shown" : "hidden");
+      btn.setAttribute("aria-pressed", shown ? "true" : "false");
+    }
+    apply(root.getAttribute("data-evidence") === "shown");
+    btn.addEventListener("click", function () {
+      var shown = root.getAttribute("data-evidence") !== "shown";
+      apply(shown);
+      try {
+        window.localStorage.setItem(EVIDENCE_KEY, shown ? "shown" : "hidden");
+      } catch (err) {
+        // 保存できなくても、このページの中では切り替える
+      }
+    });
+    window.addEventListener("storage", function (e) {
+      if (e.key === EVIDENCE_KEY) { apply(e.newValue === "shown"); }
+    });
+  }
+
   function start() {
     setupNav();
+    setupEvidenceToggle();
     if (!window.mermaid) { return; }
     // 既定の上限（記述 50000 文字、辺 500 本）では大きなシーケンス図が「上限を超えた」の図に置き換わるので広げる
     window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", maxTextSize: 1000000, maxEdges: 10000 });

@@ -138,6 +138,13 @@ type tocEntry struct {
 	id, text string
 }
 
+// EvidenceStorageKey は、印と根拠を見せるかの選択を保存する localStorage のキー。値は "shown" か "hidden"。
+const EvidenceStorageKey = "repowiki.evidence"
+
+// evidenceScript は、保存した選択を読んで html 要素の data-evidence を決める。選択がなければ隠す。
+// localStorage を使えない（file:// で禁じられている、容量がない）ときも隠し、ボタンでの切り替えだけを働かせる。
+const evidenceScript = `<script>(function(){var v="hidden";try{if(localStorage.getItem("` + EvidenceStorageKey + `")==="shown"){v="shown"}}catch(e){}document.documentElement.setAttribute("data-evidence",v)})();</script>`
+
 // document はページの HTML の全体を組み立てる。page は wiki の出力先からのパスで、資源への相対パスの計算に使う。
 // tree は左に置くページの一覧、toc は右に置くページの中の目次（h2 と h3）。
 // html 要素の lang は、viewer.js が図の操作のラベルの言語を決めるのにも使う。
@@ -147,9 +154,13 @@ func document(lang i18n.Lang, page, title, body, tree string, toc []tocEntry) st
 	sb.WriteString("<!doctype html>\n<html lang=\"" + string(lang) + "\">\n<head>\n<meta charset=\"utf-8\">\n")
 	sb.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	sb.WriteString("<title>" + html.EscapeString(plainText(title)) + "</title>\n")
+	// 印と根拠を見せるかを、本文を描く前に html 要素の data-evidence に決める（viewer.js は本文の後に読むので、そこで決めると一瞬だけ違う表示が出る）。
+	// JavaScript が動かなければ属性が付かず、印と根拠はすべて見え、切り替えのボタンは隠れる。
+	sb.WriteString(evidenceScript + "\n")
 	sb.WriteString("<link rel=\"stylesheet\" href=\"" + up + "assets/viewer.css?v=" + assetVersion + "\">\n</head>\n<body>\n")
 	sb.WriteString("<header class=\"top\"><button type=\"button\" class=\"nav-toggle\" aria-label=\"" + lang.T("ページの一覧") + "\" aria-controls=\"site-nav\" aria-expanded=\"false\">☰</button>" +
-		"<a class=\"home\" href=\"" + up + "index.html\">" + lang.T("トップ") + "</a> <span class=\"path\">" + html.EscapeString(page) + "</span></header>\n")
+		"<a class=\"home\" href=\"" + up + "index.html\">" + lang.T("トップ") + "</a> <span class=\"path\">" + html.EscapeString(page) + "</span>" +
+		"<button type=\"button\" class=\"evidence-toggle\" aria-pressed=\"false\">" + lang.T("印と根拠を表示") + "</button></header>\n")
 	sb.WriteString("<div class=\"layout\">\n<nav class=\"site-nav\" id=\"site-nav\" aria-label=\"" + lang.T("ページの一覧") + "\">\n" + tree + "</nav>\n")
 	sb.WriteString("<main>\n" + body + "</main>\n")
 	// 同じ文言の h3（「この規則を通るユースケース」など）は節ごとに繰り返されるので、目次には載せない
