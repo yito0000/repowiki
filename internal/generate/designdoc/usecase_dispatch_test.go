@@ -66,6 +66,8 @@ func TestEndpointStart(t *testing.T) {
 		cands int
 	}{
 		{"実装の候補があれば、宣言したインターフェースが起点になる", []graph.Edge{iface("m/api#a.Post", "m/api#b.Post")}, handler, 2},
+		{"インターフェースのハンドラが複数あれば、最初のものが起点になる", []graph.Edge{iface("m/api#a.Post", "m/api#b.Post"),
+			{From: ep, To: "m/api#Zoo.Post", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: "m/api#Zoo", Candidates: []string{"m/api#c.Post"}}}}, handler, 2},
 		{"実装の候補がなければ、起点がない", []graph.Edge{iface()}, "", 0},
 		{"処理する関数が決まるハンドラがほかにあれば、それを優先する", []graph.Edge{iface("m/api#a.Post", "m/api#b.Post"), {From: ep, To: fn, Kind: graph.EdgeHandles}}, fn, 0},
 	} {
