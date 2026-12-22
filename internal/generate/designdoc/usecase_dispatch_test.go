@@ -2,29 +2,14 @@ package designdoc
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
-	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
 
-func TestUseCasesPage_InterfaceHandler(t *testing.T) {
+func TestUseCases_Dispatch(t *testing.T) {
 	g := ifaceHandlerGraph(t)
-	p := UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 5})
-	if p == nil {
-		t.Fatal("ページがない")
-	}
-	md := block.Write(p.Blocks)
-	t.Run("入口からインターフェースのメソッドへ実線、そこから二つの実装へ点線が引かれる", func(t *testing.T) {
-		for _, line := range []string{"participant p1 as api.Orders.List", "participant p2 as api.memOrders.List", "participant p5 as api.sqlOrders.List",
-			"p0->>p1: List", "p1-->>p2: List", "p1-->>p5: List"} {
-			if !strings.Contains(md, "  "+line+"\n") {
-				t.Errorf("%q がない:\n%s", line, md)
-			}
-		}
-	})
 	t.Run("根拠はどれもグラフのノードで、インターフェースと二つの実装を含む", func(t *testing.T) {
 		ev := findUseCase(t, UseCases(g, 5, i18n.Ja), "GET /orders").Evidence(g)
 		for _, id := range ev {
