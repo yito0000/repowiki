@@ -99,9 +99,10 @@ HTTP や gRPC で呼ぶのが利用者のクライアントか、ほかのサー
 
 呼び出す相手は、外部パッケージの宣言を使う辺を、その宣言のパッケージで分類して決める。
 分類の表は repowiki が持ち、LLM には判断させない。
-使う辺には次の二つを数える。
+使う辺には次の三つを数える。
 
 - **呼び出しの辺**：リポジトリの関数から外部の関数やメソッドへの辺。インターフェースを通して外部の型のメソッドが呼ばれる場合も、具体的な値の流れが見えれば辺ができる。その行き先の宣言はノードにないことがあるので、辺の行き先の ID からパッケージと名前を読み、呼び出した関数を根拠にする
+- **ハンドラの辺**：エンドポイントから外部のハンドラへの辺。`&httputil.ReverseProxy{...}` のように構造体リテラルで作って登録した転送は、関数の呼び出しがどこにも現れないので、この辺で拾う。公開されないと判定した import による登録は除く
 - **参照の辺**：テストでないファイルから外部の関数やメソッドへの辺。外部のインターフェースのメソッド（sarama の `ConsumerGroup.Consume` など）を呼んでも、実装の値が外部パッケージの中で作られると、呼び出しの辺はできない。参照の辺はこの場合にも残るので、呼び出しの辺を補う。型の参照は、フィールドの型に持つだけのパッケージも拾うので数えない
 
 テストの呼び出しは呼び出しグラフに入らず、テストのファイルからの参照も数えないので、図には入らない。
@@ -111,7 +112,7 @@ HTTP や gRPC で呼ぶのが利用者のクライアントか、ほかのサー
 | データベース | `database/sql`、pgx、sqlx、GORM、bun、gocql のパッケージの宣言と、MongoDB の `mongo` とその下のパッケージの宣言 |
 | Redis、Memcached | go-redis、redigo、gomemcache のパッケージの宣言 |
 | Kafka、NATS、RabbitMQ | kafka-go、sarama、confluent-kafka-go、nats.go、amqp091-go、streadway/amqp のパッケージの宣言 |
-| HTTP の API | `net/http` の送る関数（`Get`、`Post`、`PostForm`、`Head` と、`Client` の同名のメソッドと `Do`）、`net/http/httputil` の `NewSingleHostReverseProxy`、resty のパッケージの宣言 |
+| HTTP の API | `net/http` の送る関数（`Get`、`Post`、`PostForm`、`Head` と、`Client` の同名のメソッドと `Do`）、`net/http/httputil` の `NewSingleHostReverseProxy` と `ReverseProxy`（ハンドラへの登録か `ServeHTTP` の呼び出し）、resty のパッケージの宣言 |
 | gRPC のサーバ | `google.golang.org/grpc` の `Dial`、`DialContext`、`NewClient` |
 | メールサーバ | `net/smtp` の `SendMail`、`Dial` |
 | 外部のコマンド | `os/exec` の `Command`、`CommandContext` |

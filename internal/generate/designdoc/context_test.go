@@ -38,6 +38,8 @@ func TestClassifyExternal(t *testing.T) {
 		// サービスの名前のないクラウドの SDK のパス
 		{"cloud.google.com/go#Version", "", "", false},
 		{"net/http/httputil#NewSingleHostReverseProxy", "http-api", "HTTP の API", false},
+		{"net/http/httputil#ReverseProxy.ServeHTTP", "http-api", "HTTP の API", false},
+		{"net/http/httputil#ReverseProxy.ModifyResponse", "", "", false},
 		{"go.mongodb.org/mongo-driver/v2/mongo#Collection.Find", "database", "データベース", false},
 		// 分類の表のパスの下にある、外部と通信しない補助のパッケージ
 		{"go.mongodb.org/mongo-driver/bson/primitive#NewObjectID", "", "", false},
@@ -98,8 +100,68 @@ func TestLastPathElem(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", in, got, want)
 		}
 	}
-	if got := shortDecl("github.com/redis/go-redis/v9#Client.Get"); got != "go-redis.Client.Get" {
-		t.Errorf("shortDecl = %q", got)
+}
+
+// TestShortDecl は、外部のパッケージとモジュールのルートからはメジャーバージョンを除き、
+// リポジトリ内の api/v2 のようなディレクトリの名前は残すことを確かめる。
+func TestShortDecl(t *testing.T) {
+	g := graph.New()
+	for _, p := range []string{"example.com/shop/v3", "example.com/shop/v3/api/v1", "example.com/shop/v3/api/v2"} {
+		g.AddNode(graph.Node{ID: p, Kind: graph.KindPackage, Data: &graph.PackageData{ImportPath: p, Module: "example.com/shop/v3"}})
+	}
+	for id, want := range map[string]string{
+		"github.com/redis/go-redis/v9#Client.Get": "go-redis.Client.Get",
+		"example.com/shop/v3#main":                "shop.main",
+		"example.com/shop/v3/api/v1#Orders.List":  "v1.Orders.List",
+		"example.com/shop/v3/api/v2#Orders.List":  "v2.Orders.List",
+	} {
+		if got := shortDecl(g, id); got != want {
+			t.Errorf("%s: got %q, want %q", id, got, want)
+		}
+	}
+}
+
+// TestArchitecture_ContextReverseProxy は、構造体リテラルで作った ReverseProxy をハンドラに登録しただけでも、
+// HTTP の API を呼び出す相手に描き、公開されない登録と、型への参照だけでは描かないことを確かめる。
+func TestArchitecture_ContextReverseProxy(t *testing.T) {
+	const proxy = "net/http/httputil#ReverseProxy"
+	for _, c := range []struct {
+		name string
+		data graph.EndpointData
+		kind graph.EdgeKind
+		want bool
+	}{
+		{"ハンドラに登録", graph.EndpointData{}, graph.EdgeHandles, true},
+		{"公開されない import による登録", graph.EndpointData{ViaImport: true, Exposure: graph.NotExposed}, graph.EdgeHandles, false},
+		{"型への参照だけ", graph.EndpointData{}, graph.EdgeReferences, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := pkgGraph("api")
+			g.AddNode(graph.Node{ID: "m/api#Routes", Kind: graph.KindFunction, Data: &graph.DeclData{Package: "m/api"}})
+			g.AddNode(graph.Node{ID: proxy, Kind: graph.KindExternal, Data: &graph.ExternalData{Package: "net/http/httputil", Name: "ReverseProxy", Signature: "type httputil.ReverseProxy struct{...}"}})
+			d := c.data
+			d.Method, d.Path, d.Registrar = "ANY", "/up/", "m/api#Routes"
+			g.AddNode(graph.Node{ID: "endpoint:ANY /up/", Kind: graph.KindEndpoint, Data: &d})
+			from := "endpoint:ANY /up/"
+			if c.kind == graph.EdgeReferences {
+				from = graph.FileID("api/routes.go")
+				g.AddNode(graph.Node{ID: from, Kind: graph.KindFile, Data: &graph.FileData{Path: "api/routes.go"}})
+				g.AddEdge(graph.Edge{From: "m/api", To: from, Kind: graph.EdgeContains})
+			}
+			g.AddEdge(graph.Edge{From: from, To: proxy, Kind: c.kind})
+			var row *block.Block
+			for _, b := range sectionBlocks(Architecture(input(g)), "システムの外側") {
+				if b.Kind == block.Row && b.Cells[0] == "HTTP の API" {
+					row = &b
+				}
+			}
+			if (row != nil) != c.want {
+				t.Fatalf("row = %+v, want %v", row, c.want)
+			}
+			if row != nil && (row.Cells[1] != "呼び出す" || !strings.Contains(row.Cells[2], "httputil.ReverseProxy") || !strings.Contains(row.Cells[3], "m/api")) {
+				t.Errorf("row = %+v", *row)
+			}
+		})
 	}
 }
 

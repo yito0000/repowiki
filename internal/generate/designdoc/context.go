@@ -42,7 +42,7 @@ var externalRules = []externalRule{
 	{pkgs: []string{"github.com/nats-io/nats.go"}, key: "nats", label: named("NATS"), queue: true},
 	{pkgs: []string{"github.com/rabbitmq/amqp091-go", "github.com/streadway/amqp"}, key: "rabbitmq", label: named("RabbitMQ"), queue: true},
 	{pkgs: []string{"net/http"}, names: []string{"Get", "Post", "PostForm", "Head", "Client.Do", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
-	{pkgs: []string{"net/http/httputil"}, names: []string{"NewSingleHostReverseProxy"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
+	{pkgs: []string{"net/http/httputil"}, names: []string{"NewSingleHostReverseProxy", "ReverseProxy", "ReverseProxy.ServeHTTP"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
 	{pkgs: []string{"github.com/go-resty/resty"}, key: "http-api", label: func(l i18n.Lang) string { return l.T("HTTP の API") }},
 	{pkgs: []string{"google.golang.org/grpc"}, names: []string{"Dial", "DialContext", "NewClient"}, key: "grpc-server", label: func(l i18n.Lang) string { return l.T("gRPC のサーバ") }},
 	{pkgs: []string{"net/smtp"}, names: []string{"SendMail", "Dial"}, key: "smtp", label: func(l i18n.Lang) string { return l.T("メールサーバ") }},
@@ -219,7 +219,7 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		cmd.add(code(d.Path), d.Path, n.ID, declPackage(g, enclosingFunc(g, n.Location)))
 	}
 	for _, id := range mainFuncs(g) {
-		cmd.add(code(shortDecl(id)), shortDecl(id), id, declPackage(g, id))
+		cmd.add(code(shortDecl(g, id)), shortDecl(g, id), id, declPackage(g, id))
 	}
 	for _, a := range []*contextActor{httpIn, grpc, cmd} {
 		if len(a.decls) > 0 {
@@ -227,10 +227,11 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		}
 	}
 
-	// 外部の宣言を使う辺を辿る。材料は二つある。
+	// 外部の宣言を使う辺を辿る。材料は三つある。
 	// 一つは関数から外部の宣言への呼び出しの辺で、インターフェースを通して外部の型のメソッドが呼ばれる辺も、
 	// 値の流れが見えれば入る。その呼ばれる側の宣言はノードにないことがあるので、辺の行き先の ID からパッケージと名前を読む。
-	// もう一つは、テストでないファイルから外部の関数やメソッドへの参照の辺である。外部のインターフェースのメソッド
+	// 二つめは、エンドポイントから外部のハンドラへの handles の辺で、構造体リテラルで作って登録した httputil.ReverseProxy を拾う。
+	// 三つめは、テストでないファイルから外部の関数やメソッドへの参照の辺である。外部のインターフェースのメソッド
 	// （sarama の ConsumerGroup.Consume など）を呼んでも、実装の値が外部で作られると呼び出しの辺はできないので、参照で補う。
 	byKey := map[string]*contextActor{}
 	use := func(from, to, pkg string, ref bool) {
@@ -262,7 +263,7 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		} else {
 			a.out = true
 		}
-		short := shortDecl(to)
+		short := shortDecl(g, to)
 		text, ev := code(short), from
 		if xd != nil {
 			text, ev = mdLink(text, xd.PkgGoDevURL()), to
@@ -273,6 +274,11 @@ func contextActors(g *graph.Graph, lang i18n.Lang) []*contextActor {
 		switch e.Kind {
 		case graph.EdgeCalls:
 			use(e.From, e.To, declPackage(g, e.From), false)
+		case graph.EdgeHandles:
+			n, _ := g.Node(e.From)
+			if d, ok := graph.Data[*graph.EndpointData](n); ok && !(d.ViaImport && d.Exposure == graph.NotExposed) {
+				use(e.From, e.To, declPackage(g, d.Registrar), false)
+			}
 		case graph.EdgeReferences:
 			f, ok := g.Node(e.From)
 			fd, _ := graph.Data[*graph.FileData](f)

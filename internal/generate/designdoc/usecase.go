@@ -384,7 +384,7 @@ func funcLabel(g *graph.Graph, id string) string {
 		}
 		return n.Name
 	}
-	return shortDecl(id)
+	return shortDecl(g, id)
 }
 
 // shortFunc は矢印に書く関数の名前（メソッドならメソッドの名前だけ）。

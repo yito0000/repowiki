@@ -131,7 +131,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 	for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
 		h, ok := g.Node(e.To)
 		if hd, isIface := graph.EdgeAttr[graph.HandlesData](e); !ok && isIface {
-			name := code(shortDecl(e.To))
+			name := code(shortDecl(g, e.To))
 			if decl, ok := g.Node(hd.Interface); ok {
 				name = mdLink(name, in.Links.Source(p.Path, decl.Location.File, decl.Location.StartLine))
 				ev = append(ev, decl.ID)
@@ -139,7 +139,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 			handlers = append(handlers, lang.F("%s（インターフェース）", name))
 			var cands []string
 			for _, c := range hd.Candidates {
-				label := code(shortDecl(c))
+				label := code(shortDecl(g, c))
 				if cn, ok := g.Node(c); ok {
 					label = mdLink(label, in.Links.Source(p.Path, cn.Location.File, cn.Location.StartLine))
 					ev = append(ev, c)
@@ -156,12 +156,12 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 		if !ok {
 			// 構造グラフにない外部の宣言は名前だけを書く
 			external = true
-			handlers = append(handlers, lang.F("外部の %s", code(shortDecl(e.To))))
+			handlers = append(handlers, lang.F("外部の %s", code(shortDecl(g, e.To))))
 			continue
 		}
 		if xd, ok := graph.Data[*graph.ExternalData](h); ok {
 			external = true
-			decl := mdLink(code(shortDecl(h.ID)), xd.PkgGoDevURL())
+			decl := mdLink(code(shortDecl(g, h.ID)), xd.PkgGoDevURL())
 			if m := rfcRe.FindStringSubmatch(xd.Doc); m != nil {
 				handlers = append(handlers, lang.F("外部の %s（%s）", decl, mdLink("RFC "+m[1], "https://www.rfc-editor.org/rfc/rfc"+m[1])))
 			} else {
@@ -244,10 +244,15 @@ func apiEndpoints(g *graph.Graph) []graph.Node {
 
 // shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。
 // パッケージ名の代わりに、パスの最後の要素（メジャーバージョンの /vN や gopkg.in の .vN を除く）を使う。
-func shortDecl(id string) string {
+// リポジトリ内のパッケージでは、モジュールのルートのほかの /vN は api/v2 のようなディレクトリの名前なので、除かない。
+func shortDecl(g *graph.Graph, id string) string {
 	pkg, name, ok := strings.Cut(id, "#")
 	if !ok {
 		return id
+	}
+	n, _ := g.Node(pkg)
+	if pd, ok := graph.Data[*graph.PackageData](n); ok && pd.ImportPath != pd.Module {
+		return pkg[strings.LastIndex(pkg, "/")+1:] + "." + name
 	}
 	return lastPathElem(pkg) + "." + name
 }
