@@ -144,17 +144,17 @@ func TestUseCasesPage_Golden(t *testing.T) {
 			t.Errorf("participants = %q, want %q\nlines = %q, want %q", parts, wantParts, lines, wantLines)
 		}
 	})
-	t.Run("5 段めの関数の以下省略は、その関数のパッケージに添えられる", func(t *testing.T) {
+	t.Run("5 段めの関数の先が同じパッケージの中の呼び出しだけなら、以下省略は添えられない", func(t *testing.T) {
 		_, lines := seqOf(section(got, "GET /deep"))
-		want := []string{"GET /deep ->> api: deep", "api ->> deep: D1", "Note over deep: 以下省略"}
+		want := []string{"GET /deep ->> api: deep", "api ->> deep: D1"}
 		if !slices.Equal(lines, want) {
 			t.Errorf("lines = %q, want %q", lines, want)
 		}
 	})
-	t.Run("深さ 3 では Validate と sqlStore.Save の以下省略が order と store に一つずつ添えられる", func(t *testing.T) {
+	t.Run("深さ 3 で止まる Validate と sqlStore.Save の先は外部の呼び出しだけなので、以下省略は添えられない", func(t *testing.T) {
 		md := block.Write(UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 3}).Blocks)
 		_, lines := seqOf(section(md, "POST /orders"))
-		want := []string{"POST /orders ->> api: create", "api ->> order: Create", "Note over order: 以下省略", "order -->> store: Save", "Note over store: 以下省略"}
+		want := []string{"POST /orders ->> api: create", "api ->> order: Create", "order -->> store: Save"}
 		if !slices.Equal(lines, want) {
 			t.Errorf("lines = %q, want %q", lines, want)
 		}
@@ -297,16 +297,27 @@ func TestUseCasesPage_RootPackage(t *testing.T) {
 }
 
 // TestUseCasesPage_OneNotePerPackage は、同じパッケージの二つの関数がどちらも深さの上限にあるとき、
-// 「以下省略」がそのパッケージに一つだけ添えられることを確かめる。
+// 「以下省略」がそのパッケージに一つだけ添えられることと、残る矢印が既に図にあれば添えられないことを確かめる。
 func TestUseCasesPage_OneNotePerPackage(t *testing.T) {
 	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: filepath.Join("testdata", "notes")})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, lines := seqOf(block.Write(UseCasesPage(UseCasesInput{Graph: res.Graph, Links: nopLinks{}, Depth: 2}).Blocks))
-	want := []string{"main（cmd/pair） ->> cmd/pair: main", "cmd/pair ->> step: A", "Note over step: 以下省略", "cmd/pair ->> step: B"}
-	if !slices.Equal(lines, want) {
-		t.Errorf("lines = %q, want %q", lines, want)
+	for _, c := range []struct {
+		title string
+		depth int
+		want  []string
+	}{
+		{"main（cmd/pair）", 2, []string{"main（cmd/pair） ->> cmd/pair: main", "cmd/pair ->> step: A", "Note over step: 以下省略", "cmd/pair ->> step: B"}},
+		// 深さ 3 で止まる C の先の leaf.L への矢印は、後で辿る D から描かれる
+		{"main（cmd/dup）", 3, []string{"main（cmd/dup） ->> cmd/dup: main", "cmd/dup ->> step: A", "cmd/dup ->> step: D", "step ->> leaf: L"}},
+	} {
+		md := block.Write(UseCasesPage(UseCasesInput{Graph: res.Graph, Links: nopLinks{}, Depth: c.depth}).Blocks)
+		_, sec, _ := strings.Cut(md, "## "+c.title+"\n")
+		sec, _, _ = strings.Cut(sec, "\n## ")
+		if _, lines := seqOf(sec); !slices.Equal(lines, c.want) {
+			t.Errorf("%s: lines = %q, want %q", c.title, lines, c.want)
+		}
 	}
 }
 

@@ -266,6 +266,14 @@ func isCandidate(e graph.Edge) bool {
 	return d.Candidate
 }
 
+// follows は、呼び出しの辺の先の関数をさらに辿るかを返す。リポジトリの外の関数は辿らない。
+// 関数の値を通した候補の呼び出しは、無名関数を囲む関数に寄せた辺のことが多いので、矢印だけを描いて先を辿らない。
+// インターフェースのメソッドの候補（実装の型のメソッド）は辿る。
+func follows(g *graph.Graph, e graph.Edge) bool {
+	n, ok := g.Node(e.To)
+	return ok && !(isCandidate(e) && n.Kind == graph.KindFunction)
+}
+
 // trace は起点から深さの上限まで呼び出しを辿る。関数は一度だけ展開し、外部の関数は展開しない。
 func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	expanded := map[string]bool{}
@@ -294,13 +302,9 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 		for _, e := range out {
 			u.Calls = append(u.Calls, e)
 			addFunc(e.To)
-			n, ok := g.Node(e.To)
-			// 関数の値を通した候補の呼び出しは、無名関数を囲む関数に寄せた辺のことが多いので、矢印だけを描いて先を辿らない。
-			// インターフェースのメソッドの候補（実装の型のメソッド）は辿る
-			if !ok || (isCandidate(e) && n.Kind == graph.KindFunction) {
-				continue
+			if follows(g, e) {
+				walk(e.To, level+1)
 			}
-			walk(e.To, level+1)
 		}
 	}
 	walk(u.Start, 1)
@@ -354,24 +358,29 @@ func UseCasesPage(in UseCasesInput) *Page {
 
 // sequence はユースケースのシーケンス図を書き出す。参加者は入口と、リポジトリ内のパッケージである。
 // 矢印はパッケージをまたぐ呼び出しだけを、辿った順に描く。外部の関数への呼び出しと同じパッケージの中の呼び出しは描かず、
-// 両端と名前と線の種類が同じ矢印は最初の一つだけを描く。「以下省略」は、その先を描かなかった関数を含むパッケージに一つだけ添える。
+// 両端と名前と線の種類が同じ矢印は最初の一つだけを描く。「以下省略」は、上限で止めた関数の先に図にない矢印が残るとき、
+// その関数を含むパッケージに一つだけ添える。
 // pkgPage が nil でなければ、パッケージの参加者にそのパッケージのページを付ける。
 func sequence(lang i18n.Lang, g *graph.Graph, u UseCase, pkgPage func(pkgID string) string) mermaid.Diagram {
-	pkgOf := map[string]string{} // 関数の ID → パッケージのノード ID。宣言の属性を持つリポジトリ内の関数だけを入れる
-	for _, f := range u.Funcs {
-		if n, ok := g.Node(f); ok {
-			if dd, ok := graph.Data[*graph.DeclData](n); ok {
-				pkgOf[f] = dd.Package
-			}
+	// pkgOf は関数を含むパッケージのノード ID を返す。リポジトリの外の関数なら空
+	pkgOf := func(f string) string {
+		n, _ := g.Node(f)
+		if dd, ok := graph.Data[*graph.DeclData](n); ok {
+			return dd.Package
 		}
+		return ""
 	}
+	arrow := func(e graph.Edge) mermaid.Message {
+		return mermaid.Message{From: pkgOf(e.From), To: pkgOf(e.To), Label: shortFunc(g, e.To), Dotted: isCandidate(e)}
+	}
+	crosses := func(m mermaid.Message) bool { return m.From != "" && m.To != "" && m.From != m.To }
 	entry := "entry:" + u.ID
 	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
 	inParts := map[string]bool{entry: true}
 	drawn := map[mermaid.Message]bool{}
 	var msgs []mermaid.Message
 	draw := func(m mermaid.Message) {
-		if m.From == "" || m.To == "" || m.From == m.To || drawn[m] {
+		if !crosses(m) || drawn[m] {
 			return
 		}
 		drawn[m] = true
@@ -391,17 +400,37 @@ func sequence(lang i18n.Lang, g *graph.Graph, u UseCase, pkgPage func(pkgID stri
 	for _, t := range u.Truncated {
 		truncated[t] = true
 	}
+	inDiagram := map[mermaid.Message]bool{}
+	for _, e := range u.Calls {
+		inDiagram[arrow(e)] = true
+	}
+	// omits は、上限で止めた関数 f の先を辿ると、図にない矢印が増えるかを返す
+	omits := func(f string) bool {
+		seen := map[string]bool{f: true}
+		for queue := []string{f}; len(queue) > 0; queue = queue[1:] {
+			for _, e := range g.Outgoing(queue[0], graph.EdgeCalls) {
+				if m := arrow(e); crosses(m) && !inDiagram[m] {
+					return true
+				}
+				if follows(g, e) && !seen[e.To] {
+					seen[e.To] = true
+					queue = append(queue, e.To)
+				}
+			}
+		}
+		return false
+	}
 	noted := map[string]bool{}
 	note := func(f string) {
 		// 参加者にならなかったパッケージへの注記は、SequenceDiagramOf が描かない
-		if p := pkgOf[f]; truncated[f] && p != "" && !noted[p] {
+		if p := pkgOf(f); truncated[f] && p != "" && !noted[p] && omits(f) {
 			noted[p] = true
 			msgs = append(msgs, mermaid.Message{From: p, Note: lang.T("以下省略")})
 		}
 	}
-	draw(mermaid.Message{From: entry, To: pkgOf[u.Start], Label: shortFunc(g, u.Start)})
+	draw(mermaid.Message{From: entry, To: pkgOf(u.Start), Label: shortFunc(g, u.Start)})
 	for _, e := range u.Calls {
-		draw(mermaid.Message{From: pkgOf[e.From], To: pkgOf[e.To], Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
+		draw(arrow(e))
 		note(e.To)
 	}
 	note(u.Start)

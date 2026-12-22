@@ -11,7 +11,6 @@ sequenceDiagram
   participant p2 as deep
   p0->>p1: deep
   p1->>p2: D1
-  Note over p2: 以下省略
 ```
 
 ## POST /orders
