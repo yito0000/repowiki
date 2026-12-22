@@ -21,8 +21,10 @@ type UseCase struct {
 	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
 	ID    string
 	Title string
-	// Start は起点の関数。
+	// Start は起点の関数。ハンドラの実装を一つに決められないエンドポイントでは、インターフェースのメソッド（グラフのノードはない）。
 	Start string
+	// Dispatch は、Start がインターフェースのメソッドのときの、宣言したインターフェースと実装の候補。それ以外では空。
+	Dispatch graph.HandlesData
 	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
 	Calls []graph.Edge
 	// Funcs は図に描いた関数（起点を含む、辿った順）。外部の関数も含む。
@@ -32,8 +34,12 @@ type UseCase struct {
 }
 
 // Evidence は図の根拠のノード ID（入口と、図に描いたリポジトリ内の関数）。
+// 起点がインターフェースのメソッドなら、メソッドのノードがない代わりに、宣言したインターフェースを含める。
 func (u UseCase) Evidence(g *graph.Graph) []string {
 	ev := []string{u.ID}
+	if _, ok := g.Node(u.Dispatch.Interface); ok {
+		ev = append(ev, u.Dispatch.Interface)
+	}
 	for _, f := range u.Funcs {
 		if _, ok := g.Node(f); ok {
 			ev = append(ev, f)
@@ -43,7 +49,7 @@ func (u UseCase) Evidence(g *graph.Graph) []string {
 }
 
 // UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
-// 起点は、HTTP のエンドポイントは処理する関数、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
+// 起点は、HTTP のエンドポイントは処理する関数（実装を一つに決められなければインターフェースのメソッド）、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
 // gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
 // lang は Title の言語。main 関数の Title の括弧だけが変わる。
 func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
@@ -56,14 +62,11 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 		if d == nil || d.ViaImport {
 			continue
 		}
-		for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
-			start := handlerFunc(g, e.To)
-			if start == "" {
-				continue
-			}
-			out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start}, depth))
-			break
+		start, dispatch := endpointStart(g, n.ID)
+		if start == "" {
+			continue
 		}
+		out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start, Dispatch: dispatch}, depth))
 	}
 	for _, n := range g.NodesOfKind(graph.KindCommand) {
 		if len(childCommands(g, n.ID)) > 0 {
@@ -107,6 +110,22 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Title < out[j].Title })
 	return out
+}
+
+// endpointStart はエンドポイントの起点を返す。処理する関数が決まるハンドラを優先し、
+// なければ、実装の候補を持つインターフェースのメソッドと、その候補を返す。どちらもなければ空。
+func endpointStart(g *graph.Graph, id string) (string, graph.HandlesData) {
+	var method string
+	var dispatch graph.HandlesData
+	for _, e := range g.Outgoing(id, graph.EdgeHandles) {
+		if start := handlerFunc(g, e.To); start != "" {
+			return start, graph.HandlesData{}
+		}
+		if hd, ok := graph.EdgeAttr[graph.HandlesData](e); ok && method == "" && len(hd.Candidates) > 0 {
+			method, dispatch = e.To, hd
+		}
+	}
+	return method, dispatch
 }
 
 func handlerFunc(g *graph.Graph, id string) string {
@@ -267,6 +286,7 @@ func isCandidate(e graph.Edge) bool {
 }
 
 // trace は起点から深さの上限まで呼び出しを辿り、図に描く辺を決める。関数は一度だけ展開し、外部の関数は展開しない。
+// 起点がインターフェースのメソッドなら、実装の候補への候補の辺を描き、候補を 1 段めとして辿る。メソッドの宣言に処理はなく、実装が決まるときと同じ深さまで描くためである。
 func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	expanded := map[string]bool{}
 	inFuncs := map[string]bool{}
@@ -303,7 +323,15 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 			walk(e.To, level+1)
 		}
 	}
-	walk(u.Start, 1)
+	if len(u.Dispatch.Candidates) == 0 {
+		walk(u.Start, 1)
+		return u
+	}
+	for _, c := range u.Dispatch.Candidates {
+		u.Calls = append(u.Calls, graph.Edge{From: u.Start, To: c, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
+		addFunc(c)
+		walk(c, 1)
+	}
 	return u
 }
 
