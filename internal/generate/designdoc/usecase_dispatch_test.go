@@ -83,3 +83,37 @@ func TestEndpointStart(t *testing.T) {
 		})
 	}
 }
+
+// ロギングなどで同じインターフェースの実装を包むと、候補が別の候補を呼ぶ。
+func TestUseCases_CandidateCallsCandidate(t *testing.T) {
+	const ep, iface, wrap, impl, step, check = "endpoint", "m/api#Orders", "m/api#logging.List", "m/api#sql.List", "m/api#step", "m/order#Check"
+	g := graph.New()
+	g.AddNode(graph.Node{ID: ep, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "GET", Path: "/orders"}})
+	g.AddNode(graph.Node{ID: iface, Kind: graph.KindInterface})
+	for _, id := range []string{wrap, impl} {
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindMethod})
+	}
+	for _, id := range []string{step, check} {
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindFunction})
+	}
+	g.AddEdge(graph.Edge{From: ep, To: iface + ".List", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: iface, Candidates: []string{wrap, impl}}})
+	g.AddEdge(graph.Edge{From: wrap, To: impl, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
+	g.AddEdge(graph.Edge{From: impl, To: step, Kind: graph.EdgeCalls, Data: graph.CallsData{}})
+	g.AddEdge(graph.Edge{From: step, To: check, Kind: graph.EdgeCalls, Data: graph.CallsData{}})
+	u := findUseCase(t, UseCases(g, 3, i18n.Ja), "GET /orders")
+	t.Run("包まれた実装も 1 段めと数え、上限まで辿る", func(t *testing.T) {
+		if !slices.Contains(u.Funcs, check) || len(u.Truncated) != 0 {
+			t.Errorf("funcs = %v, truncated = %v", u.Funcs, u.Truncated)
+		}
+	})
+	t.Run("候補から別の候補への呼び出しも残り、同じ辺は重ならない", func(t *testing.T) {
+		var got []string
+		for _, e := range u.Calls {
+			got = append(got, e.From+" -> "+e.To)
+		}
+		want := []string{iface + " -> " + wrap, wrap + " -> " + impl, iface + " -> " + impl, impl + " -> " + step, step + " -> " + check}
+		if !slices.Equal(got, want) {
+			t.Errorf("calls = %v", got)
+		}
+	})
+}

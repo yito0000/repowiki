@@ -3,6 +3,7 @@ package designdoc
 import (
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -303,7 +304,8 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	addFunc(u.Start)
 	var walk func(id string, level int)
 	walk = func(id string, level int) {
-		if expanded[id] {
+		// 候補が別の候補を呼ぶときは、ここでは矢印だけを描く。その候補は、後で 1 段めとして必ず展開する
+		if expanded[id] || (level > 1 && slices.Contains(u.Candidates, id)) {
 			return
 		}
 		expanded[id] = true
