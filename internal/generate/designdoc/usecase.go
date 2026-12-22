@@ -45,6 +45,14 @@ func (u UseCase) Evidence(g *graph.Graph) []string {
 	return ev
 }
 
+// startLabel は入口から起点への矢印に書く名前。起点がインターフェースなら、呼ばれるメソッドの名前（どの候補でも同じ）にする。
+func (u UseCase) startLabel(g *graph.Graph) string {
+	if len(u.Candidates) > 0 {
+		return shortFunc(g, u.Candidates[0])
+	}
+	return shortFunc(g, u.Start)
+}
+
 // UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
 // 起点は、HTTP のエンドポイントは処理する関数（実装を一つに決められなければ、メソッドを宣言したインターフェース）、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
 // gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
@@ -379,7 +387,7 @@ func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
 	for _, f := range u.Funcs {
 		parts = append(parts, mermaid.Participant{ID: f, Label: funcLabel(g, f)})
 	}
-	msgs := []mermaid.Message{{From: entry, To: u.Start, Label: shortFunc(g, u.Start)}}
+	msgs := []mermaid.Message{{From: entry, To: u.Start, Label: u.startLabel(g)}}
 	truncated := map[string]bool{}
 	for _, t := range u.Truncated {
 		truncated[t] = true

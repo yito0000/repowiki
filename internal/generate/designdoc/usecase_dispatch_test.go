@@ -1,9 +1,11 @@
 package designdoc
 
 import (
+	"regexp"
 	"slices"
 	"testing"
 
+	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
@@ -37,6 +39,12 @@ func TestUseCases_Candidates(t *testing.T) {
 		n, _ := g.Node(u.Start)
 		if dd, ok := graph.Data[*graph.DeclData](n); !ok || dd.Package != ifaceAPI {
 			t.Errorf("start = %q (%+v)", u.Start, n)
+		}
+	})
+	t.Run("入口の矢印には、インターフェースではなくメソッドの名前が書かれる", func(t *testing.T) {
+		md := block.Write(UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 5}).Blocks)
+		if !regexp.MustCompile(`(?m)^\s*p0->>\w+: List$`).MatchString(md) {
+			t.Error(md)
 		}
 	})
 	t.Run("候補から届かない関数には、ユースケースが引かれない", func(t *testing.T) {
