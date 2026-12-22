@@ -24,9 +24,14 @@ func TestUseCasePrompt_InterfaceHandler(t *testing.T) {
 	prompt, _, allowed, key := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{u}, 5)
 	t.Run("二つの実装への辺が候補として示され、ソースも渡される", func(t *testing.T) {
 		for _, impl := range []string{api + "#memOrders.List", api + "#sqlOrders.List"} {
-			if !strings.Contains(prompt, "- "+api+"#Orders.List -> "+impl+" (candidate") || !strings.Contains(prompt, "Function id="+impl+"\n") {
+			if !strings.Contains(prompt, "- "+api+"#Orders -> "+impl+" (candidate") || !strings.Contains(prompt, "Function id="+impl+"\n") {
 				t.Errorf("%s がプロンプトにない:\n%s", impl, prompt)
 			}
+		}
+	})
+	t.Run("インターフェースの宣言が渡される", func(t *testing.T) {
+		if !strings.Contains(prompt, "Function id="+api+"#Orders\n") || !strings.Contains(prompt, "type Orders interface") {
+			t.Error(prompt)
 		}
 	})
 	t.Run("根拠に使ってよい ID はどれもグラフのノードである", func(t *testing.T) {

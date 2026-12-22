@@ -112,12 +112,12 @@ type RuleReach struct {
 }
 
 // ReachingUseCases は、関数 id に呼び出しグラフで届くユースケースを返す。深さの上限は使わない。
-// 起点がインターフェースのメソッドなら、実装の候補のどれかから届けばよく、候補を経由するとみなす。
+// 起点がインターフェースなら、実装の候補のどれかから届けばよく、候補を経由するとみなす。
 func ReachingUseCases(g *graph.Graph, ucs []UseCase, id string) []RuleReach {
 	var out []RuleReach
 	for _, u := range ucs {
-		if len(u.Dispatch.Candidates) > 0 {
-			if slices.ContainsFunc(u.Dispatch.Candidates, func(c string) bool { _, ok := reachable(g, c, true)[id]; return ok }) {
+		if len(u.Candidates) > 0 {
+			if slices.ContainsFunc(u.Candidates, func(c string) bool { _, ok := reachable(g, c, true)[id]; return ok }) {
 				out = append(out, RuleReach{UseCase: u, ViaCandidate: true})
 			}
 			continue
