@@ -249,8 +249,14 @@ var en = map[string]string{
 	"以下省略":     "further calls omitted",
 	"ビジネスロジック": "Business logic",
 	"ユースケースの途中で適用される規則。ドメインの型のメソッドと、ドメインの型を引数に取る関数のうち、分岐か検証を持つものから LLM が選んだ。": "Rules applied in the course of the use cases. The LLM chose them from the methods of domain types and the functions that take a domain type, limited to those that branch or validate.",
-	"根拠の関数 %s":      "Based on the function %s",
-	"この規則を通るユースケース": "Use cases that go through this rule",
+	"根拠の関数 %s":                          "Based on the function %s",
+	"この規則を通るユースケース":                     "Use cases that go through this rule",
+	"登場するドメインの型：%s":                     "Domain types involved: %s",
+	"候補の呼び出しの先にだけ登場するドメインの型：%s":         "Domain types involved only beyond a candidate call: %s",
+	"通る規則：%s":                           "Rules applied: %s",
+	"候補の呼び出しの先でだけ通る規則：%s":               "Rules applied only beyond a candidate call: %s",
+	"登場するユースケース：%s":                     "Use cases that involve this type: %s",
+	"候補の呼び出しの先にだけ登場するユースケース：%s":         "Use cases that involve this type only beyond a candidate call: %s",
 	"%s（インターフェースや関数の値を通した候補の呼び出しを経由する）": "%s (through a candidate call via an interface or a function value)",
 
 	// DB 設計

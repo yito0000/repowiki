@@ -253,7 +253,7 @@ func (s *Site) buildPages(l linker) []*page {
 		}
 	}
 	if dp := designdoc.Domain(designdoc.DomainInput{
-		Graph: s.Graph, Links: l, Domain: lo.Domain, Descriptions: lo.DomainDescriptions, MaxNodes: s.MaxNodes,
+		Graph: s.Graph, Links: l, Domain: lo.Domain, Descriptions: lo.DomainDescriptions, MaxNodes: s.MaxNodes, Depth: s.SequenceDepth,
 		LLMBlock:  func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 		TablePage: func(id string) string { return tablePages[id] },
 		PackagePage: func(id string) string {
@@ -286,6 +286,7 @@ func (s *Site) buildPages(l linker) []*page {
 	}
 	if up := designdoc.UseCasesPage(designdoc.UseCasesInput{
 		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: lo.UseCaseDescriptions,
+		DomainTypes: designdoc.DomainTypes(s.Graph, lo.Domain), Rules: lo.Rules,
 		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
 	}); up != nil {
 		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})

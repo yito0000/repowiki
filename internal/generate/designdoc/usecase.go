@@ -317,6 +317,9 @@ type UseCasesInput struct {
 	// Descriptions はユースケースの ID ごとの流れの説明。nil なら（--no-llm）シーケンス図だけを載せる。
 	Descriptions map[string][]llm.Block
 	LLMBlock     func(from string, b llm.Block) block.Block
+	// DomainTypes と Rules は、ドメインモデルとビジネスロジックのページに載せる型と規則。空なら（--no-llm）、そこへのリンクを置かない。
+	DomainTypes []string
+	Rules       map[string][]llm.Block
 }
 
 // UseCasesPage はユースケースのページを組み立てる。入口が一つもなければ nil を返す。
@@ -338,6 +341,14 @@ func UseCasesPage(in UseCasesInput) *Page {
 	if in.CHA {
 		p.para(lang.T("呼び出しグラフは CHA で作ったため、候補の呼び出しが実際より多く描かれている。"), all...)
 	}
+	rules := selectedRules(g, in.DomainTypes, in.Rules)
+	typeAnchor, ruleAnchor := typeAnchors(g, lang, in.DomainTypes), ruleAnchors(g, lang, rules)
+	typeLink := func(id string) string {
+		return mdLink(code(mustNode(g, id).Name), in.Links.Page(p.Path, DomainPath)+"#"+typeAnchor[id])
+	}
+	ruleLink := func(id string) string {
+		return mdLink(code(funcLabel(g, id)), in.Links.Page(p.Path, BusinessLogicPath)+"#"+ruleAnchor[id])
+	}
 	for _, u := range ucs {
 		p.heading(2, u.Title)
 		if in.LLMBlock != nil {
@@ -346,6 +357,18 @@ func UseCasesPage(in UseCasesInput) *Page {
 			}
 		}
 		p.diagram(sequence(lang, g, u), u.Evidence(g)...)
+		p.conceptItems(lang, u.ID, UseCaseTypes(g, u, in.DomainTypes), 0, typeLink, func(links string, via bool) string {
+			if via {
+				return lang.F("候補の呼び出しの先にだけ登場するドメインの型：%s", links)
+			}
+			return lang.F("登場するドメインの型：%s", links)
+		})
+		p.conceptItems(lang, u.ID, useCaseRules(g, u, rules), 0, ruleLink, func(links string, via bool) string {
+			if via {
+				return lang.F("候補の呼び出しの先でだけ通る規則：%s", links)
+			}
+			return lang.F("通る規則：%s", links)
+		})
 	}
 	return p
 }

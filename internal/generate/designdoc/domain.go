@@ -138,6 +138,8 @@ type DomainInput struct {
 	// PackagePage はパッケージのノード ID から、そのパッケージのページのパスを返す。nil なら図の型にページを付けない。
 	PackagePage func(pkgID string) string
 	MaxNodes    int
+	// Depth はユースケースを辿る深さの上限。
+	Depth int
 }
 
 // DomainTypes は domain.yaml の members のうち、グラフに実在する型のノード ID を、重複を除いて返す。
@@ -238,6 +240,17 @@ func Domain(in DomainInput) *Page {
 	p.heading(2, lang.Plural("型"))
 	sorted := append([]string(nil), types...)
 	sort.Strings(sorted)
+	ucs := map[string]UseCase{}
+	usedBy := map[string][]ConceptRef{} // 型の ID ごとの、登場するユースケース（題の順）
+	for _, u := range UseCases(g, in.Depth, lang) {
+		ucs[u.ID] = u
+		for _, t := range UseCaseTypes(g, u, types) {
+			usedBy[t.ID] = append(usedBy[t.ID], ConceptRef{ID: u.ID, ViaCandidate: t.ViaCandidate})
+		}
+	}
+	useCaseLink := func(id string) string {
+		return mdLink(ucs[id].Title, in.Links.Page(p.Path, UseCasesPath)+"#"+Anchor(ucs[id].Title))
+	}
 	for _, id := range sorted {
 		n, _ := g.Node(id)
 		dd, _ := graph.Data[*graph.DeclData](n)
@@ -262,6 +275,12 @@ func Domain(in DomainInput) *Page {
 		if len(refs) > 0 {
 			p.item(lang.F("参照する型：%s", lang.Join(dedupStrings(refs))), id)
 		}
+		p.conceptItems(lang, id, usedBy[id], typeUseCaseLimit, useCaseLink, func(links string, via bool) string {
+			if via {
+				return lang.F("候補の呼び出しの先にだけ登場するユースケース：%s", links)
+			}
+			return lang.F("登場するユースケース：%s", links)
+		})
 		if in.TablePage != nil {
 			for _, e := range g.Outgoing(id, graph.EdgeMapsTo) {
 				t, ok := g.Node(e.To)
