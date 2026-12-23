@@ -122,6 +122,9 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		{"機能", "reference/everything.md", "LLM purpose of feature:everything"},
 		{"ドメインの型", "design/domain-model.md", "LLM role of example.com/shop/order#Order"},
 		{"ユースケース", "design/usecases.md", "LLM flow of http:example.com/shop#main ANY /orders"},
+		{"ユースケースから型へのリンク", "design/usecases.md", "- Domain types involved: [`Order`](domain-model.md#order)\n"},
+		{"ユースケースから規則へのリンク", "design/usecases.md", "- Rules applied: [`order.Order.Validate`](business-logic.md#orderordervalidate)\n"},
+		{"型からユースケースへのリンク", "design/domain-model.md", "- Use cases that involve this type: [ANY /orders](usecases.md#any-orders)\n"},
 		{"利用の流れ", "design/usage-flows.md", "## Everyday use\n\nSomeone gets it done."},
 		{"ビジネスの規則", "design/business-logic.md", "LLM rule of example.com/shop/order#Order.Validate"},
 		{"テストのケース", "modules/example.com/shop/pkg/order/index.md", "LLM cases of test:example.com/shop/order#TestValidate"},
@@ -161,4 +164,29 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 			t.Errorf("reference/unsorted.md lacks Refund:\n%s", page)
 		}
 	})
+}
+
+// TestGenerate_DomainUseCasesFollowDepth は、型の節に並べるユースケースも、設定した深さまでで決まることを確かめる。
+// list は Order を使う Validate を 2 段めで呼ぶので、深さ 1 では Order に登場するユースケースがない。
+func TestGenerate_DomainUseCasesFollowDepth(t *testing.T) {
+	fakeLLM(t, nil)
+	repo := describedRepo(t)
+	out := filepath.Join(repo, "wiki")
+	const link = "Use cases that involve this type: [ANY /orders]"
+	for _, tt := range []struct {
+		depth string
+		want  bool
+	}{{"1", false}, {"2", true}} {
+		writeFiles(t, repo, map[string]string{".repowiki/config.yaml": "sequence_max_depth: " + tt.depth + "\n"})
+		if code, _, stderr := runCLI("generate", repo, "--out", out); code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		page := snapshot(t, out)["design/domain-model.md"]
+		if !strings.Contains(page, "### Order\n") {
+			t.Fatalf("depth %s: the page has no section for Order:\n%s", tt.depth, page)
+		}
+		if got := strings.Contains(page, link); got != tt.want {
+			t.Errorf("depth %s: link = %v, want %v:\n%s", tt.depth, got, tt.want, page)
+		}
+	}
 }

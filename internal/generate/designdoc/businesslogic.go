@@ -147,20 +147,10 @@ func BusinessLogic(in BusinessLogicInput) *Page {
 	if len(in.DomainTypes) == 0 || len(in.Rules) == 0 {
 		return nil
 	}
-	cands := map[string]bool{}
-	for _, id := range RuleCandidates(g, in.DomainTypes) {
-		cands[id] = true
-	}
-	var rules []string
-	for id := range in.Rules {
-		if cands[id] {
-			rules = append(rules, id)
-		}
-	}
+	rules := selectedRules(g, in.DomainTypes, in.Rules)
 	if len(rules) == 0 {
 		return nil
 	}
-	sort.Strings(rules)
 	lang := in.Links.Lang()
 	ucs := UseCases(g, in.Depth, lang)
 	p := &Page{Path: BusinessLogicPath}
@@ -181,7 +171,7 @@ func BusinessLogic(in BusinessLogicInput) *Page {
 		}
 		p.heading(3, lang.T("この規則を通るユースケース"))
 		for _, r := range reach {
-			text := mdLink(r.UseCase.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+Anchor(r.UseCase.Title))
+			text := mdLink(r.UseCase.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+r.UseCase.Anchor)
 			if r.ViaCandidate {
 				text = lang.F("%s（インターフェースや関数の値を通した候補の呼び出しを経由する）", text)
 			}
