@@ -21,14 +21,14 @@ type UseCase struct {
 	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
 	ID    string
 	Title string
-	// Anchor は、ユースケースのページにある節のアンカー。題が同じか、記号だけが違うユースケースには番号が付く。
-	Anchor string
 	// Start は起点の関数。
 	Start string
 	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
 	Calls []graph.Edge
 	// Funcs は図に描いた関数（起点を含む、辿った順）。外部の関数も含む。
 	Funcs []string
+	// Anchor は、ユースケースのページにある節のアンカー。題が同じか、記号だけが違うユースケースには番号が付く。
+	Anchor string
 	// Truncated は上限の深さにあって、その先の呼び出しを描かなかった関数。
 	Truncated []string
 }
