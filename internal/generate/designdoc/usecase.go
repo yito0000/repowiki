@@ -3,6 +3,7 @@ package designdoc
 import (
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -21,19 +22,22 @@ type UseCase struct {
 	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
 	ID    string
 	Title string
-	// Start は起点の関数。
+	// Start は起点の関数。Candidates があるときは、ハンドラのメソッドを宣言したインターフェース。
 	Start string
-	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
+	// Calls は辿った呼び出しの辺を、辿った順に並べたもの。図に描くのは、このうちパッケージをまたぐ辺だけである。
 	Calls []graph.Edge
-	// Funcs は図に描いた関数（起点を含む、辿った順）。外部の関数も含む。
+	// Funcs は辿った関数（起点を含む、辿った順）。外部の関数も含む。
 	Funcs []string
 	// Anchor は、ユースケースのページにある節のアンカー。題が同じか、記号だけが違うユースケースには番号が付く。
 	Anchor string
 	// Truncated は上限の深さにあって、その先の呼び出しを描かなかった関数。
 	Truncated []string
+	// Candidates は、ハンドラがインターフェースのメソッドで、実装を一つに決められないときの、実装の候補のメソッド。
+	// インターフェースのメソッドはグラフのノードではなく、パッケージやソースを引けないので、起点にはインターフェースを使う。
+	Candidates []string
 }
 
-// Evidence は図の根拠のノード ID（入口と、図に描いたリポジトリ内の関数）。
+// Evidence は図の根拠のノード ID（入口と、辿った関数のうちリポジトリ内のもの）。同じパッケージの中の呼び出し先のように、矢印を描かない関数も含む。
 func (u UseCase) Evidence(g *graph.Graph) []string {
 	ev := []string{u.ID}
 	for _, f := range u.Funcs {
@@ -44,8 +48,16 @@ func (u UseCase) Evidence(g *graph.Graph) []string {
 	return ev
 }
 
+// startLabel は入口から起点への矢印に書く名前。起点がインターフェースなら、呼ばれるメソッドの名前（どの候補でも同じ）にする。
+func (u UseCase) startLabel(g *graph.Graph) string {
+	if len(u.Candidates) > 0 {
+		return shortFunc(g, u.Candidates[0])
+	}
+	return shortFunc(g, u.Start)
+}
+
 // UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
-// 起点は、HTTP のエンドポイントは処理する関数、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
+// 起点は、HTTP のエンドポイントは処理する関数（実装を一つに決められなければ、メソッドを宣言したインターフェース）、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
 // gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
 // lang は Title の言語。main 関数の Title の括弧だけが変わる。
 func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
@@ -58,14 +70,11 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 		if d == nil || d.ViaImport {
 			continue
 		}
-		for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
-			start := handlerFunc(g, e.To)
-			if start == "" {
-				continue
-			}
-			out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start}, depth))
-			break
+		start, cands := endpointStart(g, n.ID)
+		if start == "" {
+			continue
 		}
+		out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start, Candidates: cands}, depth))
 	}
 	for _, n := range g.NodesOfKind(graph.KindCommand) {
 		if len(childCommands(g, n.ID)) > 0 {
@@ -116,6 +125,22 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 		out[i].Anchor = a
 	}
 	return out
+}
+
+// endpointStart はエンドポイントの起点を返す。処理する関数が決まるハンドラを優先し、
+// なければ、ハンドラのメソッドを宣言したインターフェースと、実装の候補を返す。どちらもなければ空。
+func endpointStart(g *graph.Graph, id string) (string, []string) {
+	var iface string
+	var cands []string
+	for _, e := range g.Outgoing(id, graph.EdgeHandles) {
+		if start := handlerFunc(g, e.To); start != "" {
+			return start, nil
+		}
+		if hd, ok := graph.EdgeAttr[graph.HandlesData](e); ok && iface == "" && len(hd.Candidates) > 0 {
+			iface, cands = hd.Interface, hd.Candidates
+		}
+	}
+	return iface, cands
 }
 
 func handlerFunc(g *graph.Graph, id string) string {
@@ -275,7 +300,15 @@ func isCandidate(e graph.Edge) bool {
 	return d.Candidate
 }
 
-// trace は起点から深さの上限まで呼び出しを辿り、図に描く辺を決める。関数は一度だけ展開し、外部の関数は展開しない。
+// follows は、呼び出しの辺の先の関数をさらに辿るかを返す。リポジトリの外の関数は辿らない。
+// 関数の値を通した候補の呼び出しは、無名関数を囲む関数に寄せた辺のことが多いので、矢印だけを描いて先を辿らない。
+// インターフェースのメソッドの候補（実装の型のメソッド）は辿る。
+func follows(g *graph.Graph, e graph.Edge) bool {
+	n, ok := g.Node(e.To)
+	return ok && !(isCandidate(e) && n.Kind == graph.KindFunction)
+}
+
+// trace は起点から深さの上限まで呼び出しを辿る。関数は一度だけ展開し、外部の関数は展開しない。
 func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	expanded := map[string]bool{}
 	inFuncs := map[string]bool{}
@@ -288,7 +321,8 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	addFunc(u.Start)
 	var walk func(id string, level int)
 	walk = func(id string, level int) {
-		if expanded[id] {
+		// 候補が別の候補を呼ぶときは、ここでは矢印だけを描く。その候補は、後で 1 段めとして必ず展開する
+		if expanded[id] || (level > 1 && slices.Contains(u.Candidates, id)) {
 			return
 		}
 		expanded[id] = true
@@ -303,16 +337,18 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 		for _, e := range out {
 			u.Calls = append(u.Calls, e)
 			addFunc(e.To)
-			n, ok := g.Node(e.To)
-			// 関数の値を通した候補の呼び出しは、無名関数を囲む関数に寄せた辺のことが多いので、矢印だけを描いて先を辿らない。
-			// インターフェースのメソッドの候補（実装の型のメソッド）は辿る
-			if !ok || (isCandidate(e) && n.Kind == graph.KindFunction) {
-				continue
+			if follows(g, e) {
+				walk(e.To, level+1)
 			}
-			walk(e.To, level+1)
 		}
 	}
 	walk(u.Start, 1)
+	// 起点がインターフェースなら、実装の候補への候補の辺を足し、候補を 1 段めとして辿る。インターフェースに処理はなく、実装が決まるときと同じ深さまで辿るためである
+	for _, c := range u.Candidates {
+		u.Calls = append(u.Calls, graph.Edge{From: u.Start, To: c, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
+		addFunc(c)
+		walk(c, 1)
+	}
 	return u
 }
 
@@ -329,6 +365,8 @@ type UseCasesInput struct {
 	// DomainTypes と Rules は、ドメインモデルとビジネスロジックのページに載せる型と規則。空なら（--no-llm）、そこへのリンクを置かない。
 	DomainTypes []string
 	Rules       map[string][]llm.Block
+	// PackagePage はパッケージのノード ID から、そのパッケージのページのパスを返す。nil なら参加者にページを付けない。
+	PackagePage func(pkgID string) string
 }
 
 // UseCasesPage はユースケースのページを組み立てる。入口が一つもなければ nil を返す。
@@ -365,7 +403,7 @@ func UseCasesPage(in UseCasesInput) *Page {
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
 			}
 		}
-		p.diagram(sequence(lang, g, u), u.Evidence(g)...)
+		p.diagram(sequence(lang, g, u, in.PackagePage), u.Evidence(g)...)
 		p.conceptItems(lang, u.ID, linksOf(UseCaseTypes(g, u, in.DomainTypes), typeLink), 0, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先にだけ登場するドメインの型：%s", links)
@@ -382,33 +420,102 @@ func UseCasesPage(in UseCasesInput) *Page {
 	return p
 }
 
-// sequence はユースケースのシーケンス図を書き出す。
-func sequence(lang i18n.Lang, g *graph.Graph, u UseCase) mermaid.Diagram {
+// sequence はユースケースのシーケンス図を書き出す。参加者は入口と、リポジトリ内のパッケージである。
+// 矢印はパッケージをまたぐ呼び出しだけを、辿った順に描く。外部の関数への呼び出しと同じパッケージの中の呼び出しは描かず、
+// 両端と名前と線の種類が同じ矢印は最初の一つだけを描く。「以下省略」は、上限で止めた関数の先に図にない矢印が残るとき、
+// その関数を含むパッケージに一つだけ添える。
+// pkgPage が nil でなければ、パッケージの参加者にそのパッケージのページを付ける。
+func sequence(lang i18n.Lang, g *graph.Graph, u UseCase, pkgPage func(pkgID string) string) mermaid.Diagram {
+	// pkgOf は関数を含むパッケージのノード ID を返す。リポジトリの外の関数なら空
+	pkgOf := func(f string) string {
+		n, _ := g.Node(f)
+		if dd, ok := graph.Data[*graph.DeclData](n); ok {
+			return dd.Package
+		}
+		return ""
+	}
+	arrow := func(e graph.Edge) mermaid.Message {
+		return mermaid.Message{From: pkgOf(e.From), To: pkgOf(e.To), Label: shortFunc(g, e.To), Dotted: isCandidate(e)}
+	}
+	crosses := func(m mermaid.Message) bool { return m.From != "" && m.To != "" && m.From != m.To }
 	entry := "entry:" + u.ID
 	parts := []mermaid.Participant{{ID: entry, Label: u.Title}}
-	for _, f := range u.Funcs {
-		parts = append(parts, mermaid.Participant{ID: f, Label: funcLabel(g, f)})
+	inParts := map[string]bool{entry: true}
+	drawn := map[mermaid.Message]bool{}
+	var msgs []mermaid.Message
+	draw := func(m mermaid.Message) {
+		if !crosses(m) || drawn[m] {
+			return
+		}
+		drawn[m] = true
+		msgs = append(msgs, m)
+		for _, id := range []string{m.From, m.To} {
+			if !inParts[id] {
+				inParts[id] = true
+				pt := mermaid.Participant{ID: id, Label: packageLabel(g, id)}
+				if pkgPage != nil {
+					pt.Page = pkgPage(id)
+				}
+				parts = append(parts, pt)
+			}
+		}
 	}
-	msgs := []mermaid.Message{{From: entry, To: u.Start, Label: shortFunc(g, u.Start)}}
 	truncated := map[string]bool{}
 	for _, t := range u.Truncated {
 		truncated[t] = true
 	}
-	noted := map[string]bool{}
+	inDiagram := map[mermaid.Message]bool{}
 	for _, e := range u.Calls {
-		msgs = append(msgs, mermaid.Message{From: e.From, To: e.To, Label: shortFunc(g, e.To), Dotted: isCandidate(e)})
-		if truncated[e.To] && !noted[e.To] {
-			noted[e.To] = true
-			msgs = append(msgs, mermaid.Message{From: e.To, Note: lang.T("以下省略")})
+		inDiagram[arrow(e)] = true
+	}
+	// omits は、上限で止めた関数 f の先を辿ると、図にない矢印が増えるかを返す
+	omits := func(f string) bool {
+		seen := map[string]bool{f: true}
+		for queue := []string{f}; len(queue) > 0; queue = queue[1:] {
+			for _, e := range g.Outgoing(queue[0], graph.EdgeCalls) {
+				if m := arrow(e); crosses(m) && !inDiagram[m] {
+					return true
+				}
+				if follows(g, e) && !seen[e.To] {
+					seen[e.To] = true
+					queue = append(queue, e.To)
+				}
+			}
+		}
+		return false
+	}
+	noted := map[string]bool{}
+	note := func(f string) {
+		// 参加者にならなかったパッケージへの注記は、SequenceDiagramOf が描かない
+		if p := pkgOf(f); truncated[f] && p != "" && !noted[p] && omits(f) {
+			noted[p] = true
+			msgs = append(msgs, mermaid.Message{From: p, Note: lang.T("以下省略")})
 		}
 	}
-	if truncated[u.Start] {
-		msgs = append(msgs, mermaid.Message{From: u.Start, Note: lang.T("以下省略")})
+	draw(mermaid.Message{From: entry, To: pkgOf(u.Start), Label: u.startLabel(g)})
+	for _, e := range u.Calls {
+		draw(arrow(e))
+		note(e.To)
 	}
+	note(u.Start)
 	return mermaid.SequenceDiagramOf(parts, msgs)
 }
 
-// funcLabel は参加者の名前。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。
+// packageLabel はシーケンス図の参加者にするパッケージの名前。リポジトリのルートからの相対ディレクトリにし、ルートのパッケージはパッケージ名にする。
+// インポートパスの末尾の要素だけでは、cmd/seed（package main）と seed のように別のパッケージが同じ名前になる。
+func packageLabel(g *graph.Graph, id string) string {
+	n, _ := g.Node(id)
+	pd, _ := graph.Data[*graph.PackageData](n)
+	if pd == nil {
+		return path.Base(id)
+	}
+	if d := packageDirLabel(n); d != "." {
+		return d
+	}
+	return pd.Name
+}
+
+// funcLabel は関数の表示名。リポジトリ内の関数はパッケージ名を付けた名前、外部の関数は ID から作った名前にする。
 func funcLabel(g *graph.Graph, id string) string {
 	if n, ok := g.Node(id); ok && n.Kind != graph.KindExternal {
 		if dd, ok := graph.Data[*graph.DeclData](n); ok {

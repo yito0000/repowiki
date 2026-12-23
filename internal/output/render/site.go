@@ -233,6 +233,14 @@ func (s *Site) buildPages(l linker) []*page {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}
 
+	pkgPage := func(id string) string {
+		n, ok := s.Graph.Node(id)
+		pd, _ := graph.Data[*graph.PackageData](n)
+		if !ok || pd == nil {
+			return ""
+		}
+		return PackagePagePath(pd.Module, pd.ImportPath)
+	}
 	dbPages, _ := designdoc.Database(designdoc.DatabaseInput{
 		Graph: s.Graph, Links: l, Sources: s.DBSources, Split: s.SplitDatabases, Frozen: s.Frozen, MaxNodes: s.MaxNodes,
 		InferForeignKeys: s.InferForeignKeys, Descriptions: lo.TableDescriptions,
@@ -254,16 +262,9 @@ func (s *Site) buildPages(l linker) []*page {
 	}
 	if dp := designdoc.Domain(designdoc.DomainInput{
 		Graph: s.Graph, Links: l, Domain: lo.Domain, Descriptions: lo.DomainDescriptions, MaxNodes: s.MaxNodes, Depth: s.SequenceDepth,
-		LLMBlock:  func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
-		TablePage: func(id string) string { return tablePages[id] },
-		PackagePage: func(id string) string {
-			n, ok := s.Graph.Node(id)
-			pd, _ := graph.Data[*graph.PackageData](n)
-			if !ok || pd == nil {
-				return ""
-			}
-			return PackagePagePath(pd.Module, pd.ImportPath)
-		},
+		LLMBlock:    func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+		TablePage:   func(id string) string { return tablePages[id] },
+		PackagePage: pkgPage,
 	}); dp != nil {
 		pages = append(pages, &page{path: dp.Path, blocks: dp.Blocks})
 	}
@@ -287,7 +288,8 @@ func (s *Site) buildPages(l linker) []*page {
 	if up := designdoc.UseCasesPage(designdoc.UseCasesInput{
 		Graph: s.Graph, Links: l, Depth: s.SequenceDepth, CHA: s.CHA, Descriptions: lo.UseCaseDescriptions,
 		DomainTypes: designdoc.DomainTypes(s.Graph, lo.Domain), Rules: lo.Rules,
-		LLMBlock: func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+		LLMBlock:    func(from string, b llm.Block) block.Block { return s.llmBlock(l, from, b) },
+		PackagePage: pkgPage,
 	}); up != nil {
 		pages = append(pages, &page{path: up.Path, blocks: up.Blocks})
 	}

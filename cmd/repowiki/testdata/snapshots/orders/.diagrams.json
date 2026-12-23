@@ -115,7 +115,7 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:d437c60d45036d0293057eaaf4abb56b87ccb0ef55714c8494103170723e1306",
+      "hash": "sha256:535c3a7d1af4dd6d97a2d3341b6c8f4fdc72269229fcf678e65b3c86068ade50",
       "kind": "sequenceDiagram",
       "nodes": [
         {
@@ -125,58 +125,21 @@
         },
         {
           "alias": "p1",
-          "id": "example.com/orders/cmd/seed#main",
-          "label": "seed.main"
+          "id": "example.com/orders/cmd/seed",
+          "label": "cmd/seed",
+          "page": "modules/example.com/orders/pkg/cmd/seed/index.md"
         },
         {
           "alias": "p2",
-          "id": "context#Background",
-          "label": "context.Background"
+          "id": "example.com/orders/seed",
+          "label": "seed",
+          "page": "modules/example.com/orders/pkg/seed/index.md"
         },
         {
           "alias": "p3",
-          "id": "database/sql#Open",
-          "label": "sql.Open"
-        },
-        {
-          "alias": "p4",
-          "id": "example.com/orders/seed#Seeder.Run",
-          "label": "seed.Seeder.Run"
-        },
-        {
-          "alias": "p5",
-          "id": "example.com/orders/seed#Quiet.Helper",
-          "label": "seed.Quiet.Helper"
-        },
-        {
-          "alias": "p6",
-          "id": "example.com/orders/seed#Quiet.Logf",
-          "label": "seed.Quiet.Logf"
-        },
-        {
-          "alias": "p7",
-          "id": "example.com/orders/store#Store.AddCustomer",
-          "label": "store.Store.AddCustomer"
-        },
-        {
-          "alias": "p8",
-          "id": "database/sql#DB.ExecContext",
-          "label": "sql.DB.ExecContext"
-        },
-        {
-          "alias": "p9",
-          "id": "example.com/orders/store#Store.AddOrder",
-          "label": "store.Store.AddOrder"
-        },
-        {
-          "alias": "p10",
-          "id": "log#Fatal",
-          "label": "log.Fatal"
-        },
-        {
-          "alias": "p11",
-          "id": "os#Getenv",
-          "label": "os.Getenv"
+          "id": "example.com/orders/store",
+          "label": "store",
+          "page": "modules/example.com/orders/pkg/store/index.md"
         }
       ],
       "lines": [
@@ -188,84 +151,28 @@
           "node": "p0"
         },
         {
-          "text": "  participant p1 as seed.main",
+          "text": "  participant p1 as cmd/seed",
           "node": "p1"
         },
         {
-          "text": "  participant p2 as context.Background",
+          "text": "  participant p2 as seed",
           "node": "p2"
         },
         {
-          "text": "  participant p3 as sql.Open",
+          "text": "  participant p3 as store",
           "node": "p3"
-        },
-        {
-          "text": "  participant p4 as seed.Seeder.Run",
-          "node": "p4"
-        },
-        {
-          "text": "  participant p5 as seed.Quiet.Helper",
-          "node": "p5"
-        },
-        {
-          "text": "  participant p6 as seed.Quiet.Logf",
-          "node": "p6"
-        },
-        {
-          "text": "  participant p7 as store.Store.AddCustomer",
-          "node": "p7"
-        },
-        {
-          "text": "  participant p8 as sql.DB.ExecContext",
-          "node": "p8"
-        },
-        {
-          "text": "  participant p9 as store.Store.AddOrder",
-          "node": "p9"
-        },
-        {
-          "text": "  participant p10 as log.Fatal",
-          "node": "p10"
-        },
-        {
-          "text": "  participant p11 as os.Getenv",
-          "node": "p11"
         },
         {
           "text": "  p0->>p1: main"
         },
         {
-          "text": "  p1->>p2: Background"
+          "text": "  p1->>p2: Run"
         },
         {
-          "text": "  p1->>p3: Open"
+          "text": "  p2->>p3: AddCustomer"
         },
         {
-          "text": "  p1->>p4: Run"
-        },
-        {
-          "text": "  p4-->>p5: Helper"
-        },
-        {
-          "text": "  p4-->>p6: Logf"
-        },
-        {
-          "text": "  p4->>p7: AddCustomer"
-        },
-        {
-          "text": "  p7->>p8: ExecContext"
-        },
-        {
-          "text": "  p4->>p9: AddOrder"
-        },
-        {
-          "text": "  p9->>p8: ExecContext"
-        },
-        {
-          "text": "  p1->>p10: Fatal"
-        },
-        {
-          "text": "  p1->>p11: Getenv"
+          "text": "  p2->>p3: AddOrder"
         }
       ]
     }

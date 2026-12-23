@@ -41,6 +41,10 @@ func DomainCandidates(g *graph.Graph) []string {
 		for _, e := range g.Outgoing(ep.ID, graph.EdgeHandles) {
 			if h, ok := g.Node(e.To); ok {
 				handlerFiles[h.Location.File] = true
+			} else if hd, ok := graph.EdgeAttr[graph.HandlesData](e); ok {
+				if i, ok := g.Node(hd.Interface); ok {
+					handlerFiles[i.Location.File] = true
+				}
 			}
 		}
 	}

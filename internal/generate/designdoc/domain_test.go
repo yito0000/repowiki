@@ -86,6 +86,26 @@ func TestDomainCandidates(t *testing.T) {
 	})
 }
 
+// 実装の決まらないハンドラでは、インターフェースを宣言したファイルをハンドラのファイルとする。
+func TestDomainCandidates_InterfaceHandler(t *testing.T) {
+	g := domainGraph()
+	const file = "order/iface.go"
+	addFile(g, dm, file, graph.FileData{})
+	req := addType(g, dm, file, "updateOrderRequest")
+	g.AddNode(graph.Node{ID: graph.MethodID(dm, "updateOrderRequest", "Validate"), Kind: graph.KindMethod, Data: &graph.DeclData{Package: dm, Receiver: "updateOrderRequest"}})
+	if !slices.Contains(DomainCandidates(g), req) {
+		t.Fatal("前提：ハンドラがなければ候補に入る")
+	}
+	iface := graph.DeclID(dm, "Handler")
+	g.AddNode(graph.Node{ID: iface, Kind: graph.KindInterface, Name: "Handler", Location: graph.Location{File: file}, Data: &graph.DeclData{Package: dm}})
+	ep := graph.EndpointID(dm+"#Routes", "PUT", "/orders")
+	g.AddNode(graph.Node{ID: ep, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "PUT", Path: "/orders"}})
+	g.AddEdge(graph.Edge{From: ep, To: iface + ".Update", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: iface}})
+	if got := DomainCandidates(g); slices.Contains(got, req) {
+		t.Errorf("candidates = %v", got)
+	}
+}
+
 func domainReg(ids ...string) *registry.Registry {
 	return &registry.Registry{Units: []registry.Unit{{Slug: "order", Title: "注文", Members: ids}}}
 }

@@ -266,6 +266,86 @@ func TestEntry_InterfaceHandler(t *testing.T) {
 	}
 }
 
+// TestEntry_InterfaceValueHandler は、ServeHTTP を持つインターフェース型の値を Handle に渡す登録を、
+// メソッド値（h.ServeHTTP）を HandleFunc に渡す登録と同じに扱うことを確かめる。
+func TestEntry_InterfaceValueHandler(t *testing.T) {
+	const mod = "example.com/handlervalue"
+	const api = mod + "/api"
+	for _, mode := range []CallGraphMode{CallGraphVTA, CallGraphCHA} {
+		t.Run(string(mode), func(t *testing.T) {
+			g := analyzeFixture(t, "handlervalue", Options{CallGraph: mode}).Graph
+			edge := func(reg, ep string) graph.Edge {
+				t.Helper()
+				id := "http:" + mod + "#" + reg + " " + ep
+				endpoint(t, g, id)
+				es := g.Outgoing(id, graph.EdgeHandles)
+				if len(es) != 1 {
+					t.Fatalf("%s handles %v", id, es)
+				}
+				return es[0]
+			}
+			// 外部のインターフェースの値は、外部のハンドラのまま
+			if e := edge("setupExternal", "GET /external"); e.Data != nil || e.To != "net/http#Handler" {
+				t.Errorf("external = %+v", e)
+			}
+			// 候補を求めるために足した呼び出しは、calls の辺にしない
+			for _, reg := range []string{"setupTwo", "setupSame", "setupEmbedded"} {
+				for _, e := range g.Outgoing(mod+"#"+reg, graph.EdgeCalls) {
+					if strings.HasSuffix(e.To, ".ServeHTTP") {
+						t.Errorf("%s calls %s", reg, e.To)
+					}
+				}
+			}
+			if mode == CallGraphCHA {
+				// CHA は、メソッドの集合が合う型をすべて候補にする
+				d, _ := graph.EdgeAttr[graph.HandlesData](edge("setupTwo", "GET /two"))
+				if want := []string{api + "#TwoA.ServeHTTP", api + "#TwoB.ServeHTTP", api + "#TwoUnused.ServeHTTP"}; !slices.Equal(d.Candidates, want) {
+					t.Errorf("two = %v", d.Candidates)
+				}
+				return
+			}
+			// 実装が一つに決まれば、その ServeHTTP の r.Method の分岐まで読む
+			for _, m := range []string{"GET", "POST"} {
+				if e := edge("setupOne", m+" /one"); e.Data != nil || e.To != api+"#list" {
+					t.Errorf("one = %+v", e)
+				}
+			}
+			for _, c := range []struct {
+				reg, ep, iface string
+				cands          []string
+			}{
+				{"setupTwo", "GET /two", "Two", []string{"TwoA", "TwoB"}},
+				{"setupWrapped", "GET /wrapped", "Two", []string{"TwoA", "TwoB"}},
+				{"server.routes", "GET /field", "Two", []string{"TwoA", "TwoB"}},
+				{"setupSame", "GET /same", "Same", []string{"SameA", "SameB"}},
+				{"setupEmbedded", "GET /embedded", "Embedded", []string{"EmbeddedA", "EmbeddedB"}},
+				// 最後の呼び出しが値を返す関数でも、VTA は止まらない
+				{"newHandler", "GET /returned", "Two", []string{"TwoA", "TwoB"}},
+				{"setupConverted", "GET /converted", "Converted", []string{"SameA", "SameB"}},
+				{"generic.routes", "GET /generic", "Generic", []string{"SameA", "SameB"}},
+				{"setupAlias", "GET /alias", "Aliased", []string{"SameA", "SameB"}},
+				{"setupMocked", "GET /mocked", "Mocked", nil},
+				{"setupUncalled", "GET /uncalled", "Uncalled", nil},
+			} {
+				var want []string
+				for _, s := range c.cands {
+					want = append(want, api+"#"+s+".ServeHTTP")
+				}
+				e := edge(c.reg, c.ep)
+				d, ok := graph.EdgeAttr[graph.HandlesData](e)
+				if !ok || e.To != api+"#"+c.iface+".ServeHTTP" || d.Interface != api+"#"+c.iface || !slices.Equal(d.Candidates, want) {
+					t.Errorf("%s: edge = %+v", c.ep, e)
+				}
+			}
+			// リポジトリの別のモジュールにあるインターフェース
+			e := edge("setupShared", "GET /shared")
+			if d, _ := graph.EdgeAttr[graph.HandlesData](e); d.Interface != "example.com/handlerlib#Shared" || !slices.Equal(d.Candidates, []string{api + "#SameA.ServeHTTP", api + "#SameB.ServeHTTP"}) {
+				t.Errorf("shared = %+v", e)
+			}
+		})
+	}
+}
+
 func TestEntry_TransitivePprof(t *testing.T) {
 	g := analyzeFixture(t, "transitive", Options{}).Graph
 	d := endpoint(t, g, "http:net/http/pprof#init ANY /debug/pprof/")
