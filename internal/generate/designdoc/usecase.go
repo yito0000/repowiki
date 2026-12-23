@@ -398,19 +398,21 @@ func UseCasesPage(in UseCasesInput) *Page {
 	}
 	for _, u := range ucs {
 		p.heading(2, u.Title)
+		types, passed := linksOf(UseCaseTypes(g, u, in.DomainTypes), typeLink), linksOf(useCaseRules(g, u, rules), ruleLink)
 		if in.LLMBlock != nil {
 			for _, b := range in.Descriptions[u.ID] {
+				b.Text = flowText(lang, b, types, passed)
 				p.Blocks = append(p.Blocks, in.LLMBlock(p.Path, b))
 			}
 		}
 		p.diagram(sequence(lang, g, u, in.PackagePage), u.Evidence(g)...)
-		p.conceptItems(lang, u.ID, linksOf(UseCaseTypes(g, u, in.DomainTypes), typeLink), 0, func(links string, via bool) string {
+		p.conceptItems(lang, u.ID, types, 0, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先にだけ登場するドメインの型：%s", links)
 			}
 			return lang.F("登場するドメインの型：%s", links)
 		})
-		p.conceptItems(lang, u.ID, linksOf(useCaseRules(g, u, rules), ruleLink), 0, func(links string, via bool) string {
+		p.conceptItems(lang, u.ID, passed, 0, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先でだけ通る規則：%s", links)
 			}

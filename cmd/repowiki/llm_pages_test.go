@@ -102,8 +102,12 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		}
 		var blocks []llm.Block
 		for _, target := range r.Targets {
+			ev := r.Allowed[:1]
+			if r.Sections[0] == "flow" {
+				ev = r.Allowed // 流れの説明は、渡された型と規則をすべて根拠に挙げる
+			}
 			blocks = append(blocks, llm.Block{Kind: llm.Paragraph, Section: r.Sections[0], Target: target,
-				Text: "LLM " + r.Sections[0] + " of " + target, Basis: llm.Judgment, Evidence: r.Allowed[:1]})
+				Text: "LLM " + r.Sections[0] + " of " + target, Basis: llm.Judgment, Evidence: ev})
 		}
 		// 対象のない呼び出しと束ねには、fakeLLM の既定の応答を使う
 		return llm.Response{Blocks: blocks}, nil
@@ -122,6 +126,8 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		{"機能", "reference/everything.md", "LLM purpose of feature:everything"},
 		{"ドメインの型", "design/domain-model.md", "LLM role of example.com/shop/order#Order"},
 		{"ユースケース", "design/usecases.md", "LLM flow of http:example.com/shop#main ANY /orders"},
+		{"流れの説明から型と規則へのリンク", "design/usecases.md", "LLM flow of http:example.com/shop#main ANY /orders (domain types: [`Order`](domain-model.md#order); rules: [`order.Order.Validate`](business-logic.md#orderordervalidate)) Evidence: "},
+		{"型の登場しない流れの説明", "design/usecases.md", "LLM flow of http:example.com/shop#main GET /orders/{id} Evidence: "},
 		{"ユースケースから型へのリンク", "design/usecases.md", "- Domain types involved: [`Order`](domain-model.md#order)\n"},
 		{"ユースケースから規則へのリンク", "design/usecases.md", "- Rules applied: [`order.Order.Validate`](business-logic.md#orderordervalidate)\n"},
 		{"型からユースケースへのリンク", "design/domain-model.md", "- Use cases that involve this type: [ANY /orders](usecases.md#any-orders)\n"},

@@ -59,7 +59,7 @@ var (
 
 // groupUseCases はユースケースを呼び出しの単位に分ける。ユースケースが UseCaseGroupLimit 以下なら一つずつ、
 // 超えたら起点のパッケージごとにまとめる。まとめた入力が上限を超えるときは、パッケージの中を上限に収まる組に分ける。
-func groupUseCases(opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) [][]designdoc.UseCase {
+func groupUseCases(opts Options, glossary Glossary, ucs []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth int) [][]designdoc.UseCase {
 	if len(ucs) <= useCaseGroupLimit {
 		out := make([][]designdoc.UseCase, len(ucs))
 		for i, u := range ucs {
@@ -79,7 +79,7 @@ func groupUseCases(opts Options, glossary Glossary, ucs []designdoc.UseCase, dep
 			next := append(slices.Clip(cur), u)
 			if len(cur) > 0 {
 				// ソースを省く前の大きさで判定する。省いた後の大きさでは、別の組に回せるユースケースのソースまで省いてしまう
-				if prompt, _, _, _ := useCasePrompt(opts, glossary, next, depth, 0); estimateTokens(prompt) > useCaseBudget {
+				if prompt, _, _, _ := useCasePrompt(opts, glossary, next, concepts, depth, 0); estimateTokens(prompt) > useCaseBudget {
 					out = append(out, cur)
 					next = []designdoc.UseCase{u}
 				}
@@ -103,24 +103,28 @@ func sortedUseCaseKeys(m map[string][]designdoc.UseCase) []string {
 }
 
 // UseCaseCalls は DescribeUseCases が呼びうる回数を返す。
-func UseCaseCalls(opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) int {
-	return len(groupUseCases(opts, glossary, ucs, depth))
+func UseCaseCalls(opts Options, glossary Glossary, ucs []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth int) int {
+	return len(groupUseCases(opts, glossary, ucs, concepts, depth))
 }
 
 // UseCasePrompt はユースケースの組の流れの説明のプロンプトと、Target と根拠に使ってよい ID、キャッシュキーの部品を返す。
-func UseCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, depth int) (string, []string, []string, []string) {
-	return useCasePrompt(opts, glossary, group, depth, useCaseBudget)
+func UseCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth int) (string, []string, []string, []string) {
+	return useCasePrompt(opts, glossary, group, concepts, depth, useCaseBudget)
 }
 
 // useCasePrompt は budget（トークン）に収まらない関数のソースを省いてプロンプトを作る。budget が 0 なら省かない。
-func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, depth, budget int) (string, []string, []string, []string) {
+func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth, budget int) (string, []string, []string, []string) {
 	g := opts.Graph
 	r := &Runner{opts: opts}
 	var sb strings.Builder
 	sb.WriteString(r.header("Explain the flow of processing of each use case below: what happens, step by step, from the entry point through the calls listed. "+
 		"Some calls are marked as candidates: they go through an interface or a function value, and the static call graph cannot tell which of the candidate functions is actually called. "+
 		"For a candidate call, never state which implementation is called; say that one of the candidates is called. "+
-		"Write a few short blocks for each use case with `target` set to its id, and list in `evidence` the functions the block is about.", UseCaseSections))
+		"Write a few short blocks for each use case with `target` set to its id, and list in `evidence` the functions the block is about. "+
+		"Put the blocks in the order in which the processing happens. The calls are not listed in that order: read the order from the sources, and do not state an order that the sources given do not show. "+
+		"Some use cases also list the domain types involved and the functions that may implement a business rule. "+
+		"Where a step creates, checks, changes, reads, or stores one of those types, or applies one of those rules, say in the block what happens to the concept or what the rule requires, and add the id of the type or function to `evidence`. "+
+		"Do not add the id of a type that the block does not explain, and leave out the types and functions that play no part worth explaining.", UseCaseSections))
 	sb.WriteString(glossary.Text())
 	keyParts := []string{KindUseCase, templateVersion(KindUseCase), opts.Models.Page}
 	keyParts = append(keyParts, opts.Common...)
@@ -131,6 +135,30 @@ func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, d
 		allowed = append(allowed, u.ID)
 		keyParts = append(keyParts, u.ID)
 		fmt.Fprintf(&sb, "\nUse case %q (id=%s), starting at %s\n", u.Title, u.ID, u.Start)
+		c := concepts[u.ID]
+		if len(c.Types) > 0 {
+			sb.WriteString("Domain types involved:\n")
+			for _, t := range c.Types {
+				n, _ := g.Node(t.ID)
+				dd, _ := graph.Data[*graph.DeclData](n)
+				synopsis := ""
+				if dd != nil {
+					synopsis = dd.Synopsis
+				}
+				fmt.Fprintf(&sb, "- type id=%s synopsis=%q%s\n", t.ID, synopsis, candidateNote(t))
+				keyParts = append(keyParts, "type", t.ID, synopsis, strconv.FormatBool(t.ViaCandidate))
+				if !slices.Contains(allowed, t.ID) {
+					allowed = append(allowed, t.ID)
+				}
+			}
+		}
+		if len(c.Rules) > 0 {
+			sb.WriteString("Functions that may implement a business rule:\n")
+			for _, t := range c.Rules {
+				fmt.Fprintf(&sb, "- %s%s\n", t.ID, candidateNote(t))
+				keyParts = append(keyParts, "rule", t.ID, strconv.FormatBool(t.ViaCandidate))
+			}
+		}
 		sb.WriteString("Calls:\n")
 		for _, e := range u.Calls {
 			d, _ := graph.EdgeAttr[graph.CallsData](e)
@@ -167,12 +195,20 @@ func useCasePrompt(opts Options, glossary Glossary, group []designdoc.UseCase, d
 	return sb.String(), targets, allowed, keyParts
 }
 
+// candidateNote は、候補の呼び出しの先にだけある型と規則に付ける注記。
+func candidateNote(c designdoc.ConceptRef) string {
+	if c.ViaCandidate {
+		return " (only beyond a candidate call)"
+	}
+	return ""
+}
+
 // DescribeUseCases は、ユースケースごとに（多ければ起点のパッケージごとに）一回、処理の流れを説明させる。結果はキャッシュする。
-// キャッシュキーは、共通の部品、深さの上限、用語集、図に描いた範囲の関数の内容ハッシュと辺から作る。
-func DescribeUseCases(ctx context.Context, opts Options, glossary Glossary, ucs []designdoc.UseCase, depth int) DescribeResult {
+// キャッシュキーは、共通の部品、深さの上限、用語集、図に描いた範囲の関数の内容ハッシュと辺、触れさせる型と規則の候補（concepts、ユースケースの ID ごと）から作る。
+func DescribeUseCases(ctx context.Context, opts Options, glossary Glossary, ucs []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth int) DescribeResult {
 	res := DescribeResult{Blocks: map[string][]llm.Block{}}
-	for _, group := range groupUseCases(opts, glossary, ucs, depth) {
-		prompt, targets, allowed, keyParts := UseCasePrompt(opts, glossary, group, depth)
+	for _, group := range groupUseCases(opts, glossary, ucs, concepts, depth) {
+		prompt, targets, allowed, keyParts := UseCasePrompt(opts, glossary, group, concepts, depth)
 		describeCached(ctx, opts, &res, cache.Key(keyParts...), llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Sections: UseCaseSections, Targets: targets, Allowed: allowed, Budget: opts.Budget},
 			useCaseLabel(opts.Graph, group), targets)
 	}

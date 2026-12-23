@@ -96,9 +96,9 @@ func logEstimate(log func(string), plan summarize.Plan, an *analysis, feats *reg
 }
 
 // logUseCaseEstimate は、ユースケース、規則、利用の流れの呼び出しの数の見積もりのログを書く。
-func logUseCaseEstimate(log func(string), opts summarize.Options, glossary summarize.Glossary, ucs []designdoc.UseCase, depth int, ruleCands []string) {
+func logUseCaseEstimate(log func(string), opts summarize.Options, glossary summarize.Glossary, ucs []designdoc.UseCase, concepts map[string]designdoc.UseCaseConcepts, depth int, ruleCands []string) {
 	log(fmt.Sprintf("describing the use cases takes up to %d LLM calls, choosing the business rules up to %d, and describing the usage flows up to %d",
-		summarize.UseCaseCalls(opts, glossary, ucs, depth), summarize.RuleCalls(opts.Graph, ruleCands), summarize.UsageFlowCalls(designdoc.UsageEntries(opts.Graph, ucs))))
+		summarize.UseCaseCalls(opts, glossary, ucs, concepts, depth), summarize.RuleCalls(opts.Graph, ruleCands), summarize.UsageFlowCalls(designdoc.UsageEntries(opts.Graph, ucs))))
 }
 
 // estimateLLM は --dry-run の見積もりを出す。LLM を呼ばず、.repowiki/ にも何も書かない。
@@ -113,8 +113,9 @@ func estimateLLM(req GenerateRequest, s settings, repo string, an *analysis, u u
 	logEstimate(req.Log, runner.Plan(), an, u.feats)
 	glossary := summarize.NewGlossary(u.feats.Units, u.comps.Units).Add("domain", u.domain.Units)
 	ucs := designdoc.UseCases(an.Graph, s.llm.SequenceMaxDepth, s.lang())
-	ruleCands := designdoc.RuleCandidates(an.Graph, designdoc.DomainTypes(an.Graph, u.domain))
-	logUseCaseEstimate(req.Log, opts, glossary, ucs, s.llm.SequenceMaxDepth, ruleCands)
+	types := designdoc.DomainTypes(an.Graph, u.domain)
+	ruleCands := designdoc.RuleCandidates(an.Graph, types)
+	logUseCaseEstimate(req.Log, opts, glossary, ucs, designdoc.ConceptsOf(an.Graph, ucs, types, ruleCands), s.llm.SequenceMaxDepth, ruleCands)
 	req.Log("dry run: no LLM calls were made and nothing was written")
 	return nil
 }
@@ -334,14 +335,16 @@ func (r *llmRun) describe(ctx context.Context, result *summarize.Result, grp gro
 	featureDesc := summarize.DescribeFeatures(ctx, opts, glossary, featureInputs, result.Packages)
 	failAll("describing the features", featureDesc.Failed)
 	// ドメインの型の説明：ページごとに一回
-	domainDesc := summarize.DescribeDomain(ctx, opts, glossary, designdoc.DomainTypes(g, u.domain))
+	domainTypes := designdoc.DomainTypes(g, u.domain)
+	domainDesc := summarize.DescribeDomain(ctx, opts, glossary, domainTypes)
 	failAll("describing the domain types", domainDesc.Failed)
 	// ユースケースの流れ：ユースケースごとに一回（多ければ起点のパッケージごと）。規則：候補をページごとに一回（多ければパッケージごと）
 	depth := r.s.llm.SequenceMaxDepth
 	ucs := designdoc.UseCases(g, depth, r.s.lang())
-	ruleCands := designdoc.RuleCandidates(g, designdoc.DomainTypes(g, u.domain))
-	logUseCaseEstimate(r.req.Log, opts, glossary, ucs, depth, ruleCands)
-	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, depth)
+	ruleCands := designdoc.RuleCandidates(g, domainTypes)
+	concepts := designdoc.ConceptsOf(g, ucs, domainTypes, ruleCands)
+	logUseCaseEstimate(r.req.Log, opts, glossary, ucs, concepts, depth, ruleCands)
+	ucDesc := summarize.DescribeUseCases(ctx, opts, glossary, ucs, concepts, depth)
 	ruleDesc := summarize.SelectRules(ctx, opts, glossary, ruleCands)
 	// 利用の流れ：ユースケースの説明も入力にするので、その後に一回
 	flows := summarize.DescribeUsageFlows(ctx, opts, glossary, designdoc.UsageEntries(g, ucs), ucDesc.Blocks)

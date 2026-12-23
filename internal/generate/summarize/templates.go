@@ -37,7 +37,7 @@ var templateVersions = map[string]string{
 	KindOverview:       "1d3c7f722e2a",
 	KindTestDesign:     "355d4facd0ef",
 	KindUsageFlow:      "850b8f85a0bc",
-	KindUseCase:        "21ab0b3131e4",
+	KindUseCase:        "8b46905ecf88",
 	KindRules:          "2f09430498f0",
 }
 

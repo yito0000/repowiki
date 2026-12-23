@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -35,11 +36,18 @@ func useCase(t *testing.T, ucs []designdoc.UseCase, title string) designdoc.UseC
 	return designdoc.UseCase{}
 }
 
+// shopConcepts は、Order と memStore をドメインの型としたときに、流れの説明で触れさせる型と規則の候補。
+func shopConcepts(g *graph.Graph, ucs []designdoc.UseCase) map[string]designdoc.UseCaseConcepts {
+	types := []string{"example.com/shop/order#Order", "example.com/shop/store#memStore"}
+	return designdoc.ConceptsOf(g, ucs, types, designdoc.RuleCandidates(g, types))
+}
+
 func TestUseCasePrompt(t *testing.T) {
 	g := shopGraph(t)
 	opts := Options{Graph: g, Models: Models{Page: "opus"}, Language: "ja"}
-	post := useCase(t, designdoc.UseCases(g, 5, i18n.Ja), "POST /orders")
-	got, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, 5)
+	ucs := designdoc.UseCases(g, 5, i18n.Ja)
+	post := useCase(t, ucs, "POST /orders")
+	got, _, allowed, key := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, shopConcepts(g, ucs), 5)
 	got = strings.ReplaceAll(got, "\r\n", "\n")
 	checkPromptGolden(t, "usecase", got)
 	t.Run("memStore と sqlStore への辺が候補として示される", func(t *testing.T) {
@@ -54,6 +62,41 @@ func TestUseCasePrompt(t *testing.T) {
 			t.Error("the instruction is missing")
 		}
 	})
+	t.Run("登場する型と規則の候補が示され、候補の先にだけあるものは区別される", func(t *testing.T) {
+		for _, s := range []string{
+			"- type id=example.com/shop/order#Order synopsis=\"Order は一回の注文。\"\n",
+			"- type id=example.com/shop/store#memStore synopsis=\"\" (only beyond a candidate call)\n",
+			"Functions that may implement a business rule:\n- example.com/shop/order#Order.Validate\n",
+		} {
+			if !strings.Contains(got, s) {
+				t.Errorf("%q is not in the prompt:\n%s", s, got)
+			}
+		}
+	})
+	t.Run("登場する型を根拠に使える", func(t *testing.T) {
+		if !slices.Contains(allowed, "example.com/shop/order#Order") {
+			t.Errorf("allowed = %v", allowed)
+		}
+	})
+	t.Run("型か規則の候補が変わると、キャッシュキーの部品が変わる", func(t *testing.T) {
+		full := shopConcepts(g, ucs)[post.ID]
+		for name, c := range map[string]designdoc.UseCaseConcepts{
+			"型が減る":       {Types: full.Types[1:], Rules: full.Rules},
+			"規則が減る":      {Types: full.Types},
+			"候補の先だけに変わる": {Types: full.Types, Rules: []designdoc.ConceptRef{{ID: full.Rules[0].ID, ViaCandidate: true}}},
+		} {
+			_, _, _, k := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, map[string]designdoc.UseCaseConcepts{post.ID: c}, 5)
+			if slices.Equal(k, key) {
+				t.Errorf("%s: キーの部品が同じ", name)
+			}
+		}
+	})
+	t.Run("型のないユースケースには一覧がない", func(t *testing.T) {
+		p, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{useCase(t, ucs, "GET /deep")}, shopConcepts(g, ucs), 5)
+		if strings.Contains(p, "Domain types involved:") || strings.Contains(p, "Functions that may implement a business rule:") {
+			t.Error(p)
+		}
+	})
 }
 
 func TestDescribeUseCases_Depth(t *testing.T) {
@@ -62,14 +105,14 @@ func TestDescribeUseCases_Depth(t *testing.T) {
 	fake := &recorder{}
 	opts := Options{Graph: g, Client: fake, Store: &cache.Store{Repo: repo}, Models: Models{Page: "opus"}}
 	ucs := []designdoc.UseCase{useCase(t, designdoc.UseCases(g, 5, i18n.Ja), "POST /orders")}
-	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, 5); res.Calls != 1 {
+	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, nil, 5); res.Calls != 1 {
 		t.Fatalf("first = %+v", res)
 	}
-	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, 5); res.Calls != 0 {
+	if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, nil, 5); res.Calls != 0 {
 		t.Errorf("second = %+v", res)
 	}
 	t.Run("sequence_max_depth を変えると説明が作り直される", func(t *testing.T) {
-		if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, 6); res.Calls != 1 {
+		if res := DescribeUseCases(context.Background(), opts, Glossary{}, ucs, nil, 6); res.Calls != 1 {
 			t.Errorf("depth 6 = %+v", res)
 		}
 	})
@@ -113,39 +156,39 @@ func TestGroupUseCases_Budget(t *testing.T) {
 	useCaseGroupLimit = 0
 	t.Run("上限に収まれば起点のパッケージごとに一回にまとまる", func(t *testing.T) {
 		useCaseBudget = UseCaseInputBudget
-		if n := UseCaseCalls(opts, Glossary{}, ucs, 5); n != 2 {
+		if n := UseCaseCalls(opts, Glossary{}, ucs, nil, 5); n != 2 {
 			t.Errorf("calls = %d, want 2 (api and cmd/tool)", n)
 		}
 	})
 	t.Run("まとめた入力が上限を超えると、パッケージの中が分けられる", func(t *testing.T) {
-		useCaseBudget = 1300 // 一つなら収まり、二つでは超える
-		groups := groupUseCases(opts, Glossary{}, ucs, 5)
+		useCaseBudget = 1600 // 一つなら収まり、二つでは超える
+		groups := groupUseCases(opts, Glossary{}, ucs, nil, 5)
 		if len(groups) != 4 {
 			t.Fatalf("groups = %d, want 4", len(groups))
 		}
 		for _, gr := range groups {
-			if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, 5); estimateTokens(p) > useCaseBudget {
+			if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, nil, 5); estimateTokens(p) > useCaseBudget {
 				t.Errorf("%s: %d tokens exceed the budget", gr[0].Title, estimateTokens(p))
 			}
 		}
 	})
 	t.Run("二つ以上をまとめた組では、上限がどこにあってもソースを省かない", func(t *testing.T) {
-		for useCaseBudget = 1300; useCaseBudget <= 3000; useCaseBudget += 5 {
-			for _, gr := range groupUseCases(opts, Glossary{}, ucs, 5) {
-				if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, 5); len(gr) > 1 && strings.Contains(p, "source omitted") {
+		for useCaseBudget = 1600; useCaseBudget <= 3300; useCaseBudget += 5 {
+			for _, gr := range groupUseCases(opts, Glossary{}, ucs, nil, 5) {
+				if p, _, _, _ := UseCasePrompt(opts, Glossary{}, gr, nil, 5); len(gr) > 1 && strings.Contains(p, "source omitted") {
 					t.Fatalf("budget %d: %d use cases from %s lose sources instead of being split", useCaseBudget, len(gr), gr[0].Title)
 				}
 			}
 		}
 	})
 	t.Run("一つでも上限を超えるユースケースは、収まらない関数のソースを省く", func(t *testing.T) {
-		useCaseBudget = 1000 // POST /orders は全体で約 1240
-		p, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{useCase(t, ucs, "POST /orders")}, 5)
+		useCaseBudget = 1300 // POST /orders は全体で約 1540
+		p, _, _, _ := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{useCase(t, ucs, "POST /orders")}, nil, 5)
 		p = strings.ReplaceAll(p, "\r\n", "\n")
 		if !strings.Contains(p, "Function id=example.com/shop/api#handler.create\n") {
 			t.Errorf("the first function's source is omitted:\n%s", p)
 		}
-		if !strings.Contains(p, "(source omitted to fit the input limit)") || estimateTokens(p) > 1100 {
+		if !strings.Contains(p, "(source omitted to fit the input limit)") || estimateTokens(p) > 1400 {
 			t.Errorf("prompt (%d tokens) does not omit sources:\n%s", estimateTokens(p), p)
 		}
 	})
@@ -153,7 +196,7 @@ func TestGroupUseCases_Budget(t *testing.T) {
 		useCaseBudget = UseCaseInputBudget
 		o := opts
 		o.Client, o.Store = failFake{}, &cache.Store{Repo: t.TempDir()}
-		res := DescribeUseCases(context.Background(), o, Glossary{}, ucs, 5)
+		res := DescribeUseCases(context.Background(), o, Glossary{}, ucs, nil, 5)
 		if len(res.Failed) != 2 || !strings.HasPrefix(res.Failed[0], "3 use cases of example.com/shop/api: ") {
 			t.Errorf("failed = %v", res.Failed)
 		}
