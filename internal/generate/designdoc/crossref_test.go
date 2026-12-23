@@ -86,6 +86,11 @@ func TestSignatureTypes(t *testing.T) {
 		{"引数の名前は型ではない", "func F(Order int, f func(Order string))", nil, nil},
 		{"import していないパッケージの名前は決められない", "func F(o order.Order)", []string{"example.com/other/order"}, nil},
 		{"同じ名前のパッケージを二つ import すると決められない", "func F(o order.Order)", []string{order, v2}, nil},
+		{"外部のパッケージと名前が重なると、別名がどちらに付いたか決められない", "func F(o order.Order)", []string{order, "example.com/ext/order"}, nil},
+		{"外部のパッケージの名前は、版の要素を除いて見る", "func F(o order.Order)", []string{order, "example.com/ext/order/v2"}, nil},
+		{"gopkg.in の版も除く", "func F(o order.Order)", []string{order, "gopkg.in/order.v3"}, nil},
+		{"型引数の名前はドメインの型ではない", "func F[Order any](x Order) Order", nil, nil},
+		{"受け手の型引数の名前もドメインの型ではない", "func (b *Box[Order]) F() Order", nil, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			g, f := sigGraph(tt.sig, tt.imports...)
@@ -173,5 +178,103 @@ func TestDomain_UseCaseLimit(t *testing.T) {
 	md := block.Write(Domain(DomainInput{Graph: g, Links: nopLinks{}, Domain: domainReg("example.com/s/api#Order")}).Blocks)
 	if !strings.Contains(md, "[GET /p09]") || strings.Contains(md, "[GET /p10]") || !strings.Contains(md, " ほか 2 件") {
 		t.Errorf("上限まで並べ、残りは数だけを書く:\n%s", md)
+	}
+}
+
+// addFunc は、Order を引数に取り分岐を持つ関数（規則の候補）を足し、from から呼ぶ。
+func addFunc(g *graph.Graph, pkg, file, name, from string, candidate bool) string {
+	id := graph.DeclID(pkg, name)
+	g.AddNode(graph.Node{ID: id, Kind: graph.KindFunction, Name: name, Location: graph.Location{File: file},
+		Data: &graph.DeclData{Package: pkg, Signature: "func " + name + "(o Order)", Source: "func " + name + "(o Order) { if true {} }"}})
+	g.AddEdge(graph.Edge{From: from, To: id, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: candidate}})
+	return id
+}
+
+func addEndpoint(g *graph.Graph, registrar, p, handler string) string {
+	id := graph.EndpointID(registrar, "GET", p)
+	g.AddNode(graph.Node{ID: id, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "GET", Path: p}})
+	g.AddEdge(graph.Edge{From: id, To: handler, Kind: graph.EdgeHandles})
+	return id
+}
+
+// TestUseCasesPage_SameNames は、同じ名前の型と規則が別のパッケージにあるとき、ユースケースの節のリンクがそれぞれの節を指すことを確かめる。
+func TestUseCasesPage_SameNames(t *testing.T) {
+	g, f := sigGraph("func F(a order.Order, b billing.Order)", "example.com/s/order", "example.com/s/billing")
+	addEndpoint(g, "r", "/x", f)
+	const v1, v2 = "example.com/s/order", "example.com/s/v2/order"
+	rules := map[string][]llm.Block{
+		addFunc(g, v1, "order/x.go", "Check", f, false):   {{Text: "x"}},
+		addFunc(g, v2, "v2/order/x.go", "Check", f, true): {{Text: "x"}},
+	}
+	types := []string{"example.com/s/billing#Order", v1 + "#Order", v2 + "#Order"}
+	md := block.Write(UseCasesPage(UseCasesInput{Graph: g, Links: nopLinks{}, DomainTypes: types, Rules: rules}).Blocks)
+	for _, want := range []string{
+		"- 登場するドメインの型：[`Order`](design/domain-model.md#order)、[`Order`](design/domain-model.md#order-1)\n",
+		"- 通る規則：[`order.Check`](design/business-logic.md#ordercheck)\n",
+		"- 候補の呼び出しの先でだけ通る規則：[`order.Check`](design/business-logic.md#ordercheck-1)\n",
+	} {
+		if !strings.Contains(md+"\n", want) {
+			t.Errorf("lacks %q:\n%s", want, md)
+		}
+	}
+	// 関数の値の候補は、呼ばれる無名関数を囲む関数のことが多く、そのシグネチャの型が登場するとは言えない
+	if strings.Contains(md, "候補の呼び出しの先にだけ登場するドメインの型") {
+		t.Errorf("関数の値の候補のシグネチャを数えている:\n%s", md)
+	}
+}
+
+// TestUseCaseRules_BeyondDepth は、図の深さの上限より先にある規則も、ユースケースの節に載ることを確かめる。
+func TestUseCaseRules_BeyondDepth(t *testing.T) {
+	g, f := sigGraph("func F()")
+	addEndpoint(g, "r", "/x", f)
+	last := f
+	for _, name := range []string{"A", "B", "C"} {
+		last = addFunc(g, "example.com/s/order", "order/x.go", name, last, false)
+	}
+	u := findUseCase(t, UseCases(g, 2, i18n.Ja), "GET /x")
+	if slices.Contains(u.Funcs, last) {
+		t.Fatalf("前提：%s は図の外にあるはず: %v", last, u.Funcs)
+	}
+	if got := useCaseRules(g, u, []string{last}); !slices.Equal(got, []ConceptRef{{last, false}}) {
+		t.Errorf("rules = %+v", got)
+	}
+}
+
+// TestUseCaseAnchors は、見出しから同じアンカーができるユースケースへのリンクが、どのページからも正しい節を指すことを確かめる。
+func TestUseCaseAnchors(t *testing.T) {
+	g, f := sigGraph("func F(o Order)")
+	const api = "example.com/s/api"
+	other := graph.DeclID(api, "Other")
+	g.AddNode(graph.Node{ID: other, Kind: graph.KindFunction, Name: "Other", Data: &graph.DeclData{Package: api, Signature: "func Other()"}})
+	addEndpoint(g, "r", "/users", other)
+	slash := addEndpoint(g, "r", "/users/", f)
+	rule := addFunc(g, api, "api/api.go", "Check", f, false)
+	types := []string{api + "#Order"}
+	const want = "[GET /users/](design/usecases.md#get-users-1)"
+	llmBlock := func(string, llm.Block) block.Block { return block.Block{} }
+	for name, p := range map[string]*Page{
+		"ドメインモデル":  Domain(DomainInput{Graph: g, Links: nopLinks{}, Domain: domainReg(types...)}),
+		"ビジネスロジック": BusinessLogic(BusinessLogicInput{Graph: g, Links: nopLinks{}, DomainTypes: types, Rules: map[string][]llm.Block{rule: {{Text: "x"}}}}),
+		"利用の流れ":    UsageFlowsPage(UsageFlowsInput{Graph: g, Links: nopLinks{}, LLMBlock: llmBlock, Flows: []UsageFlow{{Title: "x", Steps: []UsageStep{{Entry: slash}}}}}),
+	} {
+		if md := block.Write(p.Blocks); !strings.Contains(md, want) {
+			t.Errorf("%s lacks %q:\n%s", name, want, md)
+		}
+	}
+}
+
+// TestDomain_SharedMethod は、一つのメソッドが二つの gRPC サービスを実装していても、両方のユースケースが並ぶことを確かめる。
+func TestDomain_SharedMethod(t *testing.T) {
+	g, _ := sigGraph("func F()")
+	const api = "example.com/s/api"
+	m := graph.MethodID(api, "Order", "Get")
+	g.AddNode(graph.Node{ID: m, Kind: graph.KindMethod, Name: "Order.Get", Data: &graph.DeclData{Package: api, Receiver: "Order", Exported: true, Signature: "func (o Order) Get()"}})
+	for _, s := range []string{"A", "B"} {
+		g.AddNode(graph.Node{ID: "svc:" + s, Kind: graph.KindService, Data: &graph.ServiceData{Name: s}})
+		g.AddEdge(graph.Edge{From: "svc:" + s, To: api + "#Order", Kind: graph.EdgeServes})
+	}
+	md := block.Write(Domain(DomainInput{Graph: g, Links: nopLinks{}, Domain: domainReg(api + "#Order")}).Blocks)
+	if want := "登場するユースケース：[A.Get](design/usecases.md#aget)、[B.Get](design/usecases.md#bget)"; !strings.Contains(md, want) {
+		t.Errorf("lacks %q:\n%s", want, md)
 	}
 }

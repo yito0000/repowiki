@@ -163,7 +163,7 @@ func BusinessLogic(in BusinessLogicInput) *Page {
 		}
 		p.heading(3, lang.T("この規則を通るユースケース"))
 		for _, r := range reach {
-			text := mdLink(r.UseCase.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+Anchor(r.UseCase.Title))
+			text := mdLink(r.UseCase.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+r.UseCase.Anchor)
 			if r.ViaCandidate {
 				text = lang.F("%s（インターフェースや関数の値を通した候補の呼び出しを経由する）", text)
 			}

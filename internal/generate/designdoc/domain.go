@@ -240,16 +240,12 @@ func Domain(in DomainInput) *Page {
 	p.heading(2, lang.Plural("型"))
 	sorted := append([]string(nil), types...)
 	sort.Strings(sorted)
-	ucs := map[string]UseCase{}
-	usedBy := map[string][]ConceptRef{} // 型の ID ごとの、登場するユースケース（題の順）
+	usedBy := map[string][]conceptLink{} // 型の ID ごとの、登場するユースケース（題の順）
 	for _, u := range UseCases(g, in.Depth, lang) {
-		ucs[u.ID] = u
+		link := mdLink(u.Title, in.Links.Page(p.Path, UseCasesPath)+"#"+u.Anchor)
 		for _, t := range UseCaseTypes(g, u, types) {
-			usedBy[t.ID] = append(usedBy[t.ID], ConceptRef{ID: u.ID, ViaCandidate: t.ViaCandidate})
+			usedBy[t.ID] = append(usedBy[t.ID], conceptLink{ID: u.ID, Link: link, ViaCandidate: t.ViaCandidate})
 		}
-	}
-	useCaseLink := func(id string) string {
-		return mdLink(ucs[id].Title, in.Links.Page(p.Path, UseCasesPath)+"#"+Anchor(ucs[id].Title))
 	}
 	for _, id := range sorted {
 		n, _ := g.Node(id)
@@ -275,7 +271,7 @@ func Domain(in DomainInput) *Page {
 		if len(refs) > 0 {
 			p.item(lang.F("参照する型：%s", lang.Join(dedupStrings(refs))), id)
 		}
-		p.conceptItems(lang, id, usedBy[id], typeUseCaseLimit, useCaseLink, func(links string, via bool) string {
+		p.conceptItems(lang, id, usedBy[id], typeUseCaseLimit, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先にだけ登場するユースケース：%s", links)
 			}

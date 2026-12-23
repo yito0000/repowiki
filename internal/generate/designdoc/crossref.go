@@ -5,6 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path"
+	"regexp"
 	"slices"
 	"sort"
 
@@ -42,8 +44,19 @@ func UseCaseTypes(g *graph.Graph, u UseCase, domainTypes []string) []ConceptRef 
 			}
 		}
 	}
+	// 関数の値を通した候補は、呼ばれる無名関数を囲む関数に寄せた辺のことが多い（trace を参照）。
+	// 囲む関数のシグネチャは処理に関わらないので、そうした辺だけで届く関数は数えない
+	called := map[string]bool{u.Start: true}
+	for _, e := range u.Calls {
+		if n, _ := g.Node(e.To); !isCandidate(e) || n.Kind != graph.KindFunction {
+			called[e.To] = true
+		}
+	}
 	via := map[string]bool{}
 	for _, f := range u.Funcs {
+		if !called[f] {
+			continue
+		}
 		for _, id := range signatureTypes(g, f, domainTypes) {
 			old, seen := via[id]
 			via[id] = !direct[f] && (!seen || old)
@@ -54,14 +67,27 @@ func UseCaseTypes(g *graph.Graph, u UseCase, domainTypes []string) []ConceptRef 
 
 // useCaseRules は、rules のうちユースケースが通る規則を ID の順に返す。
 // 規則の側の「この規則を通るユースケース」と食い違わないよう、ReachingUseCases と同じく深さの上限を使わない。
+// 規則の数だけグラフを辿り直さないよう、届く関数を一度に求める。
 func useCaseRules(g *graph.Graph, u UseCase, rules []string) []ConceptRef {
 	if len(rules) == 0 {
 		return nil
 	}
+	reach := reachable(g, u.Start, true)
+	// 起点から図に描いた辺が、グラフの呼び出しの辺にないこともある。その先も辿る
+	for _, e := range u.Calls {
+		if _, ok := reach[e.To]; ok || e.From != u.Start {
+			continue
+		}
+		for id, v := range reachable(g, e.To, true) {
+			old, seen := reach[id]
+			v = v || isCandidate(e)
+			reach[id] = v && (!seen || old)
+		}
+	}
 	via := map[string]bool{}
 	for _, r := range rules {
-		for _, reach := range ReachingUseCases(g, []UseCase{u}, r) {
-			via[r] = reach.ViaCandidate
+		if v, ok := reach[r]; ok {
+			via[r] = v
 		}
 	}
 	return conceptRefs(via)
@@ -77,7 +103,7 @@ func conceptRefs(via map[string]bool) []ConceptRef {
 }
 
 // signatureTypes は、domainTypes のうち、関数 id の受け手、引数、戻り値に現れるものを返す。
-// 別のパッケージの型は、ファイルが import するパッケージの名前で見分ける。import に別名を付けた型は見つけられない。
+// 別のパッケージの型は、ファイルが import するパッケージの名前で見分ける。import に別名を付けたパッケージの型は見つけられない。
 func signatureTypes(g *graph.Graph, id string, domainTypes []string) []string {
 	n, ok := g.Node(id)
 	dd, _ := graph.Data[*graph.DeclData](n)
@@ -92,6 +118,7 @@ func signatureTypes(g *graph.Graph, id string, domainTypes []string) []string {
 	if err == nil && len(f.Decls) == 1 {
 		if fn, ok := f.Decls[0].(*ast.FuncDecl); ok {
 			imported := importedPackages(g, n.Location.File)
+			params := typeParams(fn)
 			var visit func(ast.Node) bool
 			visit = func(x ast.Node) bool {
 				switch x := x.(type) {
@@ -104,6 +131,9 @@ func signatureTypes(g *graph.Graph, id string, domainTypes []string) []string {
 					}
 					return false
 				case *ast.Ident:
+					if params[x.Name] {
+						return false
+					}
 					found[graph.DeclID(dd.Package, x.Name)] = true
 				}
 				return true
@@ -123,8 +153,43 @@ func signatureTypes(g *graph.Graph, id string, domainTypes []string) []string {
 	return out
 }
 
+// typeParams は、関数の型引数と、受け手に書かれた型引数の名前を返す。
+func typeParams(fn *ast.FuncDecl) map[string]bool {
+	out := map[string]bool{}
+	if fn.Type.TypeParams != nil {
+		for _, f := range fn.Type.TypeParams.List {
+			for _, n := range f.Names {
+				out[n.Name] = true
+			}
+		}
+	}
+	if fn.Recv == nil {
+		return out
+	}
+	ast.Inspect(fn.Recv, func(x ast.Node) bool {
+		var args []ast.Expr
+		switch x := x.(type) {
+		case *ast.IndexExpr:
+			args = []ast.Expr{x.Index}
+		case *ast.IndexListExpr:
+			args = x.Indices
+		}
+		for _, a := range args {
+			if id, ok := a.(*ast.Ident); ok {
+				out[id.Name] = true
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// versionElem は、インポートパスの末尾にあって、パッケージの名前にならない版の要素。
+var versionElem = regexp.MustCompile(`/v[0-9]+$|\.v[0-9]+$`)
+
 // importedPackages は、ファイルが import するリポジトリ内のパッケージの ID を、パッケージの名前から引く表を返す。
-// 同じ名前のパッケージを二つ import するファイルでは、どちらを指すか決められないので空にする。
+// 同じ名前のパッケージを二つ import するファイルでは、片方に別名が付いていて、どちらを指すか決められないので空にする。
+// リポジトリの外のパッケージの名前はグラフにないので、インポートパスの末尾の要素とみなす。
 func importedPackages(g *graph.Graph, file string) map[string]string {
 	n, _ := g.Node(graph.FileID(file))
 	fd, _ := graph.Data[*graph.FileData](n)
@@ -135,14 +200,14 @@ func importedPackages(g *graph.Graph, file string) map[string]string {
 	for _, imp := range fd.Imports {
 		p, _ := g.Node(imp)
 		pd, _ := graph.Data[*graph.PackageData](p)
-		if pd == nil {
-			continue
+		name, id := path.Base(versionElem.ReplaceAllString(imp, "")), ""
+		if pd != nil {
+			name, id = pd.Name, p.ID
 		}
-		if _, dup := out[pd.Name]; dup {
-			out[pd.Name] = ""
-			continue
+		if _, dup := out[name]; dup {
+			id = ""
 		}
-		out[pd.Name] = p.ID
+		out[name] = id
 	}
 	return out
 }
@@ -173,33 +238,54 @@ func ruleAnchors(g *graph.Graph, lang i18n.Lang, rules []string) map[string]stri
 }
 
 // sectionAnchors は、before の見出しの後に ids の節が ID の順に並ぶページのアンカーを返す。
-// 同じアンカーになる見出しには、GitHub と同じく二つめから -1、-2 を付ける。
 func sectionAnchors(before, ids []string, title func(id string) string) map[string]string {
-	count := map[string]int{}
-	next := func(heading string) string {
-		a := Anchor(heading)
-		n := count[a]
-		count[a]++
-		if n > 0 {
-			return fmt.Sprintf("%s-%d", a, n)
-		}
-		return a
-	}
-	for _, h := range before {
-		next(h)
-	}
 	sorted := slices.Clone(ids)
 	sort.Strings(sorted)
-	out := map[string]string{}
+	headings := slices.Clone(before)
 	for _, id := range sorted {
-		out[id] = next(title(id))
+		headings = append(headings, title(id))
+	}
+	anchors := headingAnchors(headings)[len(before):]
+	out := map[string]string{}
+	for i, id := range sorted {
+		out[id] = anchors[i]
 	}
 	return out
 }
 
-// conceptItems は、参照を、確かに届くものと、候補の呼び出しの先だけにあるものの二つの項目に分けて足す。
-// text は、並べたリンクと、候補の側の項目かから、項目の文を作る。並べるものがなければ、その項目は書かない。limit が 0 でなければ、項目ごとに limit 件まで並べて残りの数を書く。
-func (p *Page) conceptItems(lang i18n.Lang, target string, refs []ConceptRef, limit int, link func(id string) string, text func(links string, via bool) string) {
+// headingAnchors は、ページに順に並ぶ見出しのアンカーを返す。同じアンカーになる見出しには、GitHub と同じく二つめから -1、-2 を付ける。
+func headingAnchors(headings []string) []string {
+	count := map[string]int{}
+	out := make([]string, len(headings))
+	for i, h := range headings {
+		a := Anchor(h)
+		out[i] = a
+		if n := count[a]; n > 0 {
+			out[i] = fmt.Sprintf("%s-%d", a, n)
+		}
+		count[a]++
+	}
+	return out
+}
+
+// conceptLink は、一覧に並べるリンク。ID は根拠にするノード。
+type conceptLink struct {
+	ID, Link     string
+	ViaCandidate bool
+}
+
+func linksOf(refs []ConceptRef, link func(id string) string) []conceptLink {
+	var out []conceptLink
+	for _, r := range refs {
+		out = append(out, conceptLink{ID: r.ID, Link: link(r.ID), ViaCandidate: r.ViaCandidate})
+	}
+	return out
+}
+
+// conceptItems は、リンクを、確かに届くものと、候補の呼び出しの先だけにあるものの二つの項目に分けて足す。
+// text は、並べたリンクと、候補の側の項目かから、項目の文を作る。並べるものがなければ、その項目は書かない。
+// limit が 0 でなければ、項目ごとに limit 件まで並べて残りの数を書く。
+func (p *Page) conceptItems(lang i18n.Lang, target string, refs []conceptLink, limit int, text func(links string, via bool) string) {
 	for _, via := range []bool{false, true} {
 		var links []string
 		ev := []string{target}
@@ -212,7 +298,7 @@ func (p *Page) conceptItems(lang i18n.Lang, target string, refs []ConceptRef, li
 				rest++
 				continue
 			}
-			links = append(links, link(r.ID))
+			links = append(links, r.Link)
 			ev = append(ev, r.ID)
 		}
 		if len(links) == 0 {

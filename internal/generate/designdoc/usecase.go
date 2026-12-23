@@ -21,6 +21,8 @@ type UseCase struct {
 	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
 	ID    string
 	Title string
+	// Anchor は、ユースケースのページにある節のアンカー。題が同じか、記号だけが違うユースケースには番号が付く。
+	Anchor string
 	// Start は起点の関数。
 	Start string
 	// Calls は図に描く呼び出しの辺を、辿った順に並べたもの。
@@ -106,6 +108,13 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 		out = append(out, trace(g, UseCase{ID: m, Title: lang.F("main（%s）", path.Dir(n.Location.File)), Start: m}, depth))
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Title < out[j].Title })
+	headings := []string{lang.T("ユースケース")}
+	for _, u := range out {
+		headings = append(headings, u.Title)
+	}
+	for i, a := range headingAnchors(headings)[1:] {
+		out[i].Anchor = a
+	}
 	return out
 }
 
@@ -357,13 +366,13 @@ func UseCasesPage(in UseCasesInput) *Page {
 			}
 		}
 		p.diagram(sequence(lang, g, u), u.Evidence(g)...)
-		p.conceptItems(lang, u.ID, UseCaseTypes(g, u, in.DomainTypes), 0, typeLink, func(links string, via bool) string {
+		p.conceptItems(lang, u.ID, linksOf(UseCaseTypes(g, u, in.DomainTypes), typeLink), 0, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先にだけ登場するドメインの型：%s", links)
 			}
 			return lang.F("登場するドメインの型：%s", links)
 		})
-		p.conceptItems(lang, u.ID, useCaseRules(g, u, rules), 0, ruleLink, func(links string, via bool) string {
+		p.conceptItems(lang, u.ID, linksOf(useCaseRules(g, u, rules), ruleLink), 0, func(links string, via bool) string {
 			if via {
 				return lang.F("候補の呼び出しの先でだけ通る規則：%s", links)
 			}
