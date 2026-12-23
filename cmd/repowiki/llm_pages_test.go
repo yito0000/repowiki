@@ -165,3 +165,28 @@ func TestGenerate_LLMDescriptionsOnPages(t *testing.T) {
 		}
 	})
 }
+
+// TestGenerate_DomainUseCasesFollowDepth は、型の節に並べるユースケースも、設定した深さまでで決まることを確かめる。
+// list は Order を使う Validate を 2 段めで呼ぶので、深さ 1 では Order に登場するユースケースがない。
+func TestGenerate_DomainUseCasesFollowDepth(t *testing.T) {
+	fakeLLM(t, nil)
+	repo := describedRepo(t)
+	out := filepath.Join(repo, "wiki")
+	const link = "Use cases that involve this type: [ANY /orders]"
+	for _, tt := range []struct {
+		depth string
+		want  bool
+	}{{"1", false}, {"2", true}} {
+		writeFiles(t, repo, map[string]string{".repowiki/config.yaml": "sequence_max_depth: " + tt.depth + "\n"})
+		if code, _, stderr := runCLI("generate", repo, "--out", out); code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		page := snapshot(t, out)["design/domain-model.md"]
+		if !strings.Contains(page, "### Order\n") {
+			t.Fatalf("depth %s: the page has no section for Order:\n%s", tt.depth, page)
+		}
+		if got := strings.Contains(page, link); got != tt.want {
+			t.Errorf("depth %s: link = %v, want %v:\n%s", tt.depth, got, tt.want, page)
+		}
+	}
+}
