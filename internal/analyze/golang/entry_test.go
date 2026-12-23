@@ -319,6 +319,11 @@ func TestEntry_InterfaceValueHandler(t *testing.T) {
 				{"server.routes", "GET /field", "Two", []string{"TwoA", "TwoB"}},
 				{"setupSame", "GET /same", "Same", []string{"SameA", "SameB"}},
 				{"setupEmbedded", "GET /embedded", "Embedded", []string{"EmbeddedA", "EmbeddedB"}},
+				// 最後の呼び出しが値を返す関数でも、VTA は止まらない
+				{"newHandler", "GET /returned", "Two", []string{"TwoA", "TwoB"}},
+				{"setupConverted", "GET /converted", "Converted", []string{"SameA", "SameB"}},
+				{"generic.routes", "GET /generic", "Generic", []string{"SameA", "SameB"}},
+				{"setupAlias", "GET /alias", "Aliased", []string{"SameA", "SameB"}},
 				{"setupMocked", "GET /mocked", "Mocked", nil},
 				{"setupUncalled", "GET /uncalled", "Uncalled", nil},
 			} {
@@ -331,6 +336,11 @@ func TestEntry_InterfaceValueHandler(t *testing.T) {
 				if !ok || e.To != api+"#"+c.iface+".ServeHTTP" || d.Interface != api+"#"+c.iface || !slices.Equal(d.Candidates, want) {
 					t.Errorf("%s: edge = %+v", c.ep, e)
 				}
+			}
+			// リポジトリの別のモジュールにあるインターフェース
+			e := edge("setupShared", "GET /shared")
+			if d, _ := graph.EdgeAttr[graph.HandlesData](e); d.Interface != "example.com/handlerlib#Shared" || !slices.Equal(d.Candidates, []string{api + "#SameA.ServeHTTP", api + "#SameB.ServeHTTP"}) {
+				t.Errorf("shared = %+v", e)
 			}
 		})
 	}

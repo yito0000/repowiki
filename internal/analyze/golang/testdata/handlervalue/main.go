@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	lib "example.com/handlerlib"
 	"example.com/handlervalue/api"
 	"example.com/handlervalue/gen"
 )
@@ -20,6 +21,28 @@ func setupEmbedded(mux *http.ServeMux, h api.Embedded) { mux.Handle("GET /embedd
 func setupMocked(mux *http.ServeMux, h api.Mocked)     { mux.Handle("GET /mocked", h) }
 func setupUncalled(mux *http.ServeMux, h api.Uncalled) { mux.Handle("GET /uncalled", h) }
 func setupExternal(mux *http.ServeMux, h http.Handler) { mux.Handle("GET /external", h) }
+
+func setupConverted(mux *http.ServeMux, h api.Converted) {
+	mux.Handle("GET /converted", asHandler(h))
+}
+func setupAlias(mux *http.ServeMux, h api.Alias)   { mux.Handle("GET /alias", h) }
+func setupShared(mux *http.ServeMux, h lib.Shared) { mux.Handle("GET /shared", h) }
+
+// newHandler ends with a call that returns a value.
+func newHandler(h api.Two) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("GET /returned", h)
+	return auth(mux)
+}
+
+func asHandler(h api.Converted) http.Handler { return h }
+
+type generic[T any] struct {
+	h api.Generic
+	v T
+}
+
+func (s *generic[T]) routes(mux *http.ServeMux) { mux.Handle("GET /generic", s.h) }
 
 func auth(h http.Handler) http.Handler { return h }
 
@@ -39,13 +62,23 @@ func main() {
 		setupTwo(mux, h)
 		setupWrapped(mux, h)
 		(&server{two: h}).routes(mux)
+		_ = newHandler(h)
 	}
 	var unused api.Two = &api.TwoUnused{}
 	_ = unused.Close()
-	setupSame(mux, api.SameA{})
-	setupSame(mux, api.SameB{})
 	setupEmbedded(mux, api.EmbeddedA{})
 	setupEmbedded(mux, api.EmbeddedB{})
+	for _, h := range []api.Same{api.SameA{}, api.SameB{}} {
+		setupSame(mux, h)
+	}
+	setupConverted(mux, api.SameA{})
+	setupConverted(mux, api.SameB{})
+	setupAlias(mux, api.SameA{})
+	setupAlias(mux, api.SameB{})
+	setupShared(mux, api.SameA{})
+	setupShared(mux, api.SameB{})
+	(&generic[int]{h: api.SameA{}}).routes(mux)
+	(&generic[int]{h: api.SameB{}}).routes(mux)
 	setupMocked(mux, &gen.MockMocked{})
 	setupExternal(mux, http.NotFoundHandler())
 	_ = http.ListenAndServe(":8080", mux)

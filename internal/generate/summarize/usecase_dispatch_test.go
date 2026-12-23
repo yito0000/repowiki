@@ -9,8 +9,22 @@ import (
 
 	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/generate/designdoc"
+	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
+
+// 実装の決まらないハンドラの辺の先はノードでないので、インターフェースのパッケージを関係するパッケージとする。
+func TestRelatedPackages_InterfaceHandler(t *testing.T) {
+	const ep, iface = "http:m/web#routes GET /h", "m/api#Handler"
+	g := graph.New()
+	g.AddNode(graph.Node{ID: iface, Kind: graph.KindInterface, Data: &graph.DeclData{Package: "m/api"}})
+	g.AddNode(graph.Node{ID: "m/web#routes", Kind: graph.KindFunction, Data: &graph.DeclData{Package: "m/web"}})
+	g.AddNode(graph.Node{ID: ep, Kind: graph.KindEndpoint, Data: &graph.EndpointData{Method: "GET", Path: "/h", Registrar: "m/web#routes"}})
+	g.AddEdge(graph.Edge{From: ep, To: iface + ".ServeHTTP", Kind: graph.EdgeHandles, Data: graph.HandlesData{Interface: iface}})
+	if got := relatedPackages(g, []string{ep}); !slices.Equal(got, []string{"m/api", "m/web"}) {
+		t.Errorf("packages = %v", got)
+	}
+}
 
 func TestUseCasePrompt_InterfaceHandler(t *testing.T) {
 	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: filepath.Join("..", "designdoc", "testdata", "ifacehandler")})

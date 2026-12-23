@@ -116,6 +116,9 @@ func relatedPackages(g *graph.Graph, ids []string) []string {
 			pkgOf(d.Registrar)
 			for _, e := range g.Outgoing(id, graph.EdgeHandles) {
 				pkgOf(e.To)
+				if hd, ok := graph.EdgeAttr[graph.HandlesData](e); ok {
+					pkgOf(hd.Interface) // 実装が決まらないと、辺の先はノードでない
+				}
 			}
 		case *graph.ServiceData:
 			for _, e := range g.Outgoing(id, graph.EdgeServes) {

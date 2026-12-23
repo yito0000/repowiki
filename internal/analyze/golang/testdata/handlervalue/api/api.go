@@ -70,6 +70,23 @@ func (EmbeddedA) Name() string                                     { return "a" 
 func (EmbeddedB) ServeHTTP(w http.ResponseWriter, r *http.Request) {}
 func (EmbeddedB) Name() string                                     { return "b" }
 
+// Converted is converted to http.Handler in a function without calls.
+type Converted interface {
+	ServeHTTP(w http.ResponseWriter, r *http.Request)
+}
+
+// Generic is registered in a method of a generic type.
+type Generic interface {
+	ServeHTTP(w http.ResponseWriter, r *http.Request)
+}
+
+// Aliased is registered through Alias.
+type Aliased interface {
+	ServeHTTP(w http.ResponseWriter, r *http.Request)
+}
+
+type Alias = Aliased
+
 // Mocked has only a generated implementation.
 type Mocked interface {
 	ServeHTTP(w http.ResponseWriter, r *http.Request)

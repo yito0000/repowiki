@@ -1060,8 +1060,9 @@ func typeID(t types.Type) string {
 	if t == nil {
 		return ""
 	}
+	t = types.Unalias(t)
 	if p, ok := t.(*types.Pointer); ok {
-		t = p.Elem()
+		t = types.Unalias(p.Elem())
 	}
 	if named, ok := t.(*types.Named); ok {
 		return objID(named.Origin().Obj())
