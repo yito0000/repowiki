@@ -221,7 +221,7 @@ func dedup(s []string) []string {
 
 type analyzer struct {
 	root string
-	// impls は、インターフェースのメソッドの ID ごとの、メソッド値を通して呼ばれうる実装の ID（addImpl）。
+	// impls は、インターフェースのメソッドの ID ごとの、メソッド値か、http.Handler に変換した値を通して呼ばれうる実装の ID（addImpl、addHandlerCalls）。
 	impls     map[string]map[string]bool
 	ex        excluder
 	g         *graph.Graph

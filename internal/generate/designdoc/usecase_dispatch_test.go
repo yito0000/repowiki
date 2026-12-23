@@ -1,14 +1,58 @@
 package designdoc
 
 import (
+	"context"
+	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/yito0000/repowiki/internal/analyze/golang"
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
 )
+
+// ServeHTTP を持つインターフェース型の値を mux.Handle に渡す登録も、h.ServeHTTP を mux.HandleFunc に渡す登録と同じに載せる。
+func TestUseCases_InterfaceValueHandler(t *testing.T) {
+	const api = "example.com/handlervalue/api"
+	res, err := golang.Analyze(context.Background(), golang.Options{RepoRoot: filepath.Join("..", "..", "analyze", "golang", "testdata", "handlervalue")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := res.Graph
+	ucs := UseCases(g, 5, i18n.Ja)
+	for _, title := range []string{"GET /two", "GET /wrapped", "GET /field"} {
+		u := findUseCase(t, ucs, title)
+		if u.Start != api+"#Two" || !slices.Equal(u.Candidates, []string{api + "#TwoA.ServeHTTP", api + "#TwoB.ServeHTTP"}) {
+			t.Errorf("%s: start = %q, candidates = %v", title, u.Start, u.Candidates)
+		}
+		for _, f := range []string{api + "#listA", api + "#listB"} {
+			if !slices.Contains(u.Funcs, f) {
+				t.Errorf("%s: %s がない: %v", title, f, u.Funcs)
+			}
+		}
+	}
+	page := block.Write(API(APIInput{Graph: g, Links: nopLinks{}}).Blocks)
+	for path, want := range map[string][]string{
+		"/two":      {"api.Two.ServeHTTP`](api/api.go)（インターフェース）", "候補：[`api.TwoA.ServeHTTP`](api/api.go)、[`api.TwoB.ServeHTTP`](api/api.go)"},
+		"/uncalled": {"api.Uncalled.ServeHTTP`](api/api.go)（インターフェース）", "ハンドラの実装を一つに決められなかった |"},
+		"/external": {"外部の"},
+	} {
+		var row string
+		for _, l := range strings.Split(page, "\n") {
+			if strings.Contains(l, "`"+path+"`") {
+				row = l
+			}
+		}
+		for _, w := range want {
+			if !strings.Contains(row, w) {
+				t.Errorf("%s に %q がない: %s", path, w, row)
+			}
+		}
+	}
+}
 
 func TestUseCases_Candidates(t *testing.T) {
 	g := ifaceHandlerGraph(t)

@@ -1044,7 +1044,11 @@ func (w *walker) handlerTargets(e ast.Expr) []string {
 				return []string{w.x.implementation(id)}
 			}
 		case *types.Var:
-			if id := typeID(o.Type()); id != "" {
+			id := typeID(o.Type())
+			if m := id + ".ServeHTTP"; w.x.interfaceOf(m) != "" && isHandlerType(o.Type()) {
+				return []string{w.x.implementation(m)} // h を渡す登録は、h.ServeHTTP を渡す登録と同じに扱う
+			}
+			if id != "" {
 				return []string{id}
 			}
 		}

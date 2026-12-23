@@ -60,6 +60,7 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 	}()
 
 	prog, inRepo := a.buildProgram(roots)
+	values := addHandlerCalls(prog, inRepo)
 
 	cg := cha.CallGraph(prog)
 	used = mode
@@ -83,6 +84,10 @@ func (a *analyzer) addCalls(pkgs []*packages.Package, mode CallGraphMode, warn f
 		static := e.Site.Common().StaticCallee() != nil
 		if !static && holdsTesting(e.Callee.Func) {
 			return nil
+		}
+		if iface, ok := values[e.Site]; ok {
+			a.recordImpl(iface, e.Callee.Func)
+			return nil // ソースにない呼び出しなので、calls の辺にはしない
 		}
 		a.addImpl(e.Caller.Func, e.Callee.Func)
 		from := a.funcID(e.Caller.Func, inRepo, true)
@@ -153,7 +158,11 @@ func (a *analyzer) addImpl(caller, callee *ssa.Function) {
 	if recv == nil || !types.IsInterface(recv.Type()) {
 		return
 	}
-	iface := methodID(m)
+	a.recordImpl(methodID(m), callee)
+}
+
+// recordImpl は、callee を、インターフェースのメソッド iface の実装の候補として覚える。
+func (a *analyzer) recordImpl(iface string, callee *ssa.Function) {
 	impl := ""
 	// 値レシーバのメソッドから作られたポインタ用のラッパーも、元のメソッドとして数える
 	if o, ok := callee.Object().(*types.Func); ok {
@@ -166,6 +175,60 @@ func (a *analyzer) addImpl(caller, callee *ssa.Function) {
 		a.impls[iface] = map[string]bool{}
 	}
 	a.impls[iface][impl] = true
+}
+
+// addHandlerCalls は、リポジトリのインターフェース型の値を、ServeHTTP を持つ別のインターフェース型（http.Handler）に変換する箇所に、
+// その値の ServeHTTP の呼び出しを足し、足した呼び出しからインターフェースのメソッドの ID への対応を返す。
+// mux.Handle("/", h) のように値のまま登録すると、ServeHTTP を呼ぶのは net/http の中になり、
+// メソッド値のラッパー（addImpl）もできないので、呼び出しグラフから実装の候補を求められないためである。
+// ssa.Call は外から作れない（属するブロックを設定できない）ので、同じ関数の中の呼び出しを写して作る。
+func addHandlerCalls(prog *ssa.Program, inRepo map[string]bool) map[ssa.CallInstruction]string {
+	out := map[ssa.CallInstruction]string{}
+	for fn := range ssautil.AllFunctions(prog) {
+		if fn.Pkg == nil || !inRepo[fn.Pkg.Pkg.Path()] {
+			continue
+		}
+		var base *ssa.Call
+		var values []ssa.Value
+		for _, b := range fn.Blocks {
+			for _, instr := range b.Instrs {
+				switch i := instr.(type) {
+				case *ssa.Call:
+					base = i
+				case *ssa.ChangeInterface, *ssa.ChangeType: // メソッドの集合が http.Handler と同じ型からの変換は ChangeType になる
+					if t := i.(ssa.Value).Type(); types.IsInterface(t) && serveHTTP(t) != nil {
+						values = append(values, *i.Operands(nil)[0])
+					}
+				}
+			}
+		}
+		if base == nil {
+			continue
+		}
+		for _, v := range values {
+			named, ok := types.Unalias(v.Type()).(*types.Named)
+			if !ok || named.Obj().Pkg() == nil || !inRepo[named.Obj().Pkg().Path()] {
+				continue
+			}
+			m := serveHTTP(named)
+			if m == nil {
+				continue
+			}
+			call := *base
+			call.Call = ssa.CallCommon{Value: v, Method: m}
+			b := base.Block()
+			b.Instrs = append(b.Instrs, &call)
+			out[&call] = graph.MethodID(named.Obj().Pkg().Path(), named.Origin().Obj().Name(), m.Name())
+		}
+	}
+	return out
+}
+
+// serveHTTP は、t の ServeHTTP のメソッドを返す。なければ nil。
+func serveHTTP(t types.Type) *types.Func {
+	m, _, _ := types.LookupFieldOrMethod(t, false, nil, "ServeHTTP")
+	f, _ := m.(*types.Func)
+	return f
 }
 
 // methodID は、名前付きの型のメソッドの構造グラフの ID を返す。決まらなければ空。
