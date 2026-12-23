@@ -3,6 +3,7 @@ package designdoc
 import (
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -21,7 +22,7 @@ type UseCase struct {
 	// ID は入口のノード ID（エンドポイント、コマンド、gRPC のサービスのメソッド、main 関数）。説明のブロックの Target にも使う。
 	ID    string
 	Title string
-	// Start は起点の関数。
+	// Start は起点の関数。Candidates があるときは、ハンドラのメソッドを宣言したインターフェース。
 	Start string
 	// Calls は辿った呼び出しの辺を、辿った順に並べたもの。図に描くのは、このうちパッケージをまたぐ辺だけである。
 	Calls []graph.Edge
@@ -29,6 +30,9 @@ type UseCase struct {
 	Funcs []string
 	// Truncated は上限の深さにあって、その先の呼び出しを描かなかった関数。
 	Truncated []string
+	// Candidates は、ハンドラがインターフェースのメソッドで、実装を一つに決められないときの、実装の候補のメソッド。
+	// インターフェースのメソッドはグラフのノードではなく、パッケージやソースを引けないので、起点にはインターフェースを使う。
+	Candidates []string
 }
 
 // Evidence は図の根拠のノード ID（入口と、辿った関数のうちリポジトリ内のもの）。同じパッケージの中の呼び出し先のように、矢印を描かない関数も含む。
@@ -42,8 +46,16 @@ func (u UseCase) Evidence(g *graph.Graph) []string {
 	return ev
 }
 
+// startLabel は入口から起点への矢印に書く名前。起点がインターフェースなら、呼ばれるメソッドの名前（どの候補でも同じ）にする。
+func (u UseCase) startLabel(g *graph.Graph) string {
+	if len(u.Candidates) > 0 {
+		return shortFunc(g, u.Candidates[0])
+	}
+	return shortFunc(g, u.Start)
+}
+
 // UseCases は入口ごとのユースケースを組み立てる。depth は起点を 1 段めとした深さの上限。
-// 起点は、HTTP のエンドポイントは処理する関数、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
+// 起点は、HTTP のエンドポイントは処理する関数（実装を一つに決められなければ、メソッドを宣言したインターフェース）、CLI のコマンドは定義した位置を含む関数（同じパッケージの一つの関数からだけ呼ばれるなら、その呼び出し元）、
 // gRPC のサービスは実装の型のメソッド、main 関数はほかの入口に届かないものだけにする。
 // lang は Title の言語。main 関数の Title の括弧だけが変わる。
 func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
@@ -56,14 +68,11 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 		if d == nil || d.ViaImport {
 			continue
 		}
-		for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
-			start := handlerFunc(g, e.To)
-			if start == "" {
-				continue
-			}
-			out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start}, depth))
-			break
+		start, cands := endpointStart(g, n.ID)
+		if start == "" {
+			continue
 		}
+		out = append(out, trace(g, UseCase{ID: n.ID, Title: d.Method + " " + d.Path, Start: start, Candidates: cands}, depth))
 	}
 	for _, n := range g.NodesOfKind(graph.KindCommand) {
 		if len(childCommands(g, n.ID)) > 0 {
@@ -107,6 +116,22 @@ func UseCases(g *graph.Graph, depth int, lang i18n.Lang) []UseCase {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Title < out[j].Title })
 	return out
+}
+
+// endpointStart はエンドポイントの起点を返す。処理する関数が決まるハンドラを優先し、
+// なければ、ハンドラのメソッドを宣言したインターフェースと、実装の候補を返す。どちらもなければ空。
+func endpointStart(g *graph.Graph, id string) (string, []string) {
+	var iface string
+	var cands []string
+	for _, e := range g.Outgoing(id, graph.EdgeHandles) {
+		if start := handlerFunc(g, e.To); start != "" {
+			return start, nil
+		}
+		if hd, ok := graph.EdgeAttr[graph.HandlesData](e); ok && iface == "" && len(hd.Candidates) > 0 {
+			iface, cands = hd.Interface, hd.Candidates
+		}
+	}
+	return iface, cands
 }
 
 func handlerFunc(g *graph.Graph, id string) string {
@@ -287,7 +312,8 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 	addFunc(u.Start)
 	var walk func(id string, level int)
 	walk = func(id string, level int) {
-		if expanded[id] {
+		// 候補が別の候補を呼ぶときは、ここでは矢印だけを描く。その候補は、後で 1 段めとして必ず展開する
+		if expanded[id] || (level > 1 && slices.Contains(u.Candidates, id)) {
 			return
 		}
 		expanded[id] = true
@@ -308,6 +334,12 @@ func trace(g *graph.Graph, u UseCase, depth int) UseCase {
 		}
 	}
 	walk(u.Start, 1)
+	// 起点がインターフェースなら、実装の候補への候補の辺を足し、候補を 1 段めとして辿る。インターフェースに処理はなく、実装が決まるときと同じ深さまで辿るためである
+	for _, c := range u.Candidates {
+		u.Calls = append(u.Calls, graph.Edge{From: u.Start, To: c, Kind: graph.EdgeCalls, Data: graph.CallsData{Candidate: true}})
+		addFunc(c)
+		walk(c, 1)
+	}
 	return u
 }
 
@@ -428,7 +460,7 @@ func sequence(lang i18n.Lang, g *graph.Graph, u UseCase, pkgPage func(pkgID stri
 			msgs = append(msgs, mermaid.Message{From: p, Note: lang.T("以下省略")})
 		}
 	}
-	draw(mermaid.Message{From: entry, To: pkgOf(u.Start), Label: shortFunc(g, u.Start)})
+	draw(mermaid.Message{From: entry, To: pkgOf(u.Start), Label: u.startLabel(g)})
 	for _, e := range u.Calls {
 		draw(arrow(e))
 		note(e.To)
