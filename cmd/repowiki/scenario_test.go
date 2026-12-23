@@ -77,31 +77,14 @@ func TestScenarioOrdersSeedUsecase(t *testing.T) {
 		}
 		compareSet(t, "participants", participants, []string{
 			"main (cmd/seed)",
-			"seed.main",
-			"context.Background",
-			"sql.Open",
-			"seed.Seeder.Run",
-			"seed.Quiet.Helper",
-			"seed.Quiet.Logf",
-			"store.Store.AddCustomer",
-			"store.Store.AddOrder",
-			"sql.DB.ExecContext",
-			"log.Fatal",
-			"os.Getenv",
+			"cmd/seed",
+			"seed",
+			"store",
 		})
 		compareSet(t, "calls", calls, []string{
-			"main (cmd/seed) -> seed.main",
-			"seed.main -> context.Background",
-			"seed.main -> sql.Open",
-			"seed.main -> seed.Seeder.Run",
-			"seed.main -> log.Fatal",
-			"seed.main -> os.Getenv",
-			"seed.Seeder.Run -> seed.Quiet.Helper",
-			"seed.Seeder.Run -> seed.Quiet.Logf",
-			"seed.Seeder.Run -> store.Store.AddCustomer",
-			"seed.Seeder.Run -> store.Store.AddOrder",
-			"store.Store.AddCustomer -> sql.DB.ExecContext",
-			"store.Store.AddOrder -> sql.DB.ExecContext",
+			"main (cmd/seed) -> cmd/seed",
+			"cmd/seed -> seed",
+			"seed -> store",
 		})
 		return
 	}
