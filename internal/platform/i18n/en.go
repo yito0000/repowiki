@@ -261,6 +261,7 @@ var en = map[string]string{
 	"%s（ドメインの型：%s。規則：%s）":               "%s (domain types: %s; rules: %s)",
 	"%s（ドメインの型：%s）":                     "%s (domain types: %s)",
 	"%s（規則：%s）":                         "%s (rules: %s)",
+	"%s（候補）": "%s (candidate)",
 
 	// DB 設計
 	"DB 設計":    "Database design",

@@ -335,6 +335,16 @@ func TestUseCasesPage_FlowConcepts(t *testing.T) {
 			t.Error(s)
 		}
 	})
+	t.Run("候補の呼び出しの先にだけある型と規則には、候補と添える", func(t *testing.T) {
+		save := shopStore + "#sqlStore.Save"
+		cand := in
+		cand.Rules = map[string][]llm.Block{save: {{Text: "x", Target: save}}}
+		cand.Descriptions = map[string][]llm.Block{post.ID: {{Text: "保存する。", Evidence: []string{order, shopStore + "#memStore", save}}}}
+		s := sectionOf(t, block.Write(UseCasesPage(cand).Blocks), "## POST /orders")
+		if want := "保存する。（ドメインの型：" + typeLink + "、[`memStore`](design/domain-model.md#memstore)（候補）。規則：[`store.sqlStore.Save`](design/business-logic.md#storesqlstoresave)（候補））\n"; !strings.Contains(s, want) {
+			t.Errorf("lacks %q:\n%s", want, s)
+		}
+	})
 	t.Run("もとの説明は書き換えない", func(t *testing.T) {
 		if got := in.Descriptions[post.ID][1].Text; got != "確かめる。" {
 			t.Errorf("text = %q", got)

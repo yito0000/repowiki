@@ -103,13 +103,19 @@ func ConceptsOf(g *graph.Graph, ucs []UseCase, domainTypes, ruleCandidates []str
 // 説明は処理の順に並ぶので、リンクの現れる順が、型と規則が処理に関わる順になる。
 // リンクにするのは types と rules（ユースケースの節に並べるもの）だけにする。
 // まとめて説明させた別のユースケースの型や、規則に選ばれなかった関数は、根拠に挙がってもリンクにしない。
+// 候補の呼び出しを経由しないと届かないものには、確かに届くものと読み違えないよう「候補」と添える。
 func flowText(lang i18n.Lang, b llm.Block, types, rules []conceptLink) string {
 	cited := func(refs []conceptLink) string {
 		var links []string
 		for _, r := range refs {
-			if slices.Contains(b.Evidence, r.ID) {
-				links = append(links, r.Link)
+			if !slices.Contains(b.Evidence, r.ID) {
+				continue
 			}
+			link := r.Link
+			if r.ViaCandidate {
+				link = lang.F("%s（候補）", link)
+			}
+			links = append(links, link)
 		}
 		return lang.Join(links)
 	}

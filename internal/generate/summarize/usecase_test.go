@@ -42,6 +42,13 @@ func shopConcepts(g *graph.Graph, ucs []designdoc.UseCase) map[string]designdoc.
 	return designdoc.ConceptsOf(g, ucs, types, designdoc.RuleCandidates(g, types))
 }
 
+// flipFirst は、最初の項目の ViaCandidate だけを反転した写しを返す。
+func flipFirst(refs []designdoc.ConceptRef) []designdoc.ConceptRef {
+	out := slices.Clone(refs)
+	out[0].ViaCandidate = !out[0].ViaCandidate
+	return out
+}
+
 func TestUseCasePrompt(t *testing.T) {
 	g := shopGraph(t)
 	opts := Options{Graph: g, Models: Models{Page: "opus"}, Language: "ja"}
@@ -81,14 +88,26 @@ func TestUseCasePrompt(t *testing.T) {
 	t.Run("型か規則の候補が変わると、キャッシュキーの部品が変わる", func(t *testing.T) {
 		full := shopConcepts(g, ucs)[post.ID]
 		for name, c := range map[string]designdoc.UseCaseConcepts{
-			"型が減る":       {Types: full.Types[1:], Rules: full.Rules},
-			"規則が減る":      {Types: full.Types},
-			"候補の先だけに変わる": {Types: full.Types, Rules: []designdoc.ConceptRef{{ID: full.Rules[0].ID, ViaCandidate: true}}},
+			"型が減る":          {Types: full.Types[1:], Rules: full.Rules},
+			"規則が減る":         {Types: full.Types, Rules: full.Rules[1:]},
+			"型が候補の先だけに変わる":  {Types: flipFirst(full.Types), Rules: full.Rules},
+			"規則が候補の先だけに変わる": {Types: full.Types, Rules: flipFirst(full.Rules)},
 		} {
 			_, _, _, k := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{post}, map[string]designdoc.UseCaseConcepts{post.ID: c}, 5)
 			if slices.Equal(k, key) {
 				t.Errorf("%s: キーの部品が同じ", name)
 			}
+		}
+	})
+	t.Run("型の説明のコメントが変わると、キャッシュキーの部品が変わる", func(t *testing.T) {
+		g2 := shopGraph(t)
+		n, _ := g2.Node("example.com/shop/order#Order")
+		dd, _ := graph.Data[*graph.DeclData](n)
+		dd.Synopsis = "Order は注文の別の説明。"
+		o := opts
+		o.Graph = g2
+		if _, _, _, k := UseCasePrompt(o, Glossary{}, []designdoc.UseCase{post}, shopConcepts(g, ucs), 5); slices.Equal(k, key) {
+			t.Error("キーの部品が同じ")
 		}
 	})
 	t.Run("型のないユースケースには一覧がない", func(t *testing.T) {
@@ -179,6 +198,18 @@ func TestGroupUseCases_Budget(t *testing.T) {
 					t.Fatalf("budget %d: %d use cases from %s lose sources instead of being split", useCaseBudget, len(gr), gr[0].Title)
 				}
 			}
+		}
+	})
+	t.Run("上限の判定に、型と規則の候補の一覧の分も入る", func(t *testing.T) {
+		useCaseBudget = UseCaseInputBudget
+		groups := groupUseCases(opts, Glossary{}, ucs, nil, 5)
+		p, _, _, _ := useCasePrompt(opts, Glossary{}, groups[0], nil, 5, 0)
+		useCaseBudget = estimateTokens(p) // 一覧がなければ、ちょうど収まる
+		if n := UseCaseCalls(opts, Glossary{}, ucs, nil, 5); n != 2 {
+			t.Fatalf("前提：一覧がなければ 2 回のはず: %d", n)
+		}
+		if n := UseCaseCalls(opts, Glossary{}, ucs, shopConcepts(g, ucs), 5); n != 3 {
+			t.Errorf("calls = %d, want 3", n)
 		}
 	})
 	t.Run("一つでも上限を超えるユースケースは、収まらない関数のソースを省く", func(t *testing.T) {
