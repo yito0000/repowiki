@@ -41,6 +41,10 @@ a:hover { text-decoration: underline; }
 header.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 14px; }
 header.top .home { font-weight: 600; }
 .path { color: var(--muted); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 印と根拠の表示の切り替え（ページの evidenceScript が働かせる）。JavaScript が動かず data-evidence が付かないときは出さない */
+.evidence-toggle { margin-left: auto; flex-shrink: 0; font: inherit; font-size: 13px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; white-space: nowrap; }
+.evidence-toggle[aria-pressed="true"] { background: var(--link); border-color: var(--link); color: var(--bg); }
+html:not([data-evidence]) .evidence-toggle { display: none; }
 .nav-toggle { display: none; font: inherit; font-size: 18px; line-height: 1; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
 
 /* 三列：ページの一覧、本文、ページの中の目次 */
@@ -136,3 +140,13 @@ figure.diagram .info a { margin-right: 10px; }
 
 /* 根拠の印の付いた項目は、左の色の線で示すので行頭の点を出さない */
 main ul:has(> li.basis-judgment, > li.basis-doc) { list-style: none; padding-left: 0; }
+
+/* 印と根拠を隠した表示。LLM の判断と文書の記載の印、色の線、根拠のリンクの列を消して本文だけを読めるようにする。
+   一覧にない記述は、.evidence.json と食い違う警告なので、印も根拠のリンクも隠さない */
+html[data-evidence="hidden"] .mark-judgment,
+html[data-evidence="hidden"] .mark-doc,
+html[data-evidence="hidden"] .basis-judgment .basis-links,
+html[data-evidence="hidden"] .basis-doc .basis-links { display: none; }
+html[data-evidence="hidden"] p.basis-judgment, html[data-evidence="hidden"] li.basis-judgment,
+html[data-evidence="hidden"] p.basis-doc, html[data-evidence="hidden"] li.basis-doc { border-left: none; padding-left: 0; }
+html[data-evidence="hidden"] main ul:has(> li.basis-judgment, > li.basis-doc) { list-style: disc; padding-left: 1.5em; }

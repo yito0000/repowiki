@@ -551,38 +551,7 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:1c8a0688456b68f870bf5d043229ff779f76cbb76220e3bcf788bdfc0c288a8c",
-      "basis": "fact",
-      "evidence": [
-        {
-          "id": "encoding/json#Encoder.Encode",
-          "version": "<outside the repository>"
-        },
-        {
-          "id": "encoding/json#NewEncoder",
-          "version": "<outside the repository>"
-        },
-        {
-          "id": "example.com/httpapi/api#orders.List",
-          "version": "sha256:654539e73c9e514757e2e683b809167945ce75e80e4083e663b025432e5e6c1a",
-          "file": "api/api.go",
-          "line": 20
-        },
-        {
-          "id": "http:example.com/httpapi#routes GET /orders",
-          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
-          "file": "main.go",
-          "line": 14
-        }
-      ]
-    },
-    {
-      "page": "design/usecases.md",
-      "hash": "sha256:47b464c206338e4245eb00d5b1dcb8e2abc51b6d37646b26c00e1a244f9dadd3"
-    },
-    {
-      "page": "design/usecases.md",
-      "hash": "sha256:4b7c7a11c1a8ecc6b7f8bc974698b4b8e1a4826276e799fc8ccd4f4c9de8d74b",
+      "hash": "sha256:0586894e081f154c3f95cb1e15402ed66f31a3c3b2c55a73a0bad3104f1da50c",
       "basis": "fact",
       "evidence": [
         {
@@ -613,30 +582,42 @@
     },
     {
       "page": "design/usecases.md",
+      "hash": "sha256:47b464c206338e4245eb00d5b1dcb8e2abc51b6d37646b26c00e1a244f9dadd3"
+    },
+    {
+      "page": "design/usecases.md",
       "hash": "sha256:5531420d8a5f26237ce036f94bacf485674d2057841304408de992024a867222"
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:63e11ba53a54103d37d19246a3d772475c10d545259a3e06da0ebbf8ec3c87d1"
-    },
-    {
-      "page": "design/usecases.md",
-      "hash": "sha256:7bdcf926f67ae9a9044d36e53fa03b78e81abde5d954e785e5d45ea138176cf4",
+      "hash": "sha256:588414c15a9306ccb80ebdb1924e14caebebef447d44506282e274c4d2c3b6d7",
       "basis": "fact",
       "evidence": [
         {
-          "id": "example.com/httpapi/api#Health",
-          "version": "sha256:76b67e75c43e219fc680899bea3f989570d0900eef83015e355a97d065a45eab",
-          "file": "api/api.go",
-          "line": 35
+          "id": "example.com/httpapi/legacy#Handler",
+          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
+          "file": "legacy/legacy.go",
+          "line": 7
         },
         {
-          "id": "http:example.com/httpapi#main GET /healthz",
-          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
           "file": "main.go",
-          "line": 25
+          "line": 17
+        },
+        {
+          "id": "net/http#NewServeMux",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "net/http#ServeMux.HandleFunc",
+          "version": "<outside the repository>"
         }
       ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:63e11ba53a54103d37d19246a3d772475c10d545259a3e06da0ebbf8ec3c87d1"
     },
     {
       "page": "design/usecases.md",
@@ -675,28 +656,47 @@
     },
     {
       "page": "design/usecases.md",
-      "hash": "sha256:ca210312c67c6b04490821a92915963feebeafab3647adbb098f76db02931059",
+      "hash": "sha256:b180138dc34f2e47234b7d558a5d08fd16025cf587981d5f95777d92ce5c8ce5",
       "basis": "fact",
       "evidence": [
         {
-          "id": "example.com/httpapi/legacy#Handler",
-          "version": "sha256:5d4a9764cb1786c2c4cdb2d60b4714edc9ba5dea88e1f4cba7afaafd0e95172d",
-          "file": "legacy/legacy.go",
-          "line": 7
+          "id": "example.com/httpapi/api#Health",
+          "version": "sha256:76b67e75c43e219fc680899bea3f989570d0900eef83015e355a97d065a45eab",
+          "file": "api/api.go",
+          "line": 35
         },
         {
-          "id": "http:example.com/httpapi#routes ANY /legacy/*",
-          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
           "file": "main.go",
-          "line": 17
-        },
+          "line": 25
+        }
+      ]
+    },
+    {
+      "page": "design/usecases.md",
+      "hash": "sha256:b4cd9810bb3a8562d4da753541c51bfd1c4aa0b97e62b35d1f31e0f9005c8c44",
+      "basis": "fact",
+      "evidence": [
         {
-          "id": "net/http#NewServeMux",
+          "id": "encoding/json#Encoder.Encode",
           "version": "<outside the repository>"
         },
         {
-          "id": "net/http#ServeMux.HandleFunc",
+          "id": "encoding/json#NewEncoder",
           "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/httpapi/api#orders.List",
+          "version": "sha256:654539e73c9e514757e2e683b809167945ce75e80e4083e663b025432e5e6c1a",
+          "file": "api/api.go",
+          "line": 20
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
         }
       ]
     },

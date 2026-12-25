@@ -73,8 +73,13 @@ func UsageFlowsPage(in UsageFlowsInput) *Page {
 	g := in.Graph
 	lang := in.Links.Lang()
 	entries := map[string]UsageEntry{}
-	for _, e := range UsageEntries(g, UseCases(g, in.Depth, lang)) {
+	ucs := UseCases(g, in.Depth, lang)
+	for _, e := range UsageEntries(g, ucs) {
 		entries[e.ID] = e
+	}
+	anchors := map[string]string{} // ユースケースの ID ごとの、節のアンカー
+	for _, u := range ucs {
+		anchors[u.ID] = u.Anchor
 	}
 	stepsOf := func(f UsageFlow) []string {
 		var ids []string
@@ -104,18 +109,18 @@ func UsageFlowsPage(in UsageFlowsInput) *Page {
 		p.header(lang.T("順番"), lang.T("入口"), lang.T("すること"))
 		for i, s := range f.Steps {
 			p.Blocks = append(p.Blocks, block.Block{Kind: block.Row, Basis: block.Judgment, Evidence: []string{s.Entry},
-				Cells: []string{strconv.Itoa(i + 1), p.usageEntryCell(in, entries[s.Entry]), strings.Join(strings.Fields(s.Text), " ")}})
+				Cells: []string{strconv.Itoa(i + 1), p.usageEntryCell(in, entries[s.Entry], anchors[s.Entry]), strings.Join(strings.Fields(s.Text), " ")}})
 		}
 	}
 	return p
 }
 
-// usageEntryCell は入口の欄。詳しく書いたページと、入口を登録か定義しているソースへのリンクを並べる。
-func (p *Page) usageEntryCell(in UsageFlowsInput, e UsageEntry) string {
+// usageEntryCell は入口の欄。詳しく書いたページと、入口を登録か定義しているソースへのリンクを並べる。anchor は、ユースケースのページの節のアンカー。
+func (p *Page) usageEntryCell(in UsageFlowsInput, e UsageEntry, anchor string) string {
 	lang := in.Links.Lang()
 	page := in.Links.Page(p.Path, APIPath)
 	if e.InUseCases {
-		page = in.Links.Page(p.Path, UseCasesPath) + "#" + Anchor(e.Title)
+		page = in.Links.Page(p.Path, UseCasesPath) + "#" + anchor
 	}
 	n, _ := in.Graph.Node(e.ID)
 	return lang.F("%s（%s）", mdLink(e.Title, page), mdLink(lang.T("ソース"), in.Links.Source(p.Path, n.Location.File, n.Location.StartLine)))
