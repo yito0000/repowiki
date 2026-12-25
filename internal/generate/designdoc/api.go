@@ -243,18 +243,22 @@ func apiEndpoints(g *graph.Graph) []graph.Node {
 }
 
 // shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。
-// パッケージ名の代わりに、パスの最後の要素（メジャーバージョンの /vN や gopkg.in の .vN を除く）を使う。
-// リポジトリ内のパッケージでは、モジュールのルートのほかの /vN は api/v2 のようなディレクトリの名前なので、除かない。
 func shortDecl(g *graph.Graph, id string) string {
 	pkg, name, ok := strings.Cut(id, "#")
 	if !ok {
 		return id
 	}
+	return shortPackage(g, pkg) + "." + name
+}
+
+// shortPackage は、宣言の名前に付けるパッケージ名の代わりに、パスの最後の要素（メジャーバージョンの /vN や gopkg.in の .vN を除く）を返す。
+// リポジトリ内のパッケージでは、モジュールのルートのほかの /vN は api/v2 のようなディレクトリの名前なので、除かない。
+func shortPackage(g *graph.Graph, pkg string) string {
 	n, _ := g.Node(pkg)
 	if pd, ok := graph.Data[*graph.PackageData](n); ok && pd.ImportPath != pd.Module {
-		return pkg[strings.LastIndex(pkg, "/")+1:] + "." + name
+		return pkg[strings.LastIndex(pkg, "/")+1:]
 	}
-	return lastPathElem(pkg) + "." + name
+	return lastPathElem(pkg)
 }
 
 // lastPathElem は、パッケージかモジュールのパスの最後の要素を返す。github.com/redis/go-redis/v9 は go-redis、gopkg.in/yaml.v3 は yaml にする。

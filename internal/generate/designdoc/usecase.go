@@ -519,7 +519,7 @@ func packageLabel(g *graph.Graph, id string) string {
 func funcLabel(g *graph.Graph, id string) string {
 	if n, ok := g.Node(id); ok && n.Kind != graph.KindExternal {
 		if dd, ok := graph.Data[*graph.DeclData](n); ok {
-			return path.Base(dd.Package) + "." + n.Name
+			return shortPackage(g, dd.Package) + "." + n.Name
 		}
 		return n.Name
 	}

@@ -121,6 +121,25 @@ func TestShortDecl(t *testing.T) {
 	}
 }
 
+// TestFuncLabel は、リポジトリ内の関数の表示名が shortDecl と同じ規則でパッケージ名を付けることを確かめる。
+// ビジネスロジックの見出しと、API 仕様やアーキテクチャ設計の表で、同じ関数が別の名前にならないようにするためである。
+func TestFuncLabel(t *testing.T) {
+	g := graph.New()
+	for _, p := range []string{"example.com/shop/v3", "example.com/shop/v3/api/v2"} {
+		g.AddNode(graph.Node{ID: p, Kind: graph.KindPackage, Data: &graph.PackageData{ImportPath: p, Module: "example.com/shop/v3"}})
+	}
+	for _, c := range []struct{ pkg, name, want string }{
+		{"example.com/shop/v3", "Order.Validate", "shop.Order.Validate"},
+		{"example.com/shop/v3/api/v2", "Orders.List", "v2.Orders.List"},
+	} {
+		id := c.pkg + "#" + c.name
+		g.AddNode(graph.Node{ID: id, Kind: graph.KindMethod, Name: c.name, Data: &graph.DeclData{Package: c.pkg}})
+		if got := funcLabel(g, id); got != c.want || got != shortDecl(g, id) {
+			t.Errorf("%s: got %q, want %q (shortDecl %q)", id, got, c.want, shortDecl(g, id))
+		}
+	}
+}
+
 // TestArchitecture_ContextReverseProxy は、構造体リテラルで作った ReverseProxy をハンドラに登録しただけでも、
 // HTTP の API を呼び出す相手に描き、公開されない登録と、型への参照だけでは描かないことを確かめる。
 func TestArchitecture_ContextReverseProxy(t *testing.T) {
