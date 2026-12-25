@@ -142,3 +142,33 @@ func TestFakes(t *testing.T) {
 		}
 	})
 }
+
+func TestFakes_ParamTypesInRepo(t *testing.T) {
+	g := fixture(t)
+	const shop = "example.com/tt/shop"
+	for _, c := range []struct{ name, fake, iface string }{
+		{"同じパッケージの型を引数に取る代替実装", shop + "#fakeStore", shop + "#Store"},
+		{"外部テストパッケージの代替実装", shop + "_test#extStore", shop + "#Store"},
+		{"テスト対象を import する別のパッケージのインターフェースの代替実装", shop + "_test#fakeCarrier", "example.com/tt/ship#Carrier"},
+		{"別のパッケージのインターフェースの代替実装", "example.com/tt/cart#fakeStore", shop + "#Store"},
+		{"別のモジュールのインターフェースの代替実装", "example.com/sub#fakeStore", shop + "#Store"},
+	} {
+		t.Run(c.name+"に属性と implements の辺が一つ付く", func(t *testing.T) {
+			n, _ := g.Node(c.fake)
+			dd, _ := graph.Data[*graph.DeclData](n)
+			if dd == nil || !dd.TestDouble {
+				t.Errorf("%s is not marked: %+v", c.fake, dd)
+			}
+			if es := g.Outgoing(c.fake, graph.EdgeImplements); len(es) != 1 || es[0].To != c.iface {
+				t.Errorf("edges = %v, want one to %s", es, c.iface)
+			}
+		})
+	}
+	t.Run("引数の型が違う型は代替実装にならない", func(t *testing.T) {
+		n, ok := g.Node(shop + "#otherStore")
+		dd, _ := graph.Data[*graph.DeclData](n)
+		if !ok || dd == nil || dd.TestDouble || len(g.Outgoing(n.ID, graph.EdgeImplements)) != 0 {
+			t.Errorf("otherStore = %+v", dd)
+		}
+	})
+}
