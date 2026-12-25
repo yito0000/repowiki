@@ -110,3 +110,18 @@ func TestPage(t *testing.T) {
 		}
 	})
 }
+
+// TestFakeItem_PackageName は、代替実装が実装するインターフェースの名前に、設計書のほかのページと同じ規則でパッケージ名を付けることを確かめる。
+func TestFakeItem_PackageName(t *testing.T) {
+	for p, want := range map[string]string{"example.com/shop/v3": "`shop.Store`", "example.com/shop/v3/api/v2": "`v2.Store`"} {
+		g := graph.New()
+		g.AddNode(graph.Node{ID: p, Kind: graph.KindPackage, Data: &graph.PackageData{ImportPath: p, Module: "example.com/shop/v3"}})
+		g.AddNode(graph.Node{ID: p + "#Store", Kind: graph.KindInterface, Name: "Store", Data: &graph.DeclData{Package: p}})
+		fake := graph.Node{ID: p + "#fakeStore", Kind: graph.KindType, Name: "fakeStore", Location: graph.Location{File: "store_test.go", StartLine: 5}, Data: &graph.DeclData{Package: p, TestDouble: true}}
+		g.AddNode(fake)
+		g.AddEdge(graph.Edge{From: fake.ID, To: p + "#Store", Kind: graph.EdgeImplements})
+		if got := fakeItem(g, nopLinks{}, "x.md", fake).Text; !strings.Contains(got, want) {
+			t.Errorf("%s: %q does not contain %s", p, got, want)
+		}
+	}
+}

@@ -413,7 +413,7 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 	for _, e := range g.Incoming(t.ID, graph.EdgeMapsTo) {
 		if n, ok := g.Node(e.From); ok {
 			md, _ := graph.EdgeAttr[graph.MapsToData](e)
-			label := mdLink(code(typeLabel(n)), l.Source(p.Path, n.Location.File, n.Location.StartLine))
+			label := mdLink(code(typeLabel(g, n)), l.Source(p.Path, n.Location.File, n.Location.StartLine))
 			if md.Via != "" {
 				label = lang.F("%s（%s）", label, md.Via)
 			}
@@ -521,9 +521,9 @@ func tableSection(p *Page, in DatabaseInput, t graph.Node, level int) {
 }
 
 // typeLabel は Go の型の表示名（パッケージ名.型名）を返す。
-func typeLabel(n graph.Node) string {
+func typeLabel(g *graph.Graph, n graph.Node) string {
 	if d, ok := graph.Data[*graph.DeclData](n); ok {
-		return path.Base(d.Package) + "." + n.Name
+		return graph.ShortPackage(g, d.Package) + "." + n.Name
 	}
 	return n.Name
 }

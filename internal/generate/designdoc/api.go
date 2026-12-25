@@ -27,14 +27,7 @@ var rfcRe = regexp.MustCompile(`\bRFC ?(\d{3,5})\b`)
 // 公開されないと判定した import による登録は載せず、パッケージのページの注意点に任せる。
 func API(in APIInput) *Page {
 	g := in.Graph
-	var endpoints []graph.Node
-	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
-		d, ok := graph.Data[*graph.EndpointData](n)
-		if !ok || (d.ViaImport && d.Exposure == graph.NotExposed) {
-			continue
-		}
-		endpoints = append(endpoints, n)
-	}
+	endpoints := apiEndpoints(g)
 	services := g.NodesOfKind(graph.KindService)
 	if len(endpoints) == 0 && len(services) == 0 {
 		return nil
@@ -136,7 +129,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 	for _, e := range g.Outgoing(n.ID, graph.EdgeHandles) {
 		h, ok := g.Node(e.To)
 		if hd, isIface := graph.EdgeAttr[graph.HandlesData](e); !ok && isIface {
-			name := code(shortDecl(e.To))
+			name := code(shortDecl(g, e.To))
 			if decl, ok := g.Node(hd.Interface); ok {
 				name = mdLink(name, in.Links.Source(p.Path, decl.Location.File, decl.Location.StartLine))
 				ev = append(ev, decl.ID)
@@ -144,7 +137,7 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 			handlers = append(handlers, lang.F("%s（インターフェース）", name))
 			var cands []string
 			for _, c := range hd.Candidates {
-				label := code(shortDecl(c))
+				label := code(shortDecl(g, c))
 				if cn, ok := g.Node(c); ok {
 					label = mdLink(label, in.Links.Source(p.Path, cn.Location.File, cn.Location.StartLine))
 					ev = append(ev, c)
@@ -161,12 +154,12 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 		if !ok {
 			// 構造グラフにない外部の宣言は名前だけを書く
 			external = true
-			handlers = append(handlers, lang.F("外部の %s", code(shortDecl(e.To))))
+			handlers = append(handlers, lang.F("外部の %s", code(shortDecl(g, e.To))))
 			continue
 		}
 		if xd, ok := graph.Data[*graph.ExternalData](h); ok {
 			external = true
-			decl := mdLink(code(shortDecl(h.ID)), xd.PkgGoDevURL())
+			decl := mdLink(code(shortDecl(g, h.ID)), xd.PkgGoDevURL())
 			if m := rfcRe.FindStringSubmatch(xd.Doc); m != nil {
 				handlers = append(handlers, lang.F("外部の %s（%s）", decl, mdLink("RFC "+m[1], "https://www.rfc-editor.org/rfc/rfc"+m[1])))
 			} else {
@@ -234,11 +227,24 @@ func (p *Page) endpointRow(in APIInput, n graph.Node) {
 	p.row(cells, ev...)
 }
 
+// apiEndpoints は API 仕様のページに載せるエンドポイントを返す。公開されないと判定した import による登録は除く。
+func apiEndpoints(g *graph.Graph) []graph.Node {
+	var out []graph.Node
+	for _, n := range g.NodesOfKind(graph.KindEndpoint) {
+		d, ok := graph.Data[*graph.EndpointData](n)
+		if !ok || (d.ViaImport && d.Exposure == graph.NotExposed) {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
 // shortDecl は宣言の ID（net/http/httputil#ReverseProxy）を、パッケージ名を付けた名前（httputil.ReverseProxy）にする。
-func shortDecl(id string) string {
+func shortDecl(g *graph.Graph, id string) string {
 	pkg, name, ok := strings.Cut(id, "#")
 	if !ok {
 		return id
 	}
-	return pkg[strings.LastIndex(pkg, "/")+1:] + "." + name
+	return graph.ShortPackage(g, pkg) + "." + name
 }

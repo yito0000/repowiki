@@ -6,6 +6,70 @@
   "blocks": [
     {
       "page": "design/architecture.md",
+      "hash": "sha256:0934665f69dbc1c02acd48d051ad9660ca0cb934bee7504e71abaab353b65356",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Result.LastInsertId",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:15d292ea8c75797a9cb94bb4ff5e0ba24abd656464bcb09ab6d3c5f098e0ab7e",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Result.LastInsertId",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:2408e3077f4f12fed09487edd85bd5202c7feb186912a933dd4f78eee5d13dcf",
       "basis": "fact",
       "evidence": [
@@ -28,9 +92,88 @@
     },
     {
       "page": "design/architecture.md",
+      "hash": "sha256:3e8412af20fc79485388e0312a1537ce21d86a43e528719c0b8a55481c1e0869",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:4033115d78cf99231941f536b6c8126fa49215493b37bcff770774b615726b88"
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:48ef8f5891b1df26ee1ca9e103b81890692679d29077d75b5d3d042f54406b9f",
       "basis": "fact",
       "evidence": [
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:5071515bde829e06e9ed88bdb7a34642c3874da5882e9528da37a533daeb16ad",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Result.LastInsertId",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
+        },
+        {
+          "id": "example.com/orders/store",
+          "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
+          "file": "store"
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:66961ab414acdfc3b758c27bc53356fe42e44af5816fb70eba990fa18f55ef38",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/orders/cmd/seed",
+          "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
+          "file": "cmd/seed"
+        },
+        {
+          "id": "example.com/orders/seed",
+          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
+          "file": "seed"
+        },
         {
           "id": "example.com/orders/store",
           "version": "sha256:68cbfc0274791edce4bca48ebf32f82ca03a7dbfd14bc7f2fefe8c5947541cd6",
@@ -79,18 +222,39 @@
     },
     {
       "page": "design/architecture.md",
-      "hash": "sha256:880f14fc229b571da1f93c2620fee4eb53495ad0b5082534a217bd55116dda6c",
+      "hash": "sha256:93a9b46d6a491573dff474b1fd7185eb00625a7cd56340a9601c9b06ef354be5"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:a38f7bc6aff8e64968ac404465c1579222a2e0b6388f37e9bb31b8fe5f7829a0"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:c8014791ac5e315609db15d585a08c17487996be3d5d0b4f1fe01e26a9bbdd2a",
       "basis": "fact",
       "evidence": [
+        {
+          "id": "database/sql#DB.ExecContext",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Open",
+          "version": "<outside the repository>"
+        },
+        {
+          "id": "database/sql#Result.LastInsertId",
+          "version": "<outside the repository>"
+        },
         {
           "id": "example.com/orders/cmd/seed",
           "version": "sha256:7466dedb5f3ece7fc6017d4fdcfd7aad11bc74cb36d6d4b5e39c514064c45e3a",
           "file": "cmd/seed"
         },
         {
-          "id": "example.com/orders/seed",
-          "version": "sha256:c22b016a59d49f50aab50db670d0c731149dd2dce8e8b42364486f4fdf794002",
-          "file": "seed"
+          "id": "example.com/orders/cmd/seed#main",
+          "version": "sha256:1efedfcc843a20295d237276b0d5029b1d712ccf87847468790721b766e05100",
+          "file": "cmd/seed/main.go",
+          "line": 14
         },
         {
           "id": "example.com/orders/store",
@@ -101,15 +265,11 @@
     },
     {
       "page": "design/architecture.md",
-      "hash": "sha256:93a9b46d6a491573dff474b1fd7185eb00625a7cd56340a9601c9b06ef354be5"
-    },
-    {
-      "page": "design/architecture.md",
-      "hash": "sha256:a38f7bc6aff8e64968ac404465c1579222a2e0b6388f37e9bb31b8fe5f7829a0"
-    },
-    {
-      "page": "design/architecture.md",
       "hash": "sha256:d357b415148d05679d1f9802803fc0a4a039f4ece72445b0c3c596b0eb555b52"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:eea206078e483cc01d2c3d962628230d71a2adb63328a0df596f5a3c7a38637d"
     },
     {
       "page": "design/architecture.md",

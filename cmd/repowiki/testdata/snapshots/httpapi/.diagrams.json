@@ -64,6 +64,42 @@
       ]
     },
     {
+      "page": "design/architecture.md",
+      "hash": "sha256:fa2c8ec20df5b94cf33624e3a36598461ecd666d727776098024e0598c0d0e87",
+      "kind": "flowchart",
+      "nodes": [
+        {
+          "alias": "n0",
+          "id": "context:ext:http-client",
+          "label": "HTTP clients",
+          "page": "design/api.md"
+        },
+        {
+          "alias": "n1",
+          "id": "context:repo",
+          "label": "httpapi"
+        }
+      ],
+      "lines": [
+        {
+          "text": "flowchart LR"
+        },
+        {
+          "text": "  n0[\"HTTP clients\"]",
+          "node": "n0"
+        },
+        {
+          "text": "  n1[\"httpapi\"]",
+          "node": "n1"
+        },
+        {
+          "text": "  n0 --> n1",
+          "from": "n0",
+          "to": "n1"
+        }
+      ]
+    },
+    {
       "page": "design/usecases.md",
       "hash": "sha256:0586894e081f154c3f95cb1e15402ed66f31a3c3b2c55a73a0bad3104f1da50c",
       "kind": "sequenceDiagram",

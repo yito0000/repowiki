@@ -215,6 +215,59 @@
     },
     {
       "page": "design/architecture.md",
+      "hash": "sha256:0934665f69dbc1c02acd48d051ad9660ca0cb934bee7504e71abaab353b65356",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        },
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:12356384300eb545242521900e67f3f50f651659d1d9d4b199f55d32ac3282ba",
       "basis": "fact",
       "evidence": [
@@ -264,6 +317,10 @@
     },
     {
       "page": "design/architecture.md",
+      "hash": "sha256:4033115d78cf99231941f536b6c8126fa49215493b37bcff770774b615726b88"
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:4be847aaf39fc8010f41af13f5ee86c029c448366cf23fefd33ba1f0634cf16b",
       "basis": "fact",
       "evidence": [
@@ -276,7 +333,60 @@
     },
     {
       "page": "design/architecture.md",
-      "hash": "sha256:880f14fc229b571da1f93c2620fee4eb53495ad0b5082534a217bd55116dda6c",
+      "hash": "sha256:5071515bde829e06e9ed88bdb7a34642c3874da5882e9528da37a533daeb16ad",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        },
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:66961ab414acdfc3b758c27bc53356fe42e44af5816fb70eba990fa18f55ef38",
       "basis": "fact",
       "evidence": [
         {
@@ -327,7 +437,117 @@
     },
     {
       "page": "design/architecture.md",
+      "hash": "sha256:eea206078e483cc01d2c3d962628230d71a2adb63328a0df596f5a3c7a38637d"
+    },
+    {
+      "page": "design/architecture.md",
       "hash": "sha256:eecd3ad58f32207ff9e301aba303ea6a633a39b941cf50e18ffba7afba4a1b99"
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:fa2c8ec20df5b94cf33624e3a36598461ecd666d727776098024e0598c0d0e87",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        },
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "page": "design/architecture.md",
+      "hash": "sha256:feafacb85b5d1e081c9b38eeb4e594293a7d83c0b4fa05c3e92b44a4dbc05e60",
+      "basis": "fact",
+      "evidence": [
+        {
+          "id": "example.com/httpapi",
+          "version": "sha256:0a732f9d01c1dcf8b289cb1f099c9a91e3fa9326ddb12bcfd0e7335b7f6ca9c5",
+          "file": "."
+        },
+        {
+          "id": "example.com/httpapi/legacy",
+          "version": "sha256:a9f3f947af58f160ea3185d6a9ad82318316d871a31520e85213fbc2ce566e92",
+          "file": "legacy"
+        },
+        {
+          "id": "http:example.com/httpapi#main ANY /",
+          "version": "sha256:48cf5c599d92fd56297408289d6ba44586244e6787d5867f42621d9878d130a4",
+          "file": "main.go",
+          "line": 24
+        },
+        {
+          "id": "http:example.com/httpapi#main GET /healthz",
+          "version": "sha256:e01361c50b94ee308cb427f4eaea2885f93d0410e76d4e5a15c656e46581040a",
+          "file": "main.go",
+          "line": 25
+        },
+        {
+          "id": "http:example.com/httpapi#routes ANY /legacy/*",
+          "version": "sha256:3e057e3d36f641af7bff642e3589f1a35d539da0cfa67a3b75e417285d0b28c4",
+          "file": "main.go",
+          "line": 17
+        },
+        {
+          "id": "http:example.com/httpapi#routes GET /orders",
+          "version": "sha256:dfa8be93dbfdaf7a6c50e3847676039af7707c44ddeb9841c2aa37031b550ce1",
+          "file": "main.go",
+          "line": 14
+        },
+        {
+          "id": "http:example.com/httpapi#routes POST /orders",
+          "version": "sha256:a154be990e4078f103a73d5c5ea623230ab102e488f19d86598d662e7c503889",
+          "file": "main.go",
+          "line": 15
+        },
+        {
+          "id": "http:example.com/httpapi/legacy#Handler ANY /legacy/orders",
+          "version": "sha256:f729517a8d838a310c6ab9c004280dd219f0799b84b67f81fdc96a4f943f63cc",
+          "file": "legacy/legacy.go",
+          "line": 10
+        }
+      ]
     },
     {
       "page": "design/usecases.md",
