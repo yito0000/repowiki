@@ -1,0 +1,91 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "d1e0a73cffc4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "This file handles dependencies outside the repository. It turns referenced external functions and types into external nodes, and it finds HTTP endpoints that external packages register on the default mux through their init functions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "internal/analyze/golang/entry/external.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "parseDep parses the Go source files of one external package, keeping comments. It looks the package up in the input's dependency map. It returns nothing if the package is unknown or has no directory, and it skips files that fail to parse.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "importRegistrations walks the import graph breadth-first from the repository packages. It selects the external packages imported directly, plus net/http/pprof and expvar when they are imported transitively. It scans each selected package's init functions for Handle and HandleFunc calls on net/http, using the local import name. Each call becomes an endpoint node marked as registered via import. The node records the import chain and exposure, and it gets a handles edge to the handler when the handler is a plain identifier.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.exposure",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.add"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "literalPattern extracts the string literal used as a route pattern. For a concatenation it uses only the right-hand literal, as in the pprof prefix plus path case. A method prefix such as \"GET /x\" is split off in the caller, and the method defaults to ANY.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "externals collects the functions and type names from other packages that the repository's code uses, ignoring unsafe and packages inside the repository. It creates one external node per declaration, with its signature and doc comment. It sets a version for third-party modules. For standard library packages it uses the Go version and marks them as standard.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#objID",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "declDocs maps declaration names in parsed files to their doc comments. Methods are keyed as \"Type.Name\". A type declared alone in a group uses the group's doc comment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#recvName"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1388,
+        "cache_read_input_tokens": 17652,
+        "cache_creation_input_tokens": 377,
+        "cache_creation_1h_input_tokens": 377
+      },
+      "seconds": 9.89,
+      "reported_cost_usd": 0.0171572,
+      "raw_blocks": 6
+    }
+  ]
+}

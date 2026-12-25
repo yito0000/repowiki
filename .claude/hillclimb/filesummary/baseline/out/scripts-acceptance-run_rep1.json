@@ -1,0 +1,103 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "7d48f8c2b0e3",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "run.go is the execution half of the acceptance tool. It turns approved commits into plans of Go tests, then runs them to check two things. Tests must fail at the commit that approved them, and they must pass at HEAD.",
+      "basis": "judgment",
+      "evidence": [
+        "scripts/acceptance/run.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Suite groups the test function names of one approved commit by package directory. Change records the test functions that a commit added and removed in _test.go files, also by package directory.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "RunProblem reports an approved test that did not fail at approval time, or that does not pass at HEAD. Its String method gives a message for each case and prints \"not run\" when the test produced no status.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem.String"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "changedTests scans the patch text from git diff-tree. It tracks the old and new _test.go file names and collects added and removed Test functions per package directory. A renamed test appears as a removal plus an addition. readChanges calls it for each approved commit and skips commits that are not approved.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#changedTests",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan walks the changes from oldest to newest. It builds a red list of newly added tests that must fail at approval time. Tests from Pinned commits, tests moved between files, and tests that replace an earlier approved test are left out of that list. It also builds a head list of every approved test that no later approval has removed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#set",
+        "github.com/yito0000/repowiki/scripts/acceptance#unionKeys"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Verify checks out each red commit in a temporary git worktree and runs its tests there. It then runs the head tests in the working directory. It removes each worktree afterwards and collects the problems it finds.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#judge"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "goTest runs go test with -json for the chosen tests in one package. It ignores the exit code, because a failure or a build error also exits non-zero. results reduces the JSON output to the last pass, fail or skip status of each top-level test. judge flags a test that passed at approval time or did not pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest",
+        "github.com/yito0000/repowiki/scripts/acceptance#results",
+        "github.com/yito0000/repowiki/scripts/acceptance#judge",
+        "github.com/yito0000/repowiki/scripts/acceptance#sortedKeys"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1395,
+        "cache_read_input_tokens": 9389,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 10.117,
+      "reported_cost_usd": 0.0164049,
+      "raw_blocks": 7
+    }
+  ]
+}

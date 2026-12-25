@@ -1,0 +1,94 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "53a29ceb9af5",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "This file builds the database design page of the design document. It turns table, column and index nodes from the graph into an ER diagram and table definitions. It returns no page when the graph has no tables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput",
+        "internal/generate/designdoc/database.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Tables are grouped by schema source. With several sources, an index page lists them and each source gets its own page under a slug-named directory. With one source, the page is written at the default database path.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourceSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#uniqueSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dbSource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "A source is split into one page per table when it was recorded as split earlier, or when its table count exceeds the SplitTables threshold of 30 and frozen mode is off. Database returns the split source IDs so they can be recorded. DecideSplit makes the same decision from the graph and also returns the sources held back because of frozen mode.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The per-source page states the origin: golang-migrate, goose, schema file or ORM model. It also reports how many migrations were applied and lists skipped statements with source links. The list is capped, and the rest is summarized as a count.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#originLabel"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The ER diagram keeps at most the node limit of tables, ordered by how often they appear in foreign keys. Tables left out are listed under the diagram. Column attributes are shown only for primary and foreign keys. Inferred foreign keys are drawn dotted, and only when inference is enabled.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#foreignKeys"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each table section lists the definition location, the comment and the mapped Go types. It then lists columns with type, nullability, default and keys, and finally indexes and constraints. LLM-written descriptions are added only when provided. Without them, only comments appear.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#columnsOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#indexesOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#typeLabel"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1374,
+        "cache_read_input_tokens": 25409,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 9.733,
+      "reported_cost_usd": 0.0177969,
+      "raw_blocks": 6
+    }
+  ]
+}

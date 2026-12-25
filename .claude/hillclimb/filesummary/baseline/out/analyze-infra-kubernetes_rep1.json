@@ -1,0 +1,108 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "ac0011a8c47a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "This file reads Kubernetes manifests and kustomization files and turns them into infrastructure resource nodes for the graph. It also extracts the relations needed to link Services to workloads and Ingresses to Services, and it computes per-environment values from kustomize overlays.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "internal/analyze/infra/kubernetes.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readDocs decodes a multi-document YAML stream into manifest values and records the starting line of each document. It skips documents that fail to decode. On a stream-level error it stops and returns the documents read so far.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs",
+        "github.com/yito0000/repowiki/internal/analyze/infra#manifest",
+        "github.com/yito0000/repowiki/internal/analyze/infra#metadata"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readManifests ignores documents that lack apiVersion, kind or metadata.name. For each remaining document it builds a k8sResource carrying a graph node and infra data, with attributes such as replicas, image, Service type and ports, and Ingress hosts. Workloads take their labels from the Pod template. A Service keeps its label selector, and an Ingress keeps the names of its backend Services.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource",
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels",
+        "github.com/yito0000/repowiki/internal/analyze/infra#firstImage"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "ingressBackends collects the Service names an Ingress points to. It handles both the networking.k8s.io/v1 and v1beta1 shapes, and it covers the default backend and the per-path backends. It returns the names deduplicated and sorted. templateLabels looks inside jobTemplate for CronJobs.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends",
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "The small helpers list, stringMap, dig and asMap give safe, type-tolerant access to the untyped YAML maps. They return nil or empty values on a type mismatch instead of failing.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#list",
+        "github.com/yito0000/repowiki/internal/analyze/infra#stringMap",
+        "github.com/yito0000/repowiki/internal/analyze/infra#dig",
+        "github.com/yito0000/repowiki/internal/analyze/infra#asMap"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readKustomization parses a kustomization file and returns the patch file paths. It also returns an overlay when the kustomization references other directories as resources or bases. The overlay holds replica counts, image renames and tags, and the patch documents. It returns nil and nil if the YAML is invalid. isKustomization matches the recognized file names.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#kustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isKustomization"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "overlay.apply adds environment-specific values for replicas and image to each resource in the overlay's base directories. The values come from the kustomization's replicas and images entries and from matching patch documents. overlay.covers decides whether a resource's directory is one of the base directories.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.covers"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1721,
+        "cache_read_input_tokens": 11984,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 11.137,
+      "reported_cost_usd": 0.0199244,
+      "raw_blocks": 7
+    }
+  ]
+}

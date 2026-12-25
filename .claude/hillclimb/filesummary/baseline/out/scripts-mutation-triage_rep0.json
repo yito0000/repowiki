@@ -1,0 +1,85 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "99f72da4d657",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "This file holds the pure triage logic of the mutation-testing helper. It reads a Gremlins JSON report and a ledger of accepted surviving mutants, then sorts the mutants into those still needing a decision, those already accepted, and ledger entries that have gone stale.",
+      "basis": "judgment",
+      "evidence": [
+        "scripts/mutation/triage.go",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Mutant models one mutation from the report, with ID, type, status, line and column. The ID has the form file path, function and kind plus a sequence number, with no line number, so edits outside the function do not change it. File takes the module-relative file path from the ID, and Package is the directory of that file.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.File",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.Package"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseReport decodes the JSON written by gremlins unleash -o and flattens the mutations of every file into one list. A decode failure is returned as a wrapped error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseReport"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseAccepted reads the ledger of surviving mutants judged acceptable. Each line is an ID and a reason separated by a tab. Blank lines and lines starting with # are skipped. A line without a reason, or a repeated ID, is an error that reports the line number.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Result summarizes the report against the ledger. Open lists surviving mutants not yet judged. Accepted counts surviving mutants already in the ledger. NotCovered counts, per package, mutants that the package's own tests never run, so an empty Open does not prove there are no gaps. Stale lists ledger IDs that were killed or have disappeared from the report.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Triage classifies each LIVED mutant as accepted or open and counts NOT COVERED mutants per package. A ledger entry is stale only if its package appears in the report and its mutant is missing or KILLED. Mutants with other statuses, such as timed out, are not treated as stale. Staleness is judged by the packages in the report, not by the directories passed in, because Gremlins also reports child packages that have no tests. Open is sorted by file, line and column, and Stale is sorted alphabetically.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1175,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 6882,
+        "cache_creation_1h_input_tokens": 6882
+      },
+      "seconds": 8.413,
+      "reported_cost_usd": 0.039282,
+      "raw_blocks": 6
+    }
+  ]
+}

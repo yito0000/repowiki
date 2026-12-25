@@ -1,0 +1,534 @@
+{
+  "commit": "42fd477fc8904bedf80f079a901ad7c367816a29",
+  "language": "en",
+  "seed": 1,
+  "cases": [
+    {
+      "id": "cmd-repowiki-main",
+      "files": [
+        "cmd/repowiki/main.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "cmd"
+      ],
+      "lines": 221,
+      "tokens": 2910,
+      "prompt_sha": "f6deddeba2a2"
+    },
+    {
+      "id": "analyze-apidef-link",
+      "files": [
+        "internal/analyze/apidef/link.go",
+        "internal/analyze/apidef/proto.go"
+      ],
+      "tags": [
+        "組",
+        "analyze"
+      ],
+      "lines": 109,
+      "tokens": 1730,
+      "prompt_sha": "c67ceb0a10dc"
+    },
+    {
+      "id": "analyze-ci-ci",
+      "files": [
+        "internal/analyze/ci/ci.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 333,
+      "tokens": 4565,
+      "prompt_sha": "7752513a58aa"
+    },
+    {
+      "id": "analyze-golang-analyze",
+      "files": [
+        "internal/analyze/golang/analyze.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "analyze"
+      ],
+      "lines": 668,
+      "tokens": 8614,
+      "prompt_sha": "22116e062ee0"
+    },
+    {
+      "id": "analyze-golang-deps",
+      "files": [
+        "internal/analyze/golang/deps.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "analyze"
+      ],
+      "lines": 61,
+      "tokens": 3671,
+      "prompt_sha": "da2ee15a6f30"
+    },
+    {
+      "id": "analyze-golang-entry-cli",
+      "files": [
+        "internal/analyze/golang/entry/cli.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 344,
+      "tokens": 7571,
+      "prompt_sha": "9e9e724b58af"
+    },
+    {
+      "id": "analyze-golang-entry-external",
+      "files": [
+        "internal/analyze/golang/entry/external.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 242,
+      "tokens": 6627,
+      "prompt_sha": "d1e0a73cffc4"
+    },
+    {
+      "id": "analyze-golang-env",
+      "files": [
+        "internal/analyze/golang/env.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "analyze"
+      ],
+      "lines": 137,
+      "tokens": 4601,
+      "prompt_sha": "aef2cf291faf"
+    },
+    {
+      "id": "analyze-golang-files",
+      "files": [
+        "internal/analyze/golang/files.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "analyze"
+      ],
+      "lines": 105,
+      "tokens": 4082,
+      "prompt_sha": "45f073435c86"
+    },
+    {
+      "id": "analyze-golang-tests-table",
+      "files": [
+        "internal/analyze/golang/tests/table.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 188,
+      "tokens": 2938,
+      "prompt_sha": "0756eb702a55"
+    },
+    {
+      "id": "analyze-infra-infra",
+      "files": [
+        "internal/analyze/infra/infra.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 259,
+      "tokens": 3893,
+      "prompt_sha": "84c1718e0a9f"
+    },
+    {
+      "id": "analyze-infra-kubernetes",
+      "files": [
+        "internal/analyze/infra/kubernetes.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "analyze"
+      ],
+      "lines": 339,
+      "tokens": 4674,
+      "prompt_sha": "ac0011a8c47a"
+    },
+    {
+      "id": "analyze-infra-terraform",
+      "files": [
+        "internal/analyze/infra/terraform.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "analyze"
+      ],
+      "lines": 359,
+      "tokens": 4882,
+      "prompt_sha": "f92609a0b78c"
+    },
+    {
+      "id": "analyze-sql-schema",
+      "files": [
+        "internal/analyze/sql/schema.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "analyze"
+      ],
+      "lines": 671,
+      "tokens": 10418,
+      "prompt_sha": "138b0dc84807"
+    },
+    {
+      "id": "generate-designdoc-architecture",
+      "files": [
+        "internal/generate/designdoc/architecture.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 297,
+      "tokens": 8496,
+      "prompt_sha": "3a71840aed8a"
+    },
+    {
+      "id": "generate-designdoc-buildsteps",
+      "files": [
+        "internal/generate/designdoc/buildsteps.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 223,
+      "tokens": 8094,
+      "prompt_sha": "ad79b5bfe7de"
+    },
+    {
+      "id": "generate-designdoc-database",
+      "files": [
+        "internal/generate/designdoc/database.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "generate"
+      ],
+      "lines": 529,
+      "tokens": 10612,
+      "prompt_sha": "53a29ceb9af5"
+    },
+    {
+      "id": "generate-designdoc-designdoc",
+      "files": [
+        "internal/generate/designdoc/designdoc.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "generate"
+      ],
+      "lines": 80,
+      "tokens": 6869,
+      "prompt_sha": "317658e7dceb"
+    },
+    {
+      "id": "generate-designdoc-domain",
+      "files": [
+        "internal/generate/designdoc/domain.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 290,
+      "tokens": 8520,
+      "prompt_sha": "c0a4f32518d8"
+    },
+    {
+      "id": "generate-designdoc-usageflow",
+      "files": [
+        "internal/generate/designdoc/usageflow.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "generate"
+      ],
+      "lines": 122,
+      "tokens": 7256,
+      "prompt_sha": "0cacc74b9482"
+    },
+    {
+      "id": "generate-reference-pages",
+      "files": [
+        "internal/generate/reference/pages.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "generate"
+      ],
+      "lines": 527,
+      "tokens": 6208,
+      "prompt_sha": "ad4f5348b1c0"
+    },
+    {
+      "id": "generate-reference-release",
+      "files": [
+        "internal/generate/reference/release.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "generate"
+      ],
+      "lines": 128,
+      "tokens": 2703,
+      "prompt_sha": "befac421dcd8"
+    },
+    {
+      "id": "generate-reference-targets",
+      "files": [
+        "internal/generate/reference/targets.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "generate"
+      ],
+      "lines": 113,
+      "tokens": 3060,
+      "prompt_sha": "8144e694578a"
+    },
+    {
+      "id": "generate-summarize-api",
+      "files": [
+        "internal/generate/summarize/api.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 167,
+      "tokens": 8598,
+      "prompt_sha": "a94ea54168f4"
+    },
+    {
+      "id": "generate-summarize-glossary",
+      "files": [
+        "internal/generate/summarize/glossary.go",
+        "internal/generate/summarize/infrastructure.go",
+        "internal/generate/summarize/templates.go",
+        "internal/generate/summarize/testdesign.go"
+      ],
+      "tags": [
+        "組",
+        "generate"
+      ],
+      "lines": 295,
+      "tokens": 10374,
+      "prompt_sha": "38c51ad3ed96"
+    },
+    {
+      "id": "generate-summarize-prompt",
+      "files": [
+        "internal/generate/summarize/prompt.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "generate"
+      ],
+      "lines": 402,
+      "tokens": 11075,
+      "prompt_sha": "e668dd2a7462"
+    },
+    {
+      "id": "generate-summarize-usageflow",
+      "files": [
+        "internal/generate/summarize/usageflow.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 242,
+      "tokens": 9778,
+      "prompt_sha": "84ca806b6403"
+    },
+    {
+      "id": "generate-testdesign-section",
+      "files": [
+        "internal/generate/testdesign/section.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "generate"
+      ],
+      "lines": 220,
+      "tokens": 3205,
+      "prompt_sha": "7d5df9ccbcf0"
+    },
+    {
+      "id": "output-htmlview-htmlview",
+      "files": [
+        "internal/output/htmlview/htmlview.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "output"
+      ],
+      "lines": 568,
+      "tokens": 7990,
+      "prompt_sha": "5ec8dad5e9cc"
+    },
+    {
+      "id": "output-render-evidence",
+      "files": [
+        "internal/output/render/evidence.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "output"
+      ],
+      "lines": 117,
+      "tokens": 5390,
+      "prompt_sha": "cd9415267af2"
+    },
+    {
+      "id": "output-render-layout",
+      "files": [
+        "internal/output/render/layout.go",
+        "internal/output/render/pkgsite.go"
+      ],
+      "tags": [
+        "組",
+        "output"
+      ],
+      "lines": 170,
+      "tokens": 6236,
+      "prompt_sha": "71ee944bbd11"
+    },
+    {
+      "id": "pipeline-analyze",
+      "files": [
+        "internal/pipeline/analyze.go",
+        "internal/pipeline/check.go",
+        "internal/pipeline/pipeline.go"
+      ],
+      "tags": [
+        "組",
+        "pipeline"
+      ],
+      "lines": 206,
+      "tokens": 4193,
+      "prompt_sha": "bf1c3dbd211a"
+    },
+    {
+      "id": "pipeline-generate",
+      "files": [
+        "internal/pipeline/generate.go"
+      ],
+      "tags": [
+        "大（350行以上）",
+        "pipeline"
+      ],
+      "lines": 388,
+      "tokens": 6260,
+      "prompt_sha": "556666ac6c43"
+    },
+    {
+      "id": "platform-config-config",
+      "files": [
+        "internal/platform/config/config.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "platform"
+      ],
+      "lines": 282,
+      "tokens": 3518,
+      "prompt_sha": "f7183ab9167d"
+    },
+    {
+      "id": "platform-i18n-i18n",
+      "files": [
+        "internal/platform/i18n/i18n.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "platform"
+      ],
+      "lines": 76,
+      "tokens": 1474,
+      "prompt_sha": "334bda062045"
+    },
+    {
+      "id": "platform-llm-usage",
+      "files": [
+        "internal/platform/llm/usage.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "platform"
+      ],
+      "lines": 159,
+      "tokens": 2726,
+      "prompt_sha": "2435ee73d50a"
+    },
+    {
+      "id": "scripts-acceptance-main",
+      "files": [
+        "scripts/acceptance/main.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "scripts"
+      ],
+      "lines": 154,
+      "tokens": 2817,
+      "prompt_sha": "06f1438d151f"
+    },
+    {
+      "id": "scripts-acceptance-run",
+      "files": [
+        "scripts/acceptance/run.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "scripts"
+      ],
+      "lines": 258,
+      "tokens": 3688,
+      "prompt_sha": "7d48f8c2b0e3"
+    },
+    {
+      "id": "scripts-eval-ddl-main",
+      "files": [
+        "scripts/eval/ddl/main.go"
+      ],
+      "tags": [
+        "中（150〜349行）",
+        "scripts"
+      ],
+      "lines": 271,
+      "tokens": 4049,
+      "prompt_sha": "06419bfa5bca"
+    },
+    {
+      "id": "scripts-mutation-triage",
+      "files": [
+        "scripts/mutation/triage.go"
+      ],
+      "tags": [
+        "小（150行未満）",
+        "scripts"
+      ],
+      "lines": 134,
+      "tokens": 2167,
+      "prompt_sha": "99f72da4d657"
+    }
+  ]
+}

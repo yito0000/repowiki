@@ -1,0 +1,119 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "f7183ab9167d",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "This file reads the `.repowiki/config.yaml` settings file from the repository being analyzed. Settings that can change the output come only from this file and the command line, not from the environment variables of the person running the tool.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config",
+        "internal/platform/config/config.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "Config holds the parsed settings: target GOOS and GOARCH, pkgsite behavior, output language, LLM instructions, models, page and diagram thresholds, call graph algorithm, concurrency and usage limit. An empty or zero field means it was not specified.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Config"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Models names the model for each stage. Summary is used for file and package summaries, and Page is used for everything else.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Models"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "WithDefaults returns a copy of the Config with empty or zero language, model, page threshold, diagram node and sequence depth fields set to package defaults. It does not fill CallGraph, Concurrency or UsageLimit, which fall back to the command-line defaults.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Config.WithDefaults"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Load reads the config file from the repository. A missing or empty file gives an empty Config. Unknown keys are returned as warnings, and an invalid value for a known key returns an error that names the file and the key.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Load parses the YAML into nodes so that warnings can include line numbers. Unknown keys inside models are also warned about. The numeric page and diagram settings must be positive integers.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load",
+        "github.com/yito0000/repowiki/internal/platform/config#Models"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "An allow_credits key in the file is ignored with a warning. Whether to move to pay-as-you-go billing is decided by the person running the tool through the --allow-credits flag, not by whoever wrote the config file.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "WriteInitial writes a starter config file that sets only language to en, unless the file already exists. It returns true when it wrote the file.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#WriteInitial"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "The exported validators check GOOS and GOARCH against fixed lists of known values. They also check that pkgsite is auto, always, never or an http(s) URL, that the call graph is vta or cha, that concurrency is at least 1, and that the usage limit is between 1 and 100. Load uses them, and they are exported so the command-line flags can reuse them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOOS",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOARCH",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidatePkgsite",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateCallGraph",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateConcurrency",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateUsageLimit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1537,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9242,
+        "cache_creation_1h_input_tokens": 9242
+      },
+      "seconds": 10.509,
+      "reported_cost_usd": 0.052342,
+      "raw_blocks": 9
+    }
+  ]
+}

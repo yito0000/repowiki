@@ -1,0 +1,127 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "06419bfa5bca",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "This file is the entry point of the ddl evaluation command. It evaluates repowiki's PostgreSQL DDL parser by applying a repository's migrations or schema files to a throwaway containerized PostgreSQL. It then compares the catalog-derived tables with the tables repowiki built.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/eval/ddl/main.go",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "A table counts as wrongly shaped if its columns, types, nullability, defaults, keys, constraints or indexes differ from the truth, or if the parser did not build it at all. Supported inputs are golang-migrate and goose migrations and schema definitions.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/eval/ddl/main.go",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Compare"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "main parses the flags engine, image, json and v, and requires at least one repository argument. It starts one Postgres container named after the process ID and stops it on exit. It evaluates each repository in turn, skipping any that fail with an error on stderr. It then prints the report and optionally writes the results as indented JSON.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Start",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Stop",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "SourceResult holds the result for one schema source: the repo, source ID, origin, file count and the number of statements the parser skipped. It also holds the apply error, the optional comparison, and a prefix count. The prefix is nonzero when only the first files could be compared because a later file failed to apply.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "evalRepo analyzes a repository with the SQL analyzer and skips ORM-origin sources, which have no applicable SQL. For each remaining source it reads the files, extracts the Up section of goose files and records the no-transaction marker. It applies the files to a per-source database to get the truth, then compares that with the parsed tables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Truth",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#ParsedTables",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Compare"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "When applying fails partway with an ApplyError and the source is not recognizably for another DBMS, evalRepo compares only the files before the failing one. The otherDBMS pattern matches path names such as mysql, sqlite or oracle to exclude those sources. If the prefix comparison also fails, that reason is appended to the apply error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#ApplyError",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#indexOf",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "comparePrefix copies the first k files of a source into a temporary directory and has repowiki analyze that copy. It looks up the source ID again, because a single copied file changes the ID of a schema-definition source. It then applies the same files to PostgreSQL and compares the two results.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "gooseUp returns only the lines between the goose Up marker and the Down marker, with CRLF normalized. Regular expressions also detect the no-transaction marker.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "report prints a tab-separated row per source. Sources that were not applied show the first line of the error, and prefix comparisons carry a note. In verbose mode it lists missing tables, extra tables and per-table details. It ends with the total wrong-table rate and counts of tables per mismatch reason. firstLine truncates messages to the first line and at most 160 bytes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#firstLine",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Wrong",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Rate"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2057,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11599,
+        "cache_creation_1h_input_tokens": 11599
+      },
+      "seconds": 13.003,
+      "reported_cost_usd": 0.06697,
+      "raw_blocks": 9
+    }
+  ]
+}

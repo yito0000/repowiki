@@ -1,0 +1,65 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "bf1c3dbd211a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "This file holds the package-level definitions. The package calls the generate and check steps in the order of the stages in docs/design/pipeline.md. Flag parsing and the display of results and warnings are left to cmd/repowiki.",
+      "basis": "doc",
+      "evidence": [
+        "internal/pipeline/pipeline.go",
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "UsageError means the run could not start because of bad input: a flag, the config file or the .repowiki/ listing. It has an optional Flag name. Error prefixes the message with the flag name when one is set. Unwrap exposes the underlying error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Error",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Unwrap"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The file defines default values for concurrency, usage limit and call graph. They apply when no flag or config value is given. It also defines the sentinel errors ErrUsageLimit and ErrLLMFailed. They mean the reason was already reported through Warn, so callers print nothing more.",
+      "basis": "doc",
+      "evidence": [
+        "internal/pipeline/pipeline.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "absPaths converts the user-specified repository and output paths to absolute paths.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#absPaths"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2128,
+        "cache_read_input_tokens": 11106,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 17.778,
+      "reported_cost_usd": 0.0239066,
+      "raw_blocks": 4
+    }
+  ]
+}

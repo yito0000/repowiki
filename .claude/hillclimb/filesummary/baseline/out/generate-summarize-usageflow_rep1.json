@@ -1,0 +1,101 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "84ca806b6403",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "This file produces the application's typical usage flows: orders in which a user calls several entry points one after another to get one thing done. It asks the LLM once per run, and the result is cached.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "DescribeUsageFlows builds the prompt and computes a cache key from the template version, the page model, the common parts and the full prompt. A cache hit that still decodes is returned directly. If the monitor has stopped, the work is counted as left. Otherwise it makes one LLM call with a schema and a check function, decodes the response, and stores it. Failures are recorded in the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "UsageFlowCalls returns 0 when there are fewer than two entry points, because a single entry point has no order, and returns 1 otherwise.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowCalls"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "decodeUsageFlows cleans up the response. It drops clues and entries that were not given to the model, and steps with no text. It drops flows that lack a title or purpose or have fewer than two steps, and it keeps at most five flows. A text longer than the maximum length makes the whole response invalid.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "usageFlowSchema builds the JSON schema for the response: an array of flows, each with a title, a purpose, clue IDs and steps made of an entry ID and a text. IDs are restricted to enums when the list is small enough, and the number of flows is capped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowSchema"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "usageFlowPrompt writes the instructions, the glossary and the entry list with short descriptions. It then adds test and document clues, followed by the use-case descriptions, as far as the input budget allows. Entry points are never omitted. The number of omitted items is stated in the prompt, and the IDs of the clues that were included are returned.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageClues",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Text",
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "entryDescription takes a one-line description written by the entry's author: a command's short text, an OpenAPI operation's summary or description, or the comment on a gRPC method in the .proto file. blocksText joins only the block bodies, so the model is not given evidence IDs.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#entryDescription",
+        "github.com/yito0000/repowiki/internal/generate/summarize#blocksText"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1530,
+        "cache_read_input_tokens": 23224,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 14.865,
+      "reported_cost_usd": 0.0191384,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the domain model page of the design document. It chooses candidate domain types statically from the code graph, reads the type list that was fixed in domain.yaml, and renders a class diagram plus a per-type description.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes",
+        "internal/generate/designdoc/domain.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates returns type IDs ordered by reference count, with ties broken by ID. A type qualifies if two or more packages reference it, it has methods, or it maps to a table. Types in test or generated files are dropped. So are handler-file types with an input/output name suffix such as Request or Response that do not map to a table.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageOfFile"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes keeps only the members listed in the domain registry that exist in the graph as a type or interface node. It removes duplicates and returns nil when no registry is given.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Domain returns nil when there are no domain types, for example under --no-llm. Otherwise it orders types by how many type-reference edges they share with other domain types. It draws at most MaxNodes of them, with a default of 30, and lists the rest as items under a note that the diagram limit was exceeded.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "For each type, the page gives its package, a source link to the definition, and any LLM-written description blocks supplied through DomainInput. It also lists the domain types it references and links to the DB design page of any table it maps to.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dedupStrings"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader supplies the comment written at the top of domain.yaml. It says the file holds the central types chosen by repowiki and that edits become input to the next generation.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1272,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21684,
+        "cache_creation_1h_input_tokens": 21684
+      },
+      "seconds": 8.539,
+      "reported_cost_usd": 0.09945999999999999,
+      "raw_blocks": 6
+    }
+  ]
+}

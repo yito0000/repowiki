@@ -1,0 +1,89 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "0cacc74b9482",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "This file builds the design wiki's usage flows page. The page shows typical sequences of entry points (use cases and API endpoints) that a user goes through to finish one task. An LLM writes the flows, and this file validates them against the graph and renders them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageEntries lists the entry points a flow can use, sorted by title. It includes every use case, plus endpoints that did not become use cases because no handler function was determined. Endpoints that come only through import are skipped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntries",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntry"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageFlow holds a title, a purpose, optional clues and an ordered list of UsageStep values. Clues are IDs of test functions or document sections that indicate the order. Each step refers to an entry by ID and carries a short description.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageStep"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageFlowsPage returns nil when there are no flows. Otherwise it writes a heading and a note saying the order was inferred by an LLM and not verified by static analysis. Each flow then gets its own section with the purpose paragraph and a table of order, entry and action.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "The purpose paragraph is passed through the LLMBlock callback with judgment basis. Its evidence is the flow's clues, or the step entries when there are no clues. In the no-clue case the page adds a remark that the order comes from entry descriptions and not from tests or documents.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "The entry cell links to the use cases page at the entry's title anchor when the entry has a use case section. Otherwise it links to the API page. It also links to the source location of the entry's node.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.usageEntryCell",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Anchor",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1275,
+        "cache_read_input_tokens": 18965,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 8.826,
+      "reported_cost_usd": 0.016162500000000003,
+      "raw_blocks": 6
+    }
+  ]
+}

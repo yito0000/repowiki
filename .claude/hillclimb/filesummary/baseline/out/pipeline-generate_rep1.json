@@ -1,0 +1,150 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "556666ac6c43",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "This file holds the entry point of the generate command. Generate analyzes a repository and writes the wiki, running stages 1 to 10 in order: analysis, LLM summarization and grouping, reference and design-document descriptions, then the product overview.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "internal/pipeline/generate.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "GenerateRequest carries the inputs: repo and output paths, mode flags such as NoLLM, DryRun, Frozen and WithCoverage, and optional overrides that beat the config file. GenerateResult reports whether it was a dry run, how many pages were written, and whether any LLM call failed so the output is partial.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest",
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateResult",
+        "internal/pipeline/generate.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Generate first validates the request and resolves absolute paths. It checks that the repo is a directory, loads settings, and loads the unit registries unless NoLLM is set. After analysis it emits release-target warnings. In dry-run mode it returns only the LLM estimate, before any page, layout file or coverage run is produced.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#absPaths",
+        "github.com/yito0000/repowiki/internal/pipeline#estimateLLM",
+        "github.com/yito0000/repowiki/internal/pipeline#releaseTargetWarnings"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Unless NoLLM is set, Generate summarizes the repo, splits the reference and saves the page layout (unless Frozen). It writes the overview last, after all other summaries and pages are fixed. It then builds the site and writes the files. The page count excludes .evidence.json and .diagrams.json.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#summarizeRepo",
+        "github.com/yito0000/repowiki/internal/pipeline#splitReference",
+        "github.com/yito0000/repowiki/internal/pipeline#describeOverview",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout.save"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "GenerateRequest.Validate rejects combining dry-run with no-llm. It also checks concurrency, usage-limit, callgraph, goos, goarch and pkgsite when they are given, and wraps each failure in a UsageError that names the flag.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "loadSettings reads the config file and warns about problems in it. It lets the goos, goarch and pkgsite flags override it, and resolves call graph mode, concurrency and usage limit through pick. pick returns the flag value, else the config value, else the default, and treats a zero config value as unset. The settings lang method returns the language for fixed page text.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadSettings",
+        "github.com/yito0000/repowiki/internal/pipeline#pick",
+        "github.com/yito0000/repowiki/internal/pipeline#settings",
+        "github.com/yito0000/repowiki/internal/pipeline#settings.lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "loadUnits loads the component, feature and domain registries. Errors such as reserved slugs are reported as usage errors before analysis starts.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadUnits",
+        "github.com/yito0000/repowiki/internal/pipeline#units"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "assemble builds the render site from analysis facts alone. It decides which files and databases get their own pages, using the layout recorded in pages.yaml. Under Frozen it keeps the recorded layout and only warns about newly qualifying items. If WithCoverage is set it measures coverage. pageLayout holds the decision and saves it to the repo.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#assemble",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout.save"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "splitReference decides whether the feature reference is split by module and logs the pages whose URL changed. Under Frozen it warns and keeps the reference unsplit if no record exists. Otherwise it records the decision.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#splitReference",
+        "github.com/yito0000/repowiki/internal/pipeline#referenceMoves"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "coverage runs go test with a coverprofile for each module and returns statement coverage per package. It warns and returns nothing if the analysis target differs from the host OS and architecture, or if a test run fails.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#coverage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "releaseTargetWarnings compares the GOOS and GOARCH lists in release automation configs against the build configuration used for analysis. It warns when the analysis configuration is not among them, because files for those targets may be excluded.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#releaseTargetWarnings"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2336,
+        "cache_read_input_tokens": 14696,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 18.685,
+      "reported_cost_usd": 0.0263456,
+      "raw_blocks": 11
+    }
+  ]
+}

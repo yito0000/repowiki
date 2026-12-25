@@ -1,0 +1,104 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "06f1438d151f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "This file is the command-line entry point of the acceptance checker. It verifies that acceptance tests approved in earlier commits are not changed by later commits, and that newly approved tests fail at approval time and pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "Approval is recorded with the commit trailer Acceptance-Approved. A second trailer, Acceptance-Pinned, approves tests that freeze current behavior. Pinned tests need not fail at approval, and their files stay frozen across PRs, even for approvals made before the base.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "main parses the -base flag (default main) and rejects positional arguments. It reads the commits since base and the pinned commits from history. It runs Check on the pinned and regular commits together, then runs Plan and Verify on the changes. It prints all problems through report. The exit code is 0 for no problems, 1 for problems, and 2 when the check cannot run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#Check",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "report prints each problem, then a summary line with the counts of commits, approved commits and problems. It returns 1 if any problem exists and 0 otherwise. It accepts fmt.Stringer values so static-check problems and run problems can be reported together.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#report",
+        "github.com/yito0000/repowiki/scripts/acceptance#Problem",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "readCommits returns the non-merge commits from base to HEAD, oldest first. readPinned returns the pinned commits in the history up to base. It narrows their Files to test files, because those commits only start the freeze and are not themselves checked.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned",
+        "github.com/yito0000/repowiki/scripts/acceptance#isTest"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "logCommits runs git log with a custom NUL- and record-separator-delimited format that includes the hash, subject and both trailers. It builds Commit values, treating a pinned commit as also approved. It filters them with keep and fills in the touched files using git diff-tree. It returns an error if a record cannot be parsed, for example when the subject contains control characters.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#Commit",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "git is a thin wrapper around the git executable that returns its standard output. On failure it returns an error carrying the command line and, when available, the stderr text.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1485,
+        "cache_read_input_tokens": 7863,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 10.732,
+      "reported_cost_usd": 0.0171523,
+      "raw_blocks": 7
+    }
+  ]
+}

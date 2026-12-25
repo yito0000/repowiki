@@ -1,0 +1,127 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "7d5df9ccbcf0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "This file builds the test design section of a package page. It lists the package's test functions, their targets, table-driven case counts, parallelism, testdata use and test doubles. It can also add an LLM-judged list of cases and branches.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#SectionInput",
+        "internal/generate/testdesign/section.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The package comment says test structure is written as fact. Only the matching of cases to branches is left to the LLM's judgment.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Section returns nil when the package has no test functions. Otherwise it emits a heading, with the level defaulting to 2, then a paragraph with counts per test kind. If coverage is supplied it adds a coverage paragraph, then a table with one row per test function.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#kindCounts",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Each table row links the test function to its source. It also shows its kind, the body functions it tests (found through tests edges), the case count (only for table tests), a t.Parallel marker and the testdata files. Rows are recorded as facts, with evidence naming the test and its targets.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fact",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#codes",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#mdLink"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "TestFuncs and Fakes select nodes of the package, and external test packages with a _test suffix count as the same package. TestFuncs returns test functions. Fakes returns types flagged as test doubles.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#TestFuncs",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Each test double becomes a list item. It links the type to its source and notes whether it is generated code (with the generator) or defined in a named file. It also lists the interfaces it implements, sorted and deduplicated, with package-qualified names.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fakeItem",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Judgments are appended under a cases-and-branches heading only when both the judgments map and the LLMBlock converter are set. The doc comment says a nil map (--no-llm) omits them. Coverage is likewise omitted when nil, and is measured with --with-coverage.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#SectionInput",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The Links interface builds relative links to pages and source lines, and supplies the language for fixed text. The renderer implements it. Coverage holds statement counts, and Percent returns 0 when there are no statements.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Links",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage.Percent"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The small helpers code, mdLink, fact and ids format inline code (using double backticks when the text contains a backtick), build Markdown links, mark a block as fact with evidence, and collect node IDs.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#code",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#mdLink",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fact",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#ids"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1834,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 8944,
+        "cache_creation_1h_input_tokens": 8944
+      },
+      "seconds": 11.728,
+      "reported_cost_usd": 0.05412,
+      "raw_blocks": 9
+    }
+  ]
+}

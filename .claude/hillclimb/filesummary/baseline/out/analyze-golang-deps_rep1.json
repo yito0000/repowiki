@@ -1,0 +1,53 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "This file provides listDeps, which runs `go list -deps` over all packages of a module and returns a map from import path to entry.Dep records. Each record describes a package or one of its transitive dependencies, including its directory, Go files, imports, whether it is standard library, and its module path and version.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The command runs in the given directory with the caller's environment. It requests JSON limited to ImportPath, Dir, GoFiles, Imports, Standard and Module for the pattern ./.... If the command exits with an error, the function returns an error that wraps the trimmed stderr text. Other errors, such as a failure to start the command, are returned unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The output is a stream of concatenated JSON objects, which the function decodes one at a time until EOF. The module path and version are copied when module information exists. If the version is empty and the module has a replacement, the replacement's version is used instead.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 592,
+        "cache_read_input_tokens": 10952,
+        "cache_creation_input_tokens": 377,
+        "cache_creation_1h_input_tokens": 377
+      },
+      "seconds": 5.272,
+      "reported_cost_usd": 0.0085272,
+      "raw_blocks": 3
+    }
+  ]
+}
