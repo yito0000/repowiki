@@ -373,6 +373,7 @@ var en = map[string]string{
 	"トップ":      "Top",
 	"このページの目次": "Contents of this page",
 	"このページ":    "This page",
+	"印と根拠を表示":  "Show labels and evidence",
 
 	// .repowiki/ の一覧と、html の目印のファイルの先頭のコメント
 	"# repowiki が分けたページの記録。閾値を下回っても分けたまま出し、ファイルやデータベースが消えたら外す。\n# files は独立したページにしたファイル、split_databases はテーブル定義書をテーブルごとのページに分けたスキーマの出どころ。\n":                                                                                                "# Pages that repowiki has split. They stay split even when they fall below the threshold, and are removed when the file or database is gone.\n# files lists the files that have their own page. split_databases lists the schema sources whose table definitions are split into one page per table.\n",
