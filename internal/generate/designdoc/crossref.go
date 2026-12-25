@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/i18n"
@@ -29,21 +30,7 @@ type ConceptRef struct {
 // 登場するとは、図の深さの上限までに辿った関数に、その型のメソッドか、その型を引数か戻り値に持つ関数があることをいう。
 // 上限を使うのは、最後まで辿ると、共通の型がほとんどのユースケースに並ぶためである。
 func UseCaseTypes(g *graph.Graph, u UseCase, domainTypes []string) []ConceptRef {
-	direct := map[string]bool{u.Start: true}
-	next := map[string][]string{}
-	for _, e := range u.Calls {
-		if !isCandidate(e) {
-			next[e.From] = append(next[e.From], e.To)
-		}
-	}
-	for queue := []string{u.Start}; len(queue) > 0; queue = queue[1:] {
-		for _, to := range next[queue[0]] {
-			if !direct[to] {
-				direct[to] = true
-				queue = append(queue, to)
-			}
-		}
-	}
+	direct := directFuncs(u)
 	// 関数の値を通した候補は、呼ばれる無名関数を囲む関数に寄せた辺のことが多い（trace を参照）。
 	// 囲む関数のシグネチャは処理に関わらないので、そうした辺だけで届く関数は数えない
 	called := map[string]bool{u.Start: true}
@@ -63,6 +50,85 @@ func UseCaseTypes(g *graph.Graph, u UseCase, domainTypes []string) []ConceptRef 
 		}
 	}
 	return conceptRefs(via)
+}
+
+// directFuncs は、辿った範囲の関数のうち、候補の呼び出しを経由せずに起点から届くものを返す。
+func directFuncs(u UseCase) map[string]bool {
+	direct := map[string]bool{u.Start: true}
+	next := map[string][]string{}
+	for _, e := range u.Calls {
+		if !isCandidate(e) {
+			next[e.From] = append(next[e.From], e.To)
+		}
+	}
+	for queue := []string{u.Start}; len(queue) > 0; queue = queue[1:] {
+		for _, to := range next[queue[0]] {
+			if !direct[to] {
+				direct[to] = true
+				queue = append(queue, to)
+			}
+		}
+	}
+	return direct
+}
+
+// UseCaseConcepts は、ユースケースの流れの説明で触れさせる、ドメインの型と規則の候補。
+type UseCaseConcepts struct {
+	Types []ConceptRef
+	// Rules は、規則の候補のうち、図の深さの上限までに辿った関数。その先の関数はソースを渡さず、いつ通るかを説明できないので含めない。
+	Rules []ConceptRef
+}
+
+// ConceptsOf は、ユースケースの ID ごとに、登場するドメインの型と、通る規則の候補を返す。
+func ConceptsOf(g *graph.Graph, ucs []UseCase, domainTypes, ruleCandidates []string) map[string]UseCaseConcepts {
+	isRule := map[string]bool{}
+	for _, id := range ruleCandidates {
+		isRule[id] = true
+	}
+	out := map[string]UseCaseConcepts{}
+	for _, u := range ucs {
+		direct := directFuncs(u)
+		via := map[string]bool{}
+		for _, f := range u.Funcs {
+			if isRule[f] {
+				via[f] = !direct[f]
+			}
+		}
+		out[u.ID] = UseCaseConcepts{Types: UseCaseTypes(g, u, domainTypes), Rules: conceptRefs(via)}
+	}
+	return out
+}
+
+// flowText は、流れの説明の一つのブロックの文に、根拠に挙がった型と規則の節へのリンクを添える。
+// 説明は処理の順に並ぶので、リンクの現れる順が、型と規則が処理に関わる順になる。
+// リンクにするのは types と rules（ユースケースの節に並べるもの）だけにする。
+// まとめて説明させた別のユースケースの型や、規則に選ばれなかった関数は、根拠に挙がってもリンクにしない。
+// 候補の呼び出しを経由しないと届かないものには、確かに届くものと読み違えないよう「候補」と添える。
+func flowText(lang i18n.Lang, b llm.Block, types, rules []conceptLink) string {
+	cited := func(refs []conceptLink) string {
+		var links []string
+		for _, r := range refs {
+			if !slices.Contains(b.Evidence, r.ID) {
+				continue
+			}
+			link := r.Link
+			if r.ViaCandidate {
+				link = lang.F("%s（候補）", link)
+			}
+			links = append(links, link)
+		}
+		return lang.Join(links)
+	}
+	text := strings.TrimSpace(b.Text)
+	switch t, r := cited(types), cited(rules); {
+	case t != "" && r != "":
+		return lang.F("%s（ドメインの型：%s。規則：%s）", text, t, r)
+	case t != "":
+		return lang.F("%s（ドメインの型：%s）", text, t)
+	case r != "":
+		return lang.F("%s（規則：%s）", text, r)
+	}
+	return b.Text
 }
 
 // useCaseRules は、rules のうちユースケースが通る規則を ID の順に返す。

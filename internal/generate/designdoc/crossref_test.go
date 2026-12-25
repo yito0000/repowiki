@@ -278,3 +278,76 @@ func TestDomain_SharedMethod(t *testing.T) {
 		t.Errorf("lacks %q:\n%s", want, md)
 	}
 }
+
+func TestConceptsOf(t *testing.T) {
+	g, f := sigGraph("func F(o Order)")
+	addEndpoint(g, "r", "/x", f)
+	const api = "example.com/s/api"
+	near := addFunc(g, api, "api/api.go", "Near", f, false)
+	addFunc(g, api, "api/api.go", "Other", f, false)
+	cand := addFunc(g, api, "api/api.go", "Cand", f, true)
+	far := addFunc(g, api, "api/api.go", "Far", near, false)
+	ucs := UseCases(g, 2, i18n.Ja)
+	got := ConceptsOf(g, ucs, []string{api + "#Order"}, []string{cand, far, near})["http:r GET /x"]
+	if want := []ConceptRef{{api + "#Order", false}}; !slices.Equal(got.Types, want) {
+		t.Errorf("types = %+v, want %+v", got.Types, want)
+	}
+	// 深さの上限の先にある Far はソースを渡さないので含めない。Other は規則の候補ではない
+	if want := []ConceptRef{{cand, true}, {near, false}}; !slices.Equal(got.Rules, want) {
+		t.Errorf("rules = %+v, want %+v", got.Rules, want)
+	}
+}
+
+// TestUseCasesPage_FlowConcepts は、流れの説明の段落ごとに、根拠に挙がった型と規則の節へのリンクが付くことを確かめる。
+func TestUseCasesPage_FlowConcepts(t *testing.T) {
+	g := usecaseGraph(t)
+	order, validate, create := shopOrder+"#Order", shopOrder+"#Order.Validate", shopOrder+"#Service.Create"
+	post := findUseCase(t, UseCases(g, 5, i18n.Ja), "POST /orders")
+	deep := findUseCase(t, UseCases(g, 5, i18n.Ja), "GET /deep")
+	in := UseCasesInput{Graph: g, Links: nopLinks{}, Depth: 5, DomainTypes: []string{order, shopStore + "#memStore"},
+		Rules:    map[string][]llm.Block{validate: {{Text: "x", Target: validate}}},
+		LLMBlock: func(_ string, b llm.Block) block.Block { return block.Block{Kind: block.Paragraph, Text: b.Text} },
+		Descriptions: map[string][]llm.Block{
+			post.ID: {
+				{Text: "受け取る。", Evidence: []string{create}},
+				{Text: "確かめる。", Evidence: []string{validate, order}},
+				{Text: "保存する。", Evidence: []string{order, create}},
+				{Text: "規則だけ。", Evidence: []string{validate}},
+			},
+			deep.ID: {{Text: "型は登場しない。", Evidence: []string{order, validate}}},
+		}}
+	const typeLink, ruleLink = "[`Order`](design/domain-model.md#order)", "[`order.Order.Validate`](design/business-logic.md#orderordervalidate)"
+	md := block.Write(UseCasesPage(in).Blocks)
+	t.Run("説明の順に、段落ごとの型と規則へのリンクが並ぶ", func(t *testing.T) {
+		want := "受け取る。\n\n確かめる。（ドメインの型：" + typeLink + "。規則：" + ruleLink + "）\n\n保存する。（ドメインの型：" + typeLink + "）\n\n規則だけ。（規則：" + ruleLink + "）\n"
+		if s := sectionOf(t, md, "## POST /orders"); !strings.Contains(s, want) {
+			t.Errorf("lacks %q:\n%s", want, s)
+		}
+	})
+	t.Run("ユースケースに登場しない型と規則は、根拠にあってもリンクにしない", func(t *testing.T) {
+		if s := sectionOf(t, md, "## GET /deep"); !strings.Contains(s, "型は登場しない。\n") {
+			t.Error(s)
+		}
+	})
+	t.Run("規則に選ばれなかった関数はリンクにしない", func(t *testing.T) {
+		in.Rules = nil
+		if s := block.Write(UseCasesPage(in).Blocks); strings.Contains(s, "規則：") || !strings.Contains(s, "確かめる。（ドメインの型："+typeLink+"）\n") {
+			t.Error(s)
+		}
+	})
+	t.Run("候補の呼び出しの先にだけある型と規則には、候補と添える", func(t *testing.T) {
+		save := shopStore + "#sqlStore.Save"
+		cand := in
+		cand.Rules = map[string][]llm.Block{save: {{Text: "x", Target: save}}}
+		cand.Descriptions = map[string][]llm.Block{post.ID: {{Text: "保存する。", Evidence: []string{order, shopStore + "#memStore", save}}}}
+		s := sectionOf(t, block.Write(UseCasesPage(cand).Blocks), "## POST /orders")
+		if want := "保存する。（ドメインの型：" + typeLink + "、[`memStore`](design/domain-model.md#memstore)（候補）。規則：[`store.sqlStore.Save`](design/business-logic.md#storesqlstoresave)（候補））\n"; !strings.Contains(s, want) {
+			t.Errorf("lacks %q:\n%s", want, s)
+		}
+	})
+	t.Run("もとの説明は書き換えない", func(t *testing.T) {
+		if got := in.Descriptions[post.ID][1].Text; got != "確かめる。" {
+			t.Errorf("text = %q", got)
+		}
+	})
+}

@@ -35,7 +35,7 @@ func TestUseCasePrompt_InterfaceHandler(t *testing.T) {
 	const api = "example.com/ifaceshop/api"
 	u := useCase(t, designdoc.UseCases(g, 5, i18n.Ja), "GET /orders")
 	opts := Options{Graph: g, Models: Models{Page: "opus"}, Language: "ja"}
-	prompt, _, allowed, key := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{u}, 5)
+	prompt, _, allowed, key := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{u}, nil, 5)
 	t.Run("二つの実装への辺が候補として示され、ソースも渡される", func(t *testing.T) {
 		for _, impl := range []string{api + "#memOrders.List", api + "#sqlOrders.List"} {
 			if !strings.Contains(prompt, "- "+api+"#Orders -> "+impl+" (candidate") || !strings.Contains(prompt, "Function id="+impl+"\n") {
@@ -58,7 +58,7 @@ func TestUseCasePrompt_InterfaceHandler(t *testing.T) {
 	t.Run("実装の候補が変わるとキャッシュキーの部品が変わる", func(t *testing.T) {
 		one := u
 		one.Calls = u.Calls[1:]
-		if _, _, _, k := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{one}, 5); slices.Equal(k, key) {
+		if _, _, _, k := UseCasePrompt(opts, Glossary{}, []designdoc.UseCase{one}, nil, 5); slices.Equal(k, key) {
 			t.Error("キーの部品が同じ")
 		}
 	})

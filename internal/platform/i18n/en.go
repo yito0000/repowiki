@@ -276,6 +276,10 @@ var en = map[string]string{
 	"登場するユースケース：%s":                     "Use cases that involve this type: %s",
 	"候補の呼び出しの先にだけ登場するユースケース：%s":         "Use cases that involve this type only beyond a candidate call: %s",
 	"%s（インターフェースや関数の値を通した候補の呼び出しを経由する）": "%s (through a candidate call via an interface or a function value)",
+	"%s（ドメインの型：%s。規則：%s）":               "%s (domain types: %s; rules: %s)",
+	"%s（ドメインの型：%s）":                     "%s (domain types: %s)",
+	"%s（規則：%s）":                         "%s (rules: %s)",
+	"%s（候補）": "%s (candidate)",
 
 	// DB 設計
 	"DB 設計":    "Database design",
