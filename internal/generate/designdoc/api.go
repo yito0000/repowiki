@@ -5,8 +5,6 @@ import (
 	"sort"
 	"strings"
 
-	"golang.org/x/mod/module"
-
 	"github.com/yito0000/repowiki/internal/generate/block"
 	"github.com/yito0000/repowiki/internal/graph"
 	"github.com/yito0000/repowiki/internal/platform/llm"
@@ -248,23 +246,5 @@ func shortDecl(g *graph.Graph, id string) string {
 	if !ok {
 		return id
 	}
-	return shortPackage(g, pkg) + "." + name
-}
-
-// shortPackage は、宣言の名前に付けるパッケージ名の代わりに、パスの最後の要素（メジャーバージョンの /vN や gopkg.in の .vN を除く）を返す。
-// リポジトリ内のパッケージでは、モジュールのルートのほかの /vN は api/v2 のようなディレクトリの名前なので、除かない。
-func shortPackage(g *graph.Graph, pkg string) string {
-	n, _ := g.Node(pkg)
-	if pd, ok := graph.Data[*graph.PackageData](n); ok && pd.ImportPath != pd.Module {
-		return pkg[strings.LastIndex(pkg, "/")+1:]
-	}
-	return lastPathElem(pkg)
-}
-
-// lastPathElem は、パッケージかモジュールのパスの最後の要素を返す。github.com/redis/go-redis/v9 は go-redis、gopkg.in/yaml.v3 は yaml にする。
-func lastPathElem(path string) string {
-	if prefix, _, ok := module.SplitPathVersion(path); ok && prefix != "" {
-		path = prefix
-	}
-	return path[strings.LastIndex(path, "/")+1:]
+	return graph.ShortPackage(g, pkg) + "." + name
 }

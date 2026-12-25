@@ -197,7 +197,7 @@ func fakeItem(g *graph.Graph, l Links, page string, f graph.Node) block.Block {
 		if i, ok := g.Node(e.To); ok {
 			name := i.Name
 			if dd, ok := graph.Data[*graph.DeclData](i); ok {
-				name = path.Base(dd.Package) + "." + i.Name
+				name = graph.ShortPackage(g, dd.Package) + "." + i.Name
 			}
 			ifaces = append(ifaces, code(name))
 			ev = append(ev, i.ID)

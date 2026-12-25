@@ -310,7 +310,7 @@ func contextCenterLabel(g *graph.Graph, lang i18n.Lang) string {
 	mods := g.NodesOfKind(graph.KindModule)
 	if len(mods) == 1 {
 		if md, ok := graph.Data[*graph.ModuleData](mods[0]); ok && md.Path != "" {
-			return lastPathElem(md.Path)
+			return graph.LastPathElem(md.Path)
 		}
 	}
 	return lang.T("このリポジトリ")

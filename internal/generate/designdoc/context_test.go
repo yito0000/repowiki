@@ -91,17 +91,6 @@ func TestQueueDirection(t *testing.T) {
 	}
 }
 
-func TestLastPathElem(t *testing.T) {
-	for in, want := range map[string]string{
-		"net/http": "http", "github.com/redis/go-redis/v9": "go-redis", "gopkg.in/yaml.v3": "yaml",
-		"example.com/probe/v2": "probe", "github.com/jackc/pgx/v5/pgxpool": "pgxpool", "shop": "shop",
-	} {
-		if got := lastPathElem(in); got != want {
-			t.Errorf("%s: got %q, want %q", in, got, want)
-		}
-	}
-}
-
 // TestShortDecl は、外部のパッケージとモジュールのルートからはメジャーバージョンを除き、
 // リポジトリ内の api/v2 のようなディレクトリの名前は残すことを確かめる。
 func TestShortDecl(t *testing.T) {
@@ -136,6 +125,20 @@ func TestFuncLabel(t *testing.T) {
 		g.AddNode(graph.Node{ID: id, Kind: graph.KindMethod, Name: c.name, Data: &graph.DeclData{Package: c.pkg}})
 		if got := funcLabel(g, id); got != c.want || got != shortDecl(g, id) {
 			t.Errorf("%s: got %q, want %q (shortDecl %q)", id, got, c.want, shortDecl(g, id))
+		}
+	}
+}
+
+// TestTypeLabel は、DB 設計の「対応する型」の名前も、関数と同じ規則でパッケージ名を付けることを確かめる。
+func TestTypeLabel(t *testing.T) {
+	g := graph.New()
+	for _, p := range []string{"example.com/shop/v3", "example.com/shop/v3/api/v2"} {
+		g.AddNode(graph.Node{ID: p, Kind: graph.KindPackage, Data: &graph.PackageData{ImportPath: p, Module: "example.com/shop/v3"}})
+	}
+	for pkg, want := range map[string]string{"example.com/shop/v3": "shop.Order", "example.com/shop/v3/api/v2": "v2.Order"} {
+		n := graph.Node{ID: pkg + "#Order", Kind: graph.KindType, Name: "Order", Data: &graph.DeclData{Package: pkg}}
+		if got := typeLabel(g, n); got != want {
+			t.Errorf("%s: got %q, want %q", n.ID, got, want)
 		}
 	}
 }
