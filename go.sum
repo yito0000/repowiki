@@ -83,8 +83,8 @@ github.com/gitleaks/go-gitdiff v0.9.1 h1:ni6z6/3i9ODT685OLCTf+s/ERlWUNWQF4x1pvoN
 github.com/gitleaks/go-gitdiff v0.9.1/go.mod h1:pKz0X4YzCKZs30BL+weqBIG7mx0jl4tF1uXV9ZyNvrA=
 github.com/go-gl/glfw v0.0.0-20190409004039-e6da0acd62b1/go.mod h1:vR7hzQXu2zJy9AVAgeJqvqgH9Q5CA+iKCZ2gyEVpxRU=
 github.com/go-gl/glfw/v3.3/glfw v0.0.0-20191125211704-12ad95a8df72/go.mod h1:tQ2UAYgL5IevRw8kRxooKSPJfGvJ9fJQFa0TUsXzTg8=
-github.com/go-gremlins/gremlins v0.9.1 h1:YCt0X6EbL2zvl3US1TS3P+XXuZ9jV2TX22rMNQokONw=
-github.com/go-gremlins/gremlins v0.9.1/go.mod h1:ND03kVjEcM0/aEBMjXzYLCUq+BXQkWgWHyG8tGu1C3Q=
+github.com/go-gremlins/gremlins v0.10.1 h1:+/GLB0ve6nFZhLYRMMPwn7wmefAkqOVKVIrREROCU8A=
+github.com/go-gremlins/gremlins v0.10.1/go.mod h1:ND03kVjEcM0/aEBMjXzYLCUq+BXQkWgWHyG8tGu1C3Q=
 github.com/go-test/deep v1.0.3 h1:ZrJSEWsXzPOxaZnFteGEfooLba+ju3FYIbOrS+rQd68=
 github.com/go-test/deep v1.0.3/go.mod h1:wGDj63lr65AM2AQyKZd/NYHGb0R+1RLqB8NKt3aSFNA=
 github.com/go-viper/mapstructure/v2 v2.4.0 h1:EBsztssimR/CONLSZZ04E8qAkxNYq4Qp9LvH92wZUgs=
