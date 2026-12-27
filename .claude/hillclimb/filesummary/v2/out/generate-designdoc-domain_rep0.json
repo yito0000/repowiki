@@ -1,0 +1,100 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the domain model page of the design wiki. It takes the domain types chosen for the repository, draws them in a class diagram, and gives each type its own section with its package, source link, description, referenced domain types, and linked database table.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput",
+        "internal/generate/designdoc/domain.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates lists the types that may be offered to the LLM as domain types. A type qualifies if two or more packages reference it, it has methods, or it maps to a table. Generated and test types are excluded, as are input and output types of handlers that do not map to a table.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes reads the members listed in the domain registry and keeps only those that exist in the graph as type or interface nodes. Duplicates are removed. If the registry is nil, it returns nothing.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageOfFile"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "The class diagram orders types by how many references they have among the domain types. If there are more types than the node limit (30 by default), the extra types are left out of the diagram and listed as plain items with a note about the limit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Each domain type gets a heading with its package, a link to its definition, the LLM-written description if one exists, a list of other domain types it references, and links to the database table pages it maps to when a table page resolver is provided.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dedupStrings"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader returns the comment placed at the top of the domain YAML file. It explains that edits to the file become input for the next generation, that members may only contain type node IDs, and that excluded types are not passed to the LLM as candidates.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Domain returns nil when no domain types exist, so no page is created in that case. The page is also skipped when the domain registry is absent, as with the no-LLM mode.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2196,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 22508,
+        "cache_creation_1h_input_tokens": 22508
+      },
+      "seconds": 12.234,
+      "reported_cost_usd": 0.0055998,
+      "raw_blocks": 7
+    }
+  ]
+}

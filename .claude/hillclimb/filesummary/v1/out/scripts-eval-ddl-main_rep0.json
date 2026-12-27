@@ -1,0 +1,125 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "06419bfa5bca",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "This file is the entry point of a command that evaluates repowiki's PostgreSQL DDL parser. It applies a repository's migrations (golang-migrate, goose) or schema definitions to PostgreSQL in a throwaway container, treats the table shapes read from the catalog as the truth, and compares them with the tables the parser builds.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "A table counts as wrongly shaped if the parser did not build it, or if it differs from the truth in columns, types, nullability, defaults, primary key, unique constraints, foreign keys, number of CHECK constraints, or indexes.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#compareTable"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`main` reads flags for the container engine, PostgreSQL image, JSON output file and verbose mode, and requires at least one repository path. It starts one PostgreSQL container named after the process ID, evaluates each repository, prints a report and optionally writes the results as JSON. A repository that fails to evaluate is reported to standard error and skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Start",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`SourceResult` holds the outcome for one schema source: repository, source, origin, file count, and the number of statements the parser could not interpret and skipped. It also records why PostgreSQL could not apply the source, the comparison if one was made, and, in `Prefix`, how many leading files were compared when only part of the source could be applied.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`evalRepo` runs the SQL analyzer on a repository and processes each detected source, excluding ORM models because they have no SQL to apply. For goose sources it keeps only the Up section and records files that declare no transaction. It then applies the files to a database created for that source and compares the result with the parser's tables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Truth",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Compare",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#ParsedTables"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "When applying fails with an `ApplyError` at a file other than the first, `evalRepo` compares only the files before the failing one. It does not do this for sources whose path shows they target another DBMS, such as MySQL, SQLite or Oracle. The original apply error stays in the result either way.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#ApplyError",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#indexOf",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`comparePrefix` copies the first k files of a source into a temporary directory, has repowiki analyze them, and compares the result with PostgreSQL's state after applying the same files, so both sides see the same input. Because a schema definition source with a single copied file is identified by the file rather than the directory, it looks up the source ID by the first file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`gooseUp` returns the lines of a goose migration between the `+goose Up` and `+goose Down` annotations, normalizing CRLF line endings.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "`report` prints a tab-separated row per source, then the overall share of wrongly shaped tables and a count of tables per mismatch reason, including missing tables. Sources without a comparison are shown as not applied and are left out of the totals. In verbose mode it also lists missing tables, extra tables and the details of each mismatch.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#firstLine",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Wrong",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Rate"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2042,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15095,
+        "cache_creation_1h_input_tokens": 15095
+      },
+      "seconds": 12.655,
+      "reported_cost_usd": 0.080804,
+      "raw_blocks": 9
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "deps.go provides a single helper, listDeps, that collects the dependency graph of a Go module by running go list with the -deps flag. It returns a map from import path to dependency records.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "listDeps runs go list -deps over ./... in the given directory with the supplied environment. It requests only ImportPath, Dir, GoFiles, Imports, Standard and Module fields, and streams the resulting JSON objects with a decoder.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "Each decoded package is converted into an entry Dep record. For modules, the version falls back to the replace directive's version when the module has no version of its own. If go list exits with an error, its trimmed stderr is returned as the error message.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The doc comment says listDeps reads the module's packages together with their transitive dependencies, including directories, files and imports.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 688,
+        "cache_read_input_tokens": 11755,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 4.241,
+      "reported_cost_usd": 0.00054155,
+      "raw_blocks": 4
+    }
+  ]
+}

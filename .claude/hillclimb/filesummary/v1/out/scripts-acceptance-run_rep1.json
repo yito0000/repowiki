@@ -1,0 +1,118 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "7d48f8c2b0e3",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "This file checks that approved tests really were written before their implementation and that they pass now. It decides which test functions to run from the changes in approved commits, runs them with go test, and reports each test whose result is not the expected one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "readChanges skips commits that are not approved. For each approved commit it takes the diff of the _test.go files from git diff-tree, with rename detection turned off, and turns it into a Change listing added and removed tests.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "changedTests collects added and removed test functions per package directory from a commit's patch. A renamed test appears as removal of the old name plus addition of the new one.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#changedTests"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan produces the red set, the tests that must fail at the time of approval, from test functions newly added by approved commits. Tests added by Pinned commits are excluded because they fix current behavior and are expected to pass at approval.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan also leaves replacements of earlier tests out of the red set. These are a test moved between files, or tests added to a package where the same commit removes a previously approved test. On re-approval the implementation already exists, so a replacement is expected to pass.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "The head set, which must pass at HEAD, is every approved test that no later approval has removed. Each test is grouped under the commit that approved it, and a moved test that was already approved keeps its original commit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Verify runs each red suite in a temporary detached git worktree checked out at the approving commit, then removes the worktree. It runs the head suites in the working directory.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "goTest ignores the exit status of go test, since it is non-zero both for failing tests and for build failures, and decides the outcome from the output alone. The results function keeps the last pass, fail or skip result of each top-level test from the JSON events and ignores subtests.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest",
+        "github.com/yito0000/repowiki/scripts/acceptance#results"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "judge reports a RunProblem when a red test passed at approval or a head test did not pass at HEAD. A red test that was skipped or never ran, for example because the build failed, therefore counts as not passing and raises no problem.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#judge",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1494,
+        "cache_read_input_tokens": 12921,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.515,
+      "reported_cost_usd": 0.017604100000000004,
+      "raw_blocks": 9
+    }
+  ]
+}

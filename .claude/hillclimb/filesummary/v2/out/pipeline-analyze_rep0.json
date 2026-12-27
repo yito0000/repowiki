@@ -1,0 +1,177 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "bf1c3dbd211a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/analyze.go",
+      "text": "analyze runs the analysis stage that generate and check share. It reads the repository under one set of rules and builds the structural graph that later stages use.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze",
+        "github.com/yito0000/repowiki/internal/pipeline#analysis"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The stage is described as stage 1 (analysis), and generate and check both call it so that they apply the same rules.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The analyzers run in a fixed order: Go code first, then CI, VCS, docs, infrastructure, and SQL. API definitions run after Go because they attach to endpoints and gRPC services, and the SQL schema is built last because it joins ORM models with sqlc generated types.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "Symbolic links that point outside the repository are reported once as warnings and are not read. The warning leaves out the link target, because that path belongs to the user's machine.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The analysis type embeds the Go analysis result, which holds the structural graph in its Graph field, and adds the Schema result from the SQL analyzer.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analysis"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/check.go",
+      "text": "Check is the evidence verification stage. It checks an already generated wiki against the structural graph of the repository as it is now.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "CheckRequest carries the repository and output paths as the user gave them, optional GOOS and GOARCH values that override the config file when set, and a warning callback.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Validate checks the GOOS and GOARCH values when they are given. An invalid value is returned as a UsageError that names the flag.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check reads the evidence file from the output directory. If that file is missing, it returns a usage error telling the user to run generate first. It then loads the config, runs the analysis with the VTA call graph, and reads the generated pages listed in the evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check",
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check loads the reference features and excludes the parts they mark. It passes the evidence, pages, graph, Go version, and tag presence to the verifier, which returns the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The pipeline package runs the generate and check steps in the order of the stages in the design document. Reading flags and displaying results and warnings are left to the cmd/repowiki entry point.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "UsageError marks a run that could not start because the input was wrong: flags, the config file, or the list in .repowiki/. Its Flag field is set only for flag errors. Error formats the message as the flag name followed by the cause, and Unwrap returns the cause.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Error",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Unwrap"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The package sets defaults used when neither a flag nor the config file gives a value: concurrency 4, usage limit 50, and call graph mode vta.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "ErrUsageLimit and ErrLLMFailed are sentinel errors. They mean the run stopped after the reason was already reported through warnings, so callers should print nothing more. ErrUsageLimit means the LLM usage limit was reached and no pages were written. ErrLLMFailed means the LLM stage failed before pages could be written.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "absPaths converts the repository and output paths that the user gave into absolute paths.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#absPaths"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 3331,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12308,
+        "cache_creation_1h_input_tokens": 12308
+      },
+      "seconds": 13.654,
+      "reported_cost_usd": 0.0041273,
+      "raw_blocks": 15
+    }
+  ]
+}

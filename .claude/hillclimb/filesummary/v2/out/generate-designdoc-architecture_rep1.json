@@ -1,0 +1,107 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "3a71840aed8a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Builds the architecture design page from the repository's package import graph. It returns nil when there are no packages to show.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Packages are taken from the graph in ID order, excluding external test packages.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "When a component registry is given, packages are grouped into components, with unclassified packages collected under an 'unsorted' group. Without a registry (for example with --no-llm), no grouping is done.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The package diagram is limited to a maximum node count, defaulting to 30. If there are more packages, the page shows a component-level diagram when components exist, or otherwise a diagram with packages folded by directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Folding by directory starts at the deepest level and collapses one level at a time until the node count fits the limit. Folded nodes are marked with an ellipsis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Diagram labels are shortened to the shortest trailing path segments that stay unique among the nodes. This is done because the GitHub renderer truncates long Mermaid node names, which would make paths with a common prefix indistinguishable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Dependency edges are drawn only from one unit to another when a package in the first imports a package in the second. Self-edges are not drawn.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The page ends with an import table listing each package and the in-repository packages it imports, with links to their package pages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2125,
+        "cache_read_input_tokens": 21949,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 9.746,
+      "reported_cost_usd": 0.00136199,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "5ec8dad5e9cc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "This file builds static HTML pages for browsing an already generated wiki, using its Markdown pages, evidence file and diagram data. According to the package comment, it neither analyzes the repository nor calls an LLM.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Build is the entry point and returns the pages in memory, keyed by output path, together with what should be reported: unlisted blocks per page, diagrams limited to zoom and pan, a missing diagrams file, and the wiki language. Writing files to disk is not done in this file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Build fails with ErrNoEvidence when the wiki directory has no evidence file. It builds the pages listed in that file, silently skipping any whose Markdown is missing.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The product overview page (index.md) gets a list of all pages appended at its end. If there is no index.md, Build generates an index.html that holds only that list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTree"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The converter turns parsed blocks into HTML, grouping consecutive list items into one list and consecutive table rows into one table. Each block is matched to the evidence records by its hash: judgment and documentation blocks get a visible mark, and blocks with no record are marked as unlisted and counted.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.blocks",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.mark",
+        "github.com/yito0000/repowiki/internal/output/htmlview#UnlistedLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "In marked paragraphs and list items, the trailing run of evidence or source links is wrapped in a separate element so it can be told apart from the body. Because the same words can appear in LLM-written text, the split is made at whichever of the two labels occurs last.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.basisText"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "A Mermaid block becomes an interactive diagram only when the diagrams file has a record for it whose rebuilt text equals the block content. Its nodes can then carry links to source code and wiki pages. Otherwise the diagram only supports zoom and pan and is counted as static.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.diagram",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramData",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramNode"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Link rewriting points wiki Markdown links to the matching HTML pages and links inside the repository to the source. External http, https and mailto links and in-page anchors are kept. Targets with any other scheme, such as javascript or data, are not turned into links.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.Link",
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Source links go under SourceURL when it is set. Otherwise they are relative paths from the HTML output to the repository file, falling back to a file URL when no relative path can be made, for example across drives.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.sourceHref",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.SourceLink"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Each page is laid out with a header, a page tree on the left, the body, and a table of contents of level 2 and 3 headings. Level 3 headings whose text repeats are left out, and the table of contents appears only when it has more than one entry.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#document",
+        "github.com/yito0000/repowiki/internal/output/htmlview#tocEntry"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The page tree follows the directory hierarchy in the same reading order as the product overview's table of contents. In the side navigation, a directory's index.md becomes the link on the directory name, and chains of directories with no pages and a single subdirectory are merged to keep nesting shallow.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTree"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Heading IDs follow GitHub's rules (lowercase, symbols dropped, spaces turned into hyphens), and duplicates get a numeric suffix.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.headingID"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2216,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21553,
+        "cache_creation_1h_input_tokens": 21553
+      },
+      "seconds": 13.279,
+      "reported_cost_usd": 0.108376,
+      "raw_blocks": 12
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "a94ea54168f4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/api.go",
+      "text": "This file describes the input and output of HTTP endpoints that have no API definition. It asks the LLM to read each endpoint's handler source and explain what the request carries and what the response returns.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "UndefinedEndpoints selects the endpoints to describe. It skips endpoints that are linked by an API definition, endpoints registered only via import, and endpoints whose handlers are not declared in the repository, because external handlers would require guessing their behavior.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "repoHandlers resolves each handler of an endpoint to a repository declaration. When a handler is a type value, its ServeHTTP method is used instead, since that method determines the input and output.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "DescribeEndpoints groups endpoints by the package that registers them and sends them in chunks of up to 20 per LLM call. Each cache key combines the shared prompt parts, the endpoint IDs, and the content hashes of the endpoints and handlers.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "Before calling the LLM, each chunk checks the cache and reuses stored blocks when present. If the monitor has stopped, the chunk is counted as left and skipped. Rate-limit or credit errors after a stop are also counted as left, and other errors are recorded as failures.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "Returned blocks are assigned to their endpoint targets, and each block's evidence is extended with the handler IDs of that endpoint so every description points back to its source.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult",
+        "internal/generate/summarize/api.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "APICalls gives an upper bound on the number of LLM calls DescribeEndpoints may make. It is the sum over packages of the endpoint count divided by 20, rounded up.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2127,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 22465,
+        "cache_creation_1h_input_tokens": 22465
+      },
+      "seconds": 11.827,
+      "reported_cost_usd": 0.0055566999999999995,
+      "raw_blocks": 7
+    }
+  ]
+}

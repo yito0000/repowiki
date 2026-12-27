@@ -1,0 +1,108 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "84c1718e0a9f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "This file is the entry point of the infra package. It reads infrastructure-as-code definitions (Terraform, Kubernetes manifests, Compose files, and Helm charts) from the repository and adds their resources and cross-references to the structural graph. It relies only on definitions found in the repository and does not contact real environments or the network.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Analyze walks the repository tree, skipping vendor, testdata, node_modules, .terraform, hidden directories, and the output directory. It classifies files by suffix into Terraform files, tfvars, Helm chart roots (Chart.yaml), and other YAML files.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Terraform is processed per directory containing .tf files, and each tfvars file is assigned to its nearest ancestor module directory. Resource and module-call references within a module become infra-reference edges.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Helm charts are handled by reading each chart's Chart.yaml, values.yaml, and templates, then creating a chart node. YAML files inside a chart are excluded from the Compose and Kubernetes passes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Compose files are parsed into services whose depends_on entries become edges. Kustomization files contribute overlays and patch files, and the remaining YAML files are parsed as Kubernetes manifests with patch files excluded. Services select workloads by matching labels within the same namespace, and Ingress resources link to backend Services.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Files outside the repository (ErrOutside) and unreadable paths are skipped, and parse errors for Compose files produce warnings rather than failures. Duplicate node definitions produce a warning and keep the first. Edges are only added when their target node exists in the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "External Terraform modules are kept as call nodes without being expanded, and Helm templates are not rendered, as stated in the package documentation.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readChart"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Small helpers in this file support the main flow: matches checks that a label map contains every key-value pair of a selector, sortedKeys returns map keys in sorted order for deterministic processing, and samePath compares two paths case-insensitively after making them absolute.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1488,
+        "cache_read_input_tokens": 11350,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 7.544,
+      "reported_cost_usd": 0.0009375,
+      "raw_blocks": 8
+    }
+  ]
+}

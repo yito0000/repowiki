@@ -1,0 +1,157 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "556666ac6c43",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "This file is the entry point of wiki generation. It validates the request, merges the configuration file with command-line overrides, analyzes the repository, optionally runs the LLM stages, and writes the rendered pages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#loadSettings"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "GenerateRequest carries the repository and output paths, mode switches such as NoLLM, DryRun and Frozen, optional overrides where nil means unspecified, an LLM client factory, and logging callbacks. GenerateResult reports whether the run was a dry run, how many pages were written, and whether it was partial because some LLM calls failed. Failed parts are called again on the next run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest",
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Validate rejects the combination of --dry-run and --no-llm, and checks each supplied flag value with the matching config validator. Every failure is returned as a UsageError.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Settings are resolved in the order of flag, configuration file, then default, where a zero value in the file means it was not written. The language of fixed page text follows the same default language as the LLM-written body when none is configured.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadSettings",
+        "github.com/yito0000/repowiki/internal/pipeline#pick",
+        "github.com/yito0000/repowiki/internal/pipeline#settings.lang"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Unless NoLLM is set, the component, feature and domain unit lists are loaded before analysis, so that errors such as a reserved slug stop the run early.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadUnits",
+        "github.com/yito0000/repowiki/internal/pipeline#units",
+        "github.com/yito0000/repowiki/internal/pipeline#Generate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "A dry run returns right after analysis with only the LLM estimate. Page assembly, saving the lists and pages.yaml, running coverage and creating .repowiki/ all come after that point.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#estimateLLM"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "With the LLM enabled, Generate summarizes the repository, decides the reference split, saves the page layout unless Frozen, and then has the product overview written after all other summaries and pages are settled. A failure in either LLM stage marks the result as partial.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#summarizeRepo",
+        "github.com/yito0000/repowiki/internal/pipeline#describeOverview"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "The reported page count is the number of built files minus two, because .evidence.json and .diagrams.json are not counted as pages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "assemble builds the render.Site from analysis facts and decides which files and databases get their own pages. Under Frozen, the recorded layout is kept and newly qualifying files or databases only produce warnings. The layout is persisted to .repowiki/pages.yaml by pageLayout.save.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#assemble",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout.save"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "splitReference decides whether the feature reference is divided by module and records the decision unless Frozen. When the split is newly applied, it logs the old and new URL of each moved feature page. Under Frozen, a new split is not applied and a warning is issued instead.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#splitReference",
+        "github.com/yito0000/repowiki/internal/pipeline#referenceMoves"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "With --with-coverage, coverage runs the tests of each module with go test -coverprofile and returns statement coverage per package. If the analysis build target differs from the host machine, or the tests fail, it warns and omits coverage altogether.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#coverage"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "releaseTargetWarnings warns when the release automation configuration builds for a GOOS or GOARCH set that does not include the one used for analysis. Configurations that list no targets are not judged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#releaseTargetWarnings"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2236,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 18569,
+        "cache_creation_1h_input_tokens": 18569
+      },
+      "seconds": 13.056,
+      "reported_cost_usd": 0.09664,
+      "raw_blocks": 12
+    }
+  ]
+}

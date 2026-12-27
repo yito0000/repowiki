@@ -1,0 +1,88 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "cd9415267af2",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/output/render/evidence.go",
+      "text": "Defines the data model of the .evidence.json file kept directly under the output directory, together with its deterministic serialization and loading. The file records, per page block, which graph nodes support it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Marshal",
+        "github.com/yito0000/repowiki/internal/output/render#ReadEvidence",
+        "internal/output/render/evidence.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Evidence holds a format version, the repowiki and Go versions, the language of the fixed page text, and a list of EvidenceBlock entries. Each entry is identified by page path and body hash, and may carry a basis and a list of Ref values giving a node ID, its version, and optionally its file and line at generation time.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "An empty Language means the file was written in Japanese by a version that did not yet record the language, so Lang returns Japanese in that case.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Lang"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Marshal produces deterministic JSON by sorting a copy of the blocks by page, then hash, then each block's own JSON encoding as a tie-breaker, leaving the receiver unchanged. It writes an empty array rather than null when there are no blocks, indents with two spaces, and does not escape HTML characters.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Marshal"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Pages returns the sorted, de-duplicated page paths found in the blocks, keeping only those that end in .md.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Pages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "ReadEvidence reads and decodes the file at the given path. A read error is returned as is, so a missing file can be detected as os.ErrNotExist, while a JSON decoding error is wrapped with the path.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ReadEvidence"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1070,
+        "cache_read_input_tokens": 17714,
+        "cache_creation_input_tokens": 341,
+        "cache_creation_1h_input_tokens": 341
+      },
+      "seconds": 7.633,
+      "reported_cost_usd": 0.013839400000000002,
+      "raw_blocks": 6
+    }
+  ]
+}

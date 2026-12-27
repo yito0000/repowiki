@@ -1,0 +1,105 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "71ee944bbd11",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/layout.go",
+      "text": "This file defines the link and path helpers used by the rendered wiki pages. It computes the output paths for module and package pages and builds relative links between pages and to source files.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#linker.page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.source"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "Package pages are placed under a pkg/ subdirectory of their module's page directory. The comment says this keeps a root package from colliding with the module's own page.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The linker holds the repository root, the output directory, and a language. Page links are computed relative to the page's directory, and source links point back to the repository root, with an optional line anchor. The linker also exposes Page, Source, and Lang so that it satisfies the designdoc.Links interface.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Source",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "Markdown helpers escape paths for URLs and build Markdown links and inline code spans. Square brackets in link text are escaped only when they are unbalanced, and code spans switch to a double-backtick delimiter when the text contains a backtick.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code",
+        "github.com/yito0000/repowiki/internal/output/render#escapePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "This file decides which pkg.go.dev link, if any, a package page should show. It also determines the module version that goes into that link, using the tags and commit information from version control.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "In auto mode, a link is produced only when the module path is on a known public host and a version exists. The public host check is static and does not query the network or read GOPRIVATE. A mode of never suppresses the link, always forces the pkg.go.dev base, and any other value is used as the base URL of an internal pkgsite.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions",
+        "github.com/yito0000/repowiki/internal/output/render#isPublicHost",
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "The module version is the highest valid semantic-version tag that matches the module's subdirectory prefix and major version, with build-metadata tags skipped. If no such tag exists and pseudo-versions are enabled, a pseudo-version is built from the commit hash and commit time.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1467,
+        "cache_read_input_tokens": 16323,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 6.898,
+      "reported_cost_usd": 0.00097673,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "7d48f8c2b0e3",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "run.go checks approved commits in the acceptance script. It finds the test functions each approved commit added or removed, runs them at the approval commit and at HEAD, and reports tests whose results contradict the approval.",
+      "basis": "judgment",
+      "evidence": [
+        "scripts/acceptance/run.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "Suite groups the tests of one approved commit by package directory. RunProblem records an approved test that either passed at approval time or did not pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Change holds, for one approved commit, the test functions added and removed in _test.go files, keyed by package directory. readChanges builds these from each approved commit's diff.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Change",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "changedTests parses a git diff-tree patch and collects Test functions added or removed in _test.go files. A renamed test shows up as a removal plus an addition.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#changedTests"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan selects the red set: tests newly added by an approved commit that must fail at that commit. It excludes tests from Pinned commits, which lock in existing behavior and should pass at approval, and it excludes replacements, such as a test moved between files or renamed when a test is re-approved.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan also builds the head set: for each approved commit, the tests it approved that no later approval removed. These must pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Verify runs red tests in a temporary git worktree checked out at the approval commit, and runs head tests in the working directory. It removes the worktree afterward and returns the problems found, or an error if git fails.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "goTest runs the named tests of one package with go test -json and parses the results. It ignores the exit code, because failing or unbuildable tests also exit non-zero, so the outcome comes only from the output.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "results reads go test -json output and keeps the last pass, fail, or skip action for each top-level test, ignoring subtests. judge compares those results with the expected outcome and creates a RunProblem for each mismatch.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#results",
+        "github.com/yito0000/repowiki/scripts/acceptance#judge"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "RunProblem.String formats a problem with the commit hash and subject, the package, and the test. It states whether the test passed at approval or failed at HEAD, and shows \"not run\" when no status was reported.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem.String"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "The small helpers set, unionKeys, and sortedKeys build a set from names and produce sorted key lists from maps of test names. Plan and Verify rely on them for deterministic ordering.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#set",
+        "github.com/yito0000/repowiki/scripts/acceptance#unionKeys",
+        "github.com/yito0000/repowiki/scripts/acceptance#sortedKeys"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2761,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 10591,
+        "cache_creation_1h_input_tokens": 10591
+      },
+      "seconds": 12.404,
+      "reported_cost_usd": 0.0034989,
+      "raw_blocks": 11
+    }
+  ]
+}

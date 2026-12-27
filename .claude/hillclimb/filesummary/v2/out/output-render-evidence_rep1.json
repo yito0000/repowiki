@@ -1,0 +1,96 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "cd9415267af2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/evidence.go",
+      "text": "This file defines the data model for .evidence.json, the record that links each generated wiki block to the source nodes that support it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/evidence.go",
+      "text": ".evidence.json is placed directly under the output directory and holds the evidence list for the generated pages.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Each block is identified by its page path and a hash of its body. A reference records the node ID, the version that generated it, and optionally a file and line.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "The page language is stored in the Language field. An empty value means the file was written by a version that did not record the language, and it is treated as Japanese.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Lang",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Marshal writes a deterministic JSON form: blocks are sorted by page path, then by hash, and HTML is not escaped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Marshal"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Pages returns the distinct Markdown page paths recorded in the blocks, sorted alphabetically.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Pages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "ReadEvidence loads and decodes the file at the given path. A missing file returns an error that wraps os.ErrNotExist, and a decoding failure includes the path in the error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ReadEvidence"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1663,
+        "cache_read_input_tokens": 14985,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 7.683,
+      "reported_cost_usd": 0.0010613500000000002,
+      "raw_blocks": 7
+    }
+  ]
+}

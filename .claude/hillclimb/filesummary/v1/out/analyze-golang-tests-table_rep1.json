@@ -1,0 +1,97 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "0756eb702a55",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "This file detects table-driven tests. For a test function, it records whether the function uses a table, how many cases the table has, and the source text of each case.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "A test counts as table-driven when it ranges over a slice, array or map literal whose elements are structs or struct pointers, and the loop body calls t.Run. Only the first matching loop is used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTableLit",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "When the loop ranges over a variable, the literal is looked up first among assignments and declarations inside the same function. If none is found there, the initial values of package variables in test files are used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#tableLit",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#objOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "Package variables are collected to follow a style common in the standard library, where the table is placed in a package-level variable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "Tests that pass cases to a helper function are not found here and are not treated as table-driven, so the number of cases is never guessed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "Each case's source text is cut at 400 bytes and marked with an ellipsis when it is longer.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "File contents are read once and kept in a mutex-protected cache keyed by file name. A file whose real location is outside the repository root, such as through a link pointing outward, is not read and yields nil.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#fileSource"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1135,
+        "cache_read_input_tokens": 11983,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 7.577,
+      "reported_cost_usd": 0.013920299999999998,
+      "raw_blocks": 7
+    }
+  ]
+}

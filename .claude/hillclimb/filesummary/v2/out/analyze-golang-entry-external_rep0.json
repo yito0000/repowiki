@@ -1,0 +1,100 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "d1e0a73cffc4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "external.go finds HTTP endpoints that are registered outside the repository's own code. It looks at packages the repository imports directly, plus net/http/pprof and expvar when they are reached transitively, and records their DefaultServeMux registrations. It also creates nodes for the external functions and types the repository uses.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/entry/external.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "importRegistrations walks the import graph breadth-first from the repository packages. It collects the directly imported external packages and the transitive net/http/pprof and expvar packages, then scans their init functions for Handle and HandleFunc calls on net/http. Each literal pattern becomes an endpoint node with ViaImport set, and a handles edge goes to the named handler when one is given.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "The transitive registrars net/http/pprof and expvar are listed in a package variable. They are included only when they appear in the import graph, because their init functions register handlers on the default mux as a side effect of being imported.",
+      "basis": "doc",
+      "evidence": [
+        "internal/analyze/golang/entry/external.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "literalPattern accepts a plain string literal, or a concatenation whose right operand is a literal such as prefix+\"/debug/pprof/\". It returns only the literal part and does not try to resolve the variable part, such as the method prefix.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "externals gathers the functions and type names that repository code uses from packages outside the repository. Each one becomes an external node with its package, name, doc comment, signature, and version. Standard-library packages are marked as standard and take the Go toolchain version.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "declDocs maps each function or type declared in a dependency's files to its doc comment. Methods are keyed as receiver type plus method name, which is how externals looks up the documentation for each external object.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "parseDep parses the Go files of a dependency with comments kept. It returns nothing when the dependency is unknown or has no source directory, and it skips any file that fails to parse.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1467,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 18854,
+        "cache_creation_1h_input_tokens": 18854
+      },
+      "seconds": 9.52,
+      "reported_cost_usd": 0.0045045,
+      "raw_blocks": 7
+    }
+  ]
+}

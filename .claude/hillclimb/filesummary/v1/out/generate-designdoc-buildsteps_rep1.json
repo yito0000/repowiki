@@ -1,0 +1,107 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "ad79b5bfe7de",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "This file renders the build-related parts of the build and deploy design page. It turns Makefile targets, Dockerfile stages and GoReleaser configurations into factual page content, and shows what each CI job builds and where the results go.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "`jobOutputs` writes a subsection for each job with any LLM description blocks, followed by the build definitions that each step invokes. It finds these through the invokes edges of the graph and labels them with `buildNodeLabel`.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "`jobOutputs` also parses each step's script and reports what it could not resolve: a `make` target built from variables, a `make` call with no identified Makefile target, or a `docker` call with no identified Dockerfile.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "`buildNodeLabel` produces a short description of a Makefile target, Docker stage or GoReleaser configuration with a link to its definition. Final Docker stages are marked as such, and any other node is shown by its ID.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "`buildSteps` writes nothing when there are no targets, stages or releases. For each Makefile it tabulates targets with their prerequisites, the recipe summarized by `firstLine` and the calling jobs, and adds a flowchart with arrows from prerequisite to dependent target when such dependencies exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#firstLine"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "Stages are listed in the order they appear in the Dockerfile rather than by ID.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For final Docker stages, `buildSteps` also lists the artifacts, ENTRYPOINT, CMD and exposed ports when present. For GoReleaser it lists the calling jobs, target OS and architectures, what is built, artifact formats and distribution destinations.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "`jobCallers` returns the distinct keys of the jobs whose steps invoke a build node. `destinationLabel` turns a release destination into a display name with its target, falling back to the raw kind. `filesOf` returns the definition files of nodes without duplicates, in order of first appearance.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1499,
+        "cache_read_input_tokens": 24340,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.586,
+      "reported_cost_usd": 0.018796,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "link.go connects parsed API definitions to endpoints in the graph. It links OpenAPI operations to matching endpoints by method and normalized path, and links gRPC methods to services by name.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "NormalizePath makes paths comparable by replacing parameter names (such as {id}, :id, and wildcards) with a placeholder and trimming a trailing slash.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Operations with method ANY match endpoints of any method at the same normalized path, so a wildcard endpoint is linked to every operation with that path.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "proto.go parses .proto files and turns each RPC method of a service into an RPC method node. It does not follow imports or resolve message types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto",
+        "internal/analyze/apidef/proto.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Each RPC node records its file, package, service, method, request and response types, streaming flags, and leading comment, and is sorted by ID for stable output.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "The package name is set after the walk so that a package statement placed after the services still applies to every method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 852,
+        "cache_read_input_tokens": 6720,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 4.411,
+      "reported_cost_usd": 0.0005732,
+      "raw_blocks": 6
+    }
+  ]
+}

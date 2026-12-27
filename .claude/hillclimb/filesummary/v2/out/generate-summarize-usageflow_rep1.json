@@ -1,0 +1,138 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "84ca806b6403",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "This file asks the model, in a single call, to describe the typical orders in which a user combines several entry points to get one thing done, such as listing items, creating one, and opening its page. The result is cached.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "No call is made when there are fewer than two entry points, because a single entry point has no order to describe. The call count is therefore either zero or one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowCalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The prompt is built from the list of entry points, the tests and documents that may show an order (usage clues), and the use-case descriptions written for each entry point. Entry points are never dropped, even when the input budget is exceeded.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageClues",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "When the budget is tight, the prompt adds clues first and then use-case descriptions, as many as fit, and states in the prompt how many items were omitted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The cache key combines the content kind, template version, page model, shared parts and the full prompt text. Any change in the inputs therefore produces a new key and a fresh call.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The JSON schema limits the output: step entries and clues are restricted to the known entry-point and clue IDs when the list is short enough, text is capped in length, and extra properties are rejected. The number of flows is capped at the flow limit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowSchema"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The decoder discards clues that were not offered in the prompt, steps that point to unknown entry points or have empty text, and flows without a title or purpose or with fewer than two steps. At most the flow limit is kept.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "If any title, purpose or step text is longer than the maximum text length, the whole response is treated as invalid, as with block responses. The same check is applied when a cached response is read back.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "An entry point's one-line description is taken from the command's short help, the summary or description of its OpenAPI operation, or the comment on the gRPC method, with whitespace collapsed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#entryDescription"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "Use-case blocks are flattened to plain text without their evidence IDs before being placed in the prompt, so the model cannot cite them in the output.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#blocksText"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The result records the cache keys, the flows that were accepted, the cost, the number of calls and of calls left unrun because the monitor stopped, and any failure messages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2960,
+        "cache_read_input_tokens": 24027,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 13.155,
+      "reported_cost_usd": 0.00180027,
+      "raw_blocks": 11
+    }
+  ]
+}

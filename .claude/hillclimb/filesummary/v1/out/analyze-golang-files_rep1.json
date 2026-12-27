@@ -1,0 +1,95 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "45f073435c86",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/files.go",
+      "text": "This file builds the per-file attributes (graph.FileData) for Go source files. It covers both files given as parsed syntax trees and files excluded from the build.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "fileData records the file ID and test flag, then scans comments for a //go:build line before the package clause and for //go:generate directives, keeping each directive's command and line number.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "For generated files, as detected by ast.IsGenerated, fileData reads the comments up to the package clause. It takes the generator name from the \"Code generated ... DO NOT EDIT.\" line and collects \"source:\" comment values as the files it was generated from.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "fileData lists the file's import paths without duplicates and leaves out the cgo pseudo-package \"C\".",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#appendUnique"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "generatorName extracts the tool name from the generated-code marker text. It takes the first word after \"by \", strips quotes and trailing punctuation, and drops any directory prefix.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "excludedFileData reads a file that was excluded from the build and decides why: a file that imports \"C\" is marked as excluded for cgo, and any other file as excluded by build constraints.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "excludedFileData parses only imports and comments. If parsing fails, it still returns the file data, marked as excluded by build constraints.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1080,
+        "cache_read_input_tokens": 6352,
+        "cache_creation_input_tokens": 9263,
+        "cache_creation_1h_input_tokens": 9263
+      },
+      "seconds": 7.082,
+      "reported_cost_usd": 0.048491200000000005,
+      "raw_blocks": 7
+    }
+  ]
+}

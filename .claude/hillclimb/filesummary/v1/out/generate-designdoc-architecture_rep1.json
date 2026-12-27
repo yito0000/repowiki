@@ -1,0 +1,115 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "3a71840aed8a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "This file builds the architecture design page of the wiki. From the package import relationships in the graph, it shows how the repository is structured and which way dependencies point.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "ArchitectureInput carries the graph, link resolution, a function giving each package page path, and the component registry with per-component descriptions. A nil registry (the --no-llm case) means no component grouping. A maximum node count of 0 falls back to DefaultMaxNodes, which is 30.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Architecture returns nil when there are no packages. External test packages are left out of the set it works on.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "When a component registry is given, packages are grouped by component. Packages that are neither assigned nor excluded go into an \"unsorted\" group. The page then gets a component dependency diagram and a section for each component with package links and any LLM-written description.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The package-level diagram depends on size. Within the limit, each package is a node linked to its page. Over the limit, the diagram is omitted if component groups exist, and otherwise packages are folded by directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "FoldByDirectory drops the deepest directory levels one at a time and returns the first grouping whose node count fits the limit. If none fits, it returns the top-level grouping, which may still exceed the limit. Folded groups are marked with a trailing \"/…\".",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "shortenPathLabels cuts each path label to the shortest suffix that still tells it apart from the others. GitHub's Mermaid rendering truncates node names at around 17 characters, so long paths with a common prefix would look alike. The root label \".\" is left unchanged.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "dependencyDiagram draws a left-to-right flowchart with an arrow from one unit to another only when a package in the first imports a package in the second. It also returns the member package IDs as evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The page always ends with an import table listing, for each package, the in-repository packages it imports.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1484,
+        "cache_read_input_tokens": 24678,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.557,
+      "reported_cost_usd": 0.018679800000000003,
+      "raw_blocks": 9
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "7d5df9ccbcf0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "This file builds the test design section for a package page and supports the design document on testing. The test structure is written as fact, and only the matching of cases and branches is left to LLM judgment.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Section returns nothing when a package has no test functions. Otherwise it emits a heading, a summary line of test kinds and counts, a table of test functions, a subsection for test doubles, and optionally a subsection for LLM case and branch judgments.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#kindCounts"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "TestFuncs and Fakes collect the test function nodes and test double type nodes of a package from the graph, sorted by ID. An external test package whose name ends in _test is treated as belonging to the same package.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#TestFuncs",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Each row of the test table shows the test name linked to its source, its kind, the body functions it calls through test edges, the case count for table tests, whether it calls t.Parallel, and its testdata entries.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#codes"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Coverage holds statement and covered counts. Percent returns zero when there are no statements. The section adds a coverage line only when coverage was measured with the coverage option.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage.Percent"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "SectionInput carries the graph, the link helper, the target page and heading level, and the package node. Judgments are keyed by test function ID; when they are nil, as with the no-LLM option, no judgment subsection is written.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#SectionInput",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Links"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Each test double is written as one item. It links to the type's source and notes either that it is generated code, with its generator, or the file that defines it. The interfaces it implements are listed sorted and without duplicates.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fakeItem"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Small helpers format the output: code wraps text in inline code, mdLink builds a Markdown link, codes and kindCounts join lists with the language's separator, and ids extracts node IDs for evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#code",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#mdLink",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#codes",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#kindCounts",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#ids"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The fact helper marks a block as a fact and attaches its evidence IDs, so that structural statements can be traced to graph nodes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fact"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The Links interface is implemented by the renderer. It supplies relative links between pages, links to source lines, and the language for fixed text, so this package does not depend on the page layout.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Links"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2874,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9768,
+        "cache_creation_1h_input_tokens": 9768
+      },
+      "seconds": 14.256,
+      "reported_cost_usd": 0.0033908000000000002,
+      "raw_blocks": 10
+    }
+  ]
+}

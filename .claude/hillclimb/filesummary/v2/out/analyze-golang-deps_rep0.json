@@ -1,0 +1,62 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "deps.go provides listDeps, which runs go list -deps over the module's packages and builds a map of their transitive dependencies keyed by import path.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "listDeps runs go list with -deps and a JSON field selection, in the given directory and with the given environment, and decodes each emitted package as a stream of JSON objects.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "Each package is stored as an entry.Dep recording its import path, directory, Go files, imports, standard-library flag, module path, and version. If the module has no version but has a replace directive, the replacement's version is used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "When the go command exits with an error, listDeps returns an error that includes trimmed stderr output; other failures are returned as-is.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 612,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12154,
+        "cache_creation_1h_input_tokens": 12154
+      },
+      "seconds": 5.637,
+      "reported_cost_usd": 0.0027370000000000003,
+      "raw_blocks": 4
+    }
+  ]
+}

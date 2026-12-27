@@ -1,0 +1,129 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "3a71840aed8a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "This file builds the architecture design page, which shows how the repository's packages depend on each other through their import relationships.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The page is titled as the architecture design document and states that it shows the repository structure and dependency direction from package imports.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Architecture returns nil when the graph contains no packages, excluding external test packages, and otherwise assembles the page.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "When component groupings are supplied, the page draws a component-level dependency diagram first; without them (no-LLM mode), it skips grouping and only shows packages.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "If the package count is within the node limit, the package diagram uses short relative directory labels; above the limit, it uses component units if available or folds packages by directory depth.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageDirLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "FoldByDirectory collapses packages by directory depth, starting from the deepest level and moving up one level at a time, and returns the first grouping whose unit count fits within the limit.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "shortenPathLabels shortens path-style labels to the shortest unique trailing segments, because the diagram renderer truncates long names and identical prefixes would become indistinguishable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "dependencyDiagram draws an arrow from one unit to another only when a package in the first unit imports a package in the second, and it builds a left-to-right flowchart.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The import list table at the end of the page lists each package with the other in-repository packages it imports, with links to their package pages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.row"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The file defines the unit type, a diagram node grouping one or more packages, and the input struct that carries the graph, links, page paths, component registry, LLM descriptions, and node limit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1596,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 22348,
+        "cache_creation_1h_input_tokens": 22348
+      },
+      "seconds": 9.167,
+      "reported_cost_usd": 0.0052677999999999996,
+      "raw_blocks": 10
+    }
+  ]
+}

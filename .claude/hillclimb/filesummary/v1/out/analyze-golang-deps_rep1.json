@@ -1,0 +1,73 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "This file collects dependency information for a module. It runs the Go command and turns its output into a map of dependency records keyed by import path.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/deps.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "listDeps uses go list -deps to read the module's packages and their transitive dependencies, including their directories, files and imports.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The command runs on the pattern ./... in the given directory with the caller's environment, and is bound to the context so that cancellation stops it. Only the needed JSON fields are requested.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "If the command exits with an error status, the returned error carries the trimmed standard error output. Other failures to run the command, and JSON decoding errors, are returned unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The output is decoded as a stream of JSON objects, each becoming an entry.Dep. When a package belongs to a module, its module path and version are recorded, and an empty version falls back to the version of the module's replacement, if there is one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 726,
+        "cache_read_input_tokens": 14484,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 5.516,
+      "reported_cost_usd": 0.0100804,
+      "raw_blocks": 5
+    }
+  ]
+}

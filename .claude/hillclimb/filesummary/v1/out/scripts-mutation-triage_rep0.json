@@ -1,0 +1,136 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "99f72da4d657",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "This file holds the triage logic for mutation testing results. It reads a Gremlins report and a ledger of mutants that were judged acceptable to survive, then works out which survivors still need attention and which ledger entries are out of date.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseReport",
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "A Mutant is one mutation listed in the Gremlins report. Its ID has the form of file path, function, and type with a sequence number. Because the ID contains no line number, edits outside the function do not change it.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "The File method takes the part of the ID before the first colon, which is the file path relative to the module root. The Package method returns the directory of that file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.File",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.Package"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseReport decodes the JSON written by the Gremlins unleash command with its output option. It flattens the mutations of all files into a single list and returns a wrapped error if decoding fails.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseReport"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseAccepted reads the ledger, where each line holds an ID, a tab, and a reason. Blank lines and lines starting with # are skipped, and a line without a reason is an error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseAccepted also rejects an ID that appears twice, so each accepted mutant has exactly one recorded reason.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Result separates the outcome into open survivors that have not been judged, the count of accepted survivors, the per-package count of uncovered mutants, and stale ledger IDs. Open mutants should either get a new test or be added to the ledger with a reason.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Uncovered mutants are counted per package and are not judged one by one. In packages whose tests live in another package, most gaps fall into this count, so an empty open list does not mean there are no gaps.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "A ledger entry is stale when its mutant was killed or has disappeared from the report. Mutants with an undetermined outcome, such as a timeout, are not treated as stale because they may survive again on the next run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Result",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Triage looks for stale entries only in packages that have mutants in the report. It derives that set from the report rather than from the directory arguments, because Gremlins also reports mutants of untested child packages under the directory it runs on.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Triage sorts open mutants by file, line, and column, and sorts stale IDs, so the output order is stable.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1658,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 10377,
+        "cache_creation_1h_input_tokens": 10377
+      },
+      "seconds": 10.202,
+      "reported_cost_usd": 0.058092000000000005,
+      "raw_blocks": 11
+    }
+  ]
+}

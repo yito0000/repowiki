@@ -1,0 +1,106 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "d1e0a73cffc4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "This file handles dependencies outside the repository in two ways. It records endpoints that imported packages register on net/http's DefaultServeMux from their init functions, and it creates nodes for the external functions and types that repository code references.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "parseDep parses the Go files of an external package with comments, using the directory and file list held in the dependency information. It returns nothing when the package is unknown or has no directory, and it silently skips files that fail to parse.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "importRegistrations turns DefaultServeMux registrations made in the init of directly imported external packages, and of transitively imported net/http/pprof and expvar, into endpoints marked as registered via import.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "It walks imports breadth-first from the repository packages, visiting each dependency's imports in sorted order. The parent links recorded along the way give each endpoint the import chain that led to its source package. Nothing happens if no dependency information is supplied.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "Detection is syntactic. Only two-argument Handle or HandleFunc calls on the file's net/http import name inside a top-level init are matched. A leading method in the pattern is split off, otherwise the method is ANY. A handles edge is added only when the handler argument is a plain identifier.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.exposure"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "literalPattern returns the literal part of a route pattern, taken either from a string literal or from the right side of a concatenation such as net/http/pprof's prefix+\"/debug/pprof/\". The variable part, which may carry the method, is not followed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "externals creates nodes only for external declarations that repository code actually references, limited to functions and types and excluding unsafe. Each node carries the signature and doc comment, plus a version: the module version for non-standard dependencies, or the Go version with a standard flag for the standard library.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#objID"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "declDocs collects the doc comments of functions, methods (keyed as Type.Name) and types. For a type declaration with a single spec, the comment on the enclosing declaration is used when the spec has none.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#recvName"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1496,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21526,
+        "cache_creation_1h_input_tokens": 21526
+      },
+      "seconds": 9.592,
+      "reported_cost_usd": 0.101068,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "d1e0a73cffc4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "external.go records what the repository depends on outside its own packages. It adds external function and type nodes, and endpoints that external packages register on http.DefaultServeMux through import side effects.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "externals collects the functions and type names that repository code uses from packages outside the repository. It deduplicates them by ID, attaches the doc comment and signature from the dependency source, and records the version, or marks the package as standard library.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "importRegistrations walks the import graph breadth-first from the repository packages. It targets the directly imported external packages, plus net/http/pprof and expvar when they are reachable transitively. It then scans their init functions for literal http.Handle and HandleFunc calls and creates endpoint nodes that record the import chain.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "literalPattern takes the route pattern from a string literal, or from the right operand of a concatenation such as a prefix variable plus a literal. The variable part is not resolved, so a method prefix in that variable is not recovered.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "parseDep parses a dependency's Go source files with comments, using the directory recorded for that package. It returns nothing when the package has no directory, and skips files that fail to parse.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "declDocs maps each function, method, and type declaration to its doc comment. Methods are keyed as receiver type and method name, and a single-spec type declaration may take its doc from the declaration group.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 3179,
+        "cache_read_input_tokens": 37309,
+        "cache_creation_input_tokens": 3128,
+        "cache_creation_1h_input_tokens": 3128
+      },
+      "seconds": 13.783,
+      "reported_cost_usd": 0.00258859,
+      "raw_blocks": 6
+    }
+  ]
+}

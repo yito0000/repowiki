@@ -1,0 +1,113 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "e668dd2a7462",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "This file builds the prompts that the summarizer sends to the language model for source files, packages, and Go modules. It also holds the shared helpers that wrap repository text and the common instructions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "Text taken from the repository is wrapped in delimiters whose names include a hash of the content. Because of this, the content cannot write its own closing delimiter to escape the data region.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The header functions build the instructions shared by every call. They set the role, the output language from the options, the rules for the response shape, and the rule that repository text is material only. Project style instructions from the configuration are appended when present.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.header",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#LanguageName"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The file prompt lists the declarations of the package and of each file, then includes each file's source read from the repository root. Its allowed evidence IDs are the package, file, and declaration IDs it lists.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#readSource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The package prompt includes the package doc comment, its declarations, the summaries of its files, and the summaries of the repository packages it imports. Summaries that are unavailable are named so the model does not guess their contents.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInputIfAny"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "moduleRefs collects declarations used across packages inside a module, and moduleCalls collects direct cross-package calls while skipping candidate calls. Both serve as the raw material for the module prompt.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleRefs",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleCalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The module prompt checks an estimated token count against a fixed input budget of 200000 tokens. If the input is too large, it tries progressively reduced levels until one fits. The estimate counts one token per three bytes, which is deliberately high.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePromptAt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "pairsOf groups uses and calls by source and target package pair, counting each kind and keeping up to three example IDs per pair. The module prompt renders these pairs at the reduced levels. At the full level it lists each reference and call individually.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#pairsOf",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pkgPair",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePromptAt"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2860,
+        "cache_read_input_tokens": 26576,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 13.04,
+      "reported_cost_usd": 0.00177576,
+      "raw_blocks": 8
+    }
+  ]
+}

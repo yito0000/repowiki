@@ -1,0 +1,94 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "befac421dcd8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/release.go",
+      "text": "This file decides how the reference documentation is divided among Go modules. It judges from release tags whether to split the reference per module, and it determines which module a node or a feature belongs to.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf",
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "Split holds the decision on how to divide the reference. ByModule means the reference is divided per module. Undetermined means there are multiple modules but no usable tags, so the division could not be judged.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "DecideSplit judges the unit of release from tags. The recorded argument notes that the reference was split last time; when it is true and there is more than one module, the split is kept regardless of the tags.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "With one module or fewer, there is no split. Otherwise, DecideSplit takes each module's latest tag and keeps a single reference only if all of them have the same version on the same commit. Modules without a matching tag are left out of this comparison.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "A tag counts for a module when its name is the module's directory prefix (empty for the root module) followed by a valid semantic version with no further slash. If there are no tags, or no module has a matching one, the result is not split and Undetermined is set.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "ModuleOf returns the path of the module a node belongs to. A package uses its own module, and a declaration uses the module of its package. Any other node, or a declaration whose package cannot be resolved, is assigned to the module whose directory most deeply contains the source location, with the root module as the fallback.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "moduleOfUnit returns the module that holds the most of a feature's members. On a tie, the module that comes first in path order wins.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1123,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11634,
+        "cache_creation_1h_input_tokens": 11634
+      },
+      "seconds": 7.446,
+      "reported_cost_usd": 0.05777,
+      "raw_blocks": 7
+    }
+  ]
+}

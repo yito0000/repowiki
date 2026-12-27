@@ -1,0 +1,101 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "06419bfa5bca",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "This file is the command entry point of the DDL evaluation tool. It applies a repository's migrations or schema files to a throwaway PostgreSQL container, treats the resulting catalog as ground truth, and compares it with the tables that repowiki's parser built.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "The tool counts a table as wrong when its columns, types, nullability, defaults, keys, unique constraints, foreign keys, CHECK count, or indexes differ from the truth, or when the parser missed it. The totals are reported as a wrong-shape rate.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Rate",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Comparison.Wrong"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "The main function starts a PostgreSQL container with the chosen engine and image, then evaluates each repository argument in turn. Repositories that fail to evaluate are reported on stderr and skipped. Results are printed as a table and optionally written to a JSON file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "evalRepo analyzes a repository's SQL sources and skips ORM model sources, since they have no SQL to apply. For goose sources it keeps only the Up part of each file and records whether the file opts out of a transaction. Each source gets its own database name derived from the repository and index.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "When a PostgreSQL source fails partway through its files, evalRepo compares only the files before the failing one on both sides, so the parser is still measured. Sources that are clearly for other database systems, judged by their path, are not given this fallback.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#indexOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "comparePrefix copies the first k files of a source into a temporary directory and runs the parser on that copy. It then applies the same files to PostgreSQL and compares the two results. The source ID is found by matching the first file, because a single-file schema is identified by file rather than directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "report prints one line per source with its table count and wrong count, plus the prefix note when a partial comparison was used. It tallies mismatch reasons across sources, and verbose mode lists each missing, extra, and mismatched table. The final line gives the overall wrong-shape rate.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1502,
+        "cache_read_input_tokens": 12024,
+        "cache_creation_input_tokens": 398,
+        "cache_creation_1h_input_tokens": 398
+      },
+      "seconds": 7.18,
+      "reported_cost_usd": 0.00095104,
+      "raw_blocks": 7
+    }
+  ]
+}

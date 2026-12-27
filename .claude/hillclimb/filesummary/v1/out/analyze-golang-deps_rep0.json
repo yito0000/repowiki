@@ -1,0 +1,62 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "Reads the module's packages and their transitive dependencies by running go list -deps.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "listDeps runs go list -deps on ./... in the given directory with the given environment, requesting JSON output limited to the import path, directory, Go files, imports, standard-library flag and module. The command is bound to the context.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The stream of JSON objects is decoded into a map of entry.Dep values keyed by import path. When a package belongs to a module, its module path and version are recorded; if the version is empty and the module is replaced, the replacement's version is used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "If the command exits with a failure status, the returned error carries the trimmed standard error output of go list. Other execution errors and JSON decoding errors are returned unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 603,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 14825,
+        "cache_creation_1h_input_tokens": 14825
+      },
+      "seconds": 5.126,
+      "reported_cost_usd": 0.065334,
+      "raw_blocks": 4
+    }
+  ]
+}

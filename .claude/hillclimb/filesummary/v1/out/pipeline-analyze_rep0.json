@@ -1,0 +1,176 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "bf1c3dbd211a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/analyze.go",
+      "text": "This file holds the analysis stage (stage 1). It reads the repository under rules shared by generate and check and builds the structure graph.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The analysis type embeds the Go analysis result, whose graph collects the whole structure graph, and adds Schema, which records where the schema used to build the tables came from.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analysis"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "analyze first warns once about each symbolic link pointing outside the repository, since no analysis reads such files. The warning leaves out the link target because it is a path on the user's machine.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "analyze runs the Go analysis first, then the CI, VCS, docs, infra, API definition and SQL analyses, which all add to the same graph. It stops at the first error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The order matters in two places. API definitions are read after the Go analysis so they can be linked to endpoints and gRPC services, and tables are built after Go types are read so ORM models and sqlc-generated types can be linked.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/check.go",
+      "text": "This file implements the check command, the evidence verification stage (stage 11). It verifies an already generated wiki against the structure graph obtained by analyzing the current repository.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "CheckRequest carries the repository and output paths as the user gave them, optional GOOS and GOARCH values that override the config file (nil means unset), and a warning callback.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "CheckRequest.Validate checks the GOOS and GOARCH values only when they are given, and reports an invalid one as a UsageError naming the flag.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check reads the evidence file from the output directory before analyzing. If the file is missing, it returns a UsageError telling the user to run repowiki generate first. Failures to read the evidence, config or reference list are also usage errors.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check analyzes the repository with the VTA call graph and loads the pages listed in the evidence, silently skipping any it cannot read. It then calls verify.Check with the graph, Go version, tag presence and the items excluded by the reference split.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check",
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The package calls the steps of generate and check in the order of the stages in the processing flow (docs/design/pipeline.md). Reading flags and displaying results and warnings are left to cmd/repowiki.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "UsageError means a run could not start because of bad input: a flag, the config file, or a list under .repowiki/. Its message is prefixed with the flag name when a flag was at fault, and Unwrap exposes the underlying error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Error",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Unwrap"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "ErrUsageLimit and ErrLLMFailed mark stops whose reason has already been reported through Warn, so the caller prints nothing more. The former means the LLM usage limit was reached and no pages were written; the latter means an LLM stage failed and pages could not be written.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The file defines the defaults used when neither a flag nor the config file sets a value: concurrency 4, usage limit 50 and call graph mode vta.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "absPaths converts the user-supplied repository and output paths to absolute paths.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#absPaths"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2178,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 14980,
+        "cache_creation_1h_input_tokens": 14980
+      },
+      "seconds": 13.062,
+      "reported_cost_usd": 0.081704,
+      "raw_blocks": 15
+    }
+  ]
+}

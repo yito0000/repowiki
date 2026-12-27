@@ -1,0 +1,93 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Connects API definitions to the parts of the code graph they specify, by adding `specifies` edges from OpenAPI operations to endpoints and from .proto methods to gRPC services.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "`NormalizePath` makes paths comparable regardless of parameter names and trailing slashes. It rewrites `{id}`, `:id`, `{id...}`, chi's regex parameters and named wildcards such as `*filepath` to `{}`, and leaves the root `/` intact. A bare `*`, the notation for prefix registration, is not treated as a parameter.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "`Link` indexes endpoints by method and normalized path, then matches each operation against both its own method and `ANY`. An endpoint registered as `ANY` is therefore linked to operations of every method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "RPC methods are linked to services by service name alone; the .proto package is not compared. If several service nodes share a name, each of them receives an edge. Nodes without the expected data type are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Parses a .proto file and turns each service method into an RPC method node. Imports are not followed and types are not resolved.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Each node records the file, package, service, method, request and response type names, client and server streaming flags, and the trimmed comment on the RPC if there is one. Its name is `Service.Method` and its location is the line of the RPC declaration.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "The package name is assigned to all nodes again after the walk, so the result is the same even when the `package` statement follows a service. Nodes are sorted by ID for a stable order, and a parse failure is returned as an error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1143,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9791,
+        "cache_creation_1h_input_tokens": 9791
+      },
+      "seconds": 8.04,
+      "reported_cost_usd": 0.050598,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the domain model page of the design wiki. It picks candidate domain types from the graph, resolves the types recorded in the domain registry, and renders a page with a class diagram and one section per type.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates returns types that are referenced from two or more packages, have methods, or are mapped to a table. They are ordered by reference count, then by ID.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Types in generated code and test files are excluded from the candidates. So are types treated as handler input or output: not mapped to a table, declared in the same file as a handler, and named with a suffix such as Request, Response or DTO.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes reads the members of the registry and keeps only the IDs that exist in the graph as a type or interface, without duplicates. It returns nothing when the registry is nil.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Domain returns nil when there are no domain types. When there are more types than the diagram limit (MaxNodes, or 30 if unset), it draws those with the most references to and from other domain types and lists the rest below the diagram.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Each type section gives the package and the source location of the definition, followed by any supplied descriptions and the other domain types it references. If a table page lookup is provided, it also links to the tables the type maps to.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dedupStrings"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader returns the comment written at the top of domain.yaml. It says that editing the file changes the input of the next generation, that members may contain only type node IDs, and that types listed in excluded are not passed to the LLM as candidates.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1299,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 25180,
+        "cache_creation_1h_input_tokens": 25180
+      },
+      "seconds": 8.443,
+      "reported_cost_usd": 0.11371400000000001,
+      "raw_blocks": 7
+    }
+  ]
+}

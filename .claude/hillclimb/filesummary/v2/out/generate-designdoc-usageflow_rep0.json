@@ -1,0 +1,67 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "0cacc74b9482",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "This file builds the design wiki page for usage flows, which shows the order in which a user calls several entry points to finish one task. The flows are written by an LLM, so the page presents them as likely sequences rather than statically verified ones.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "The entry list combines use cases with endpoints that were not turned into use cases, because the order of calls matters even when the handler's internals are unknown. Entries are sorted by title, and endpoints imported from elsewhere are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntries",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntry"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "Each flow is a title, a purpose, optional clue node IDs from tests or docs, and an ordered list of steps that reference entry IDs. When no clues exist, the page marks the order as inferred from entry descriptions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageStep",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "Each entry cell links to the detailed page for that entry, either the use cases page anchor or the API page, and to its source location. If there are no flows, no page is produced.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.usageEntryCell",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 847,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 20167,
+        "cache_creation_1h_input_tokens": 20167
+      },
+      "seconds": 7.671,
+      "reported_cost_usd": 0.0044571,
+      "raw_blocks": 4
+    }
+  ]
+}

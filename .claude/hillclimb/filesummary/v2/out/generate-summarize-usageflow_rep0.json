@@ -1,0 +1,67 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "84ca806b6403",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "This file builds the usage-flow part of the design wiki. It asks the LLM once for a few typical orders in which someone uses several entry points to finish one task, and caches the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "DescribeUsageFlows returns early when there are fewer than two entry points, since a single entry point has no order. Otherwise it keys the cache on the prompt text and shared inputs, so any change to the inputs produces a new result.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowCalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The response is decoded and filtered: steps that reference unknown entry points or have empty text are dropped, clues not in the supplied list are removed, and flows without a title, purpose, or at least two steps are discarded. The number of flows is capped at five.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowSchema"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The prompt lists the entry points with their descriptions, then adds usage clues (tests and documents that mention them) and per-entry-point use-case text while they fit within the input token budget. It states how many items were omitted, so the model knows the input was truncated.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#entryDescription",
+        "github.com/yito0000/repowiki/internal/generate/summarize#blocksText"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 860,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 24426,
+        "cache_creation_1h_input_tokens": 24426
+      },
+      "seconds": 7.082,
+      "reported_cost_usd": 0.0053154000000000005,
+      "raw_blocks": 4
+    }
+  ]
+}

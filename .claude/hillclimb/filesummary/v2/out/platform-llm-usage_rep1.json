@@ -1,0 +1,101 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "2435ee73d50a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/llm/usage.go",
+      "text": "usage.go tracks the subscription usage limit reported by Claude Code's rate-limit events and decides whether new LLM calls may start. It also keeps usage samples so it can estimate how many more calls fit before the limit.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/platform/llm/usage.go",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor",
+        "github.com/yito0000/repowiki/internal/platform/llm#RateLimit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/llm/usage.go",
+      "text": "The RateLimit type holds the status, utilization (a 0 to 1 fraction), the reset time, and the limit type such as the five-hour or weekly window. It is read from Claude Code's rate_limit_event.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#RateLimit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Observe records the latest rate limit per limit type and ignores events without utilization, such as those from API-key runs. The first utilization seen becomes the baseline. Unless credits are allowed, reaching the configured limit stops the monitor.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Observe",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.stop"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "When there are two limits, such as a five-hour and a weekly window, the monitor cannot tell them apart in every case. It therefore judges by the highest utilization it has received.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.max"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "StopForCredits and StopForAuth stop the monitor for a credits-exhausted rejection or an authentication failure. Authentication failures are flagged separately because waiting will not let them resume.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForCredits",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForAuth",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.AuthFailed"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Stopped and Status are safe on a nil receiver and report whether new calls may start, the reason for stopping, and the highest-utilization limit. Status reports ok only after a utilization value has been received.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Stopped",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Status"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Record stores the current peak utilization together with each call's input token count. Estimate uses the growth from the baseline per input token to project how many more calls of an average size fit before the threshold. It returns ok false when there is not enough data.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Record",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Estimate",
+        "github.com/yito0000/repowiki/internal/platform/llm#usageSample"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1405,
+        "cache_read_input_tokens": 8829,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 6.676,
+      "reported_cost_usd": 0.00087079,
+      "raw_blocks": 7
+    }
+  ]
+}

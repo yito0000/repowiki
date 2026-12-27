@@ -1,0 +1,123 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "06419bfa5bca",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "This command evaluates repowiki's PostgreSQL DDL parser. It applies a repository's migrations or schema files to a disposable PostgreSQL container, treats the resulting catalog as the ground truth, and counts tables whose shape the parser gets wrong.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/eval/ddl/main.go",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Postgres.Truth",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Compare"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "The entry point starts one PostgreSQL container, evaluates each repository given on the command line, and then prints a report. It can also write the detailed results as JSON. Engine, image, and verbosity are set by flags.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#main",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "evalRepo analyzes a repository with the SQL analyzer and skips ORM model sources, since they have no SQL to apply. For each remaining source it reads the files, applies them to a database, and compares the resulting tables with the parser's tables for that source.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#ParsedTables",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#Compare"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "For goose migrations, the file contents are reduced to the Up section before they are applied. A goose no-transaction marker is recorded per file so the apply step can run that file outside a transaction.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "gooseUp returns the part of a goose migration from the Up marker up to the Down marker.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#gooseUp"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "When a PostgreSQL source stops at a file that cannot be applied, evalRepo still compares the files before it, provided the stop is not at the first file. Other DBMS sources are not compared this way. The result records the prefix length and the stopping reason.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#evalRepo",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#indexOf",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "comparePrefix copies the first k files of a source into a temporary directory, runs the parser on that copy, applies the same k files to PostgreSQL, and compares the two sides. It finds the parser's source by matching the first file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#comparePrefix"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "SourceResult holds one source's outcome. Skipped counts statements the parser could not interpret, ApplyError explains why PostgreSQL rejected the source, and Comparison is set only when the source could be compared.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#SourceResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/eval/ddl/main.go",
+      "text": "report prints one tab-separated line per source, with table counts, wrong-shape counts, and a rate, followed by an overall total and counts per mismatch reason. In verbose mode it also lists missing and extra tables and each mismatch detail. Error text is cut to its first line and shortened by firstLine.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/eval/ddl#report",
+        "github.com/yito0000/repowiki/scripts/eval/ddl#firstLine"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 4975,
+        "cache_read_input_tokens": 12422,
+        "cache_creation_input_tokens": 15475,
+        "cache_creation_1h_input_tokens": 15475
+      },
+      "seconds": 19.835,
+      "reported_cost_usd": 0.0057071199999999996,
+      "raw_blocks": 9
+    }
+  ]
+}

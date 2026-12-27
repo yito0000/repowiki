@@ -1,0 +1,93 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "d1e0a73cffc4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "This file handles information that comes from packages outside the repository. It records endpoints that external packages register on net/http's DefaultServeMux when imported, and it creates nodes for the external declarations that repository code references.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "parseDep parses the source files of an external package, keeping comments. It returns nothing when the dependency is unknown or has no directory, and it silently skips files that fail to parse.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.parseDep"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "importRegistrations examines the external packages that repository packages import directly. It also examines net/http/pprof and expvar when they are reached only transitively. It follows imports breadth-first from the repository packages so that each resulting endpoint can carry the import chain that leads to its source package. It does nothing when no dependency information is available.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "Only two-argument Handle or HandleFunc calls on the net/http import name, inside a top-level init function, count as registrations. A method prefix in the pattern becomes the endpoint method, and otherwise the method is ANY. The endpoint is marked as registered via import, and a handles edge is added when the handler argument is a plain identifier.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.importRegistrations"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "literalPattern takes the route pattern from a string literal, or from the right-hand literal of a concatenation such as the prefix plus path form in net/http/pprof. The variable part of the concatenation, which determines whether a method is present, is not followed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#literalPattern"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "externals creates a node only for external functions and types that repository code actually uses, excluding unsafe. Each node carries the signature and doc comment. It also records either the module version or, for standard library packages, the Go version and a standard flag. IDs are sorted before nodes are added.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.externals"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/external.go",
+      "text": "declDocs collects doc comments for functions, methods and types, keyed by name, with methods keyed as \"Type.Name\". A type declared alone in its declaration group falls back to the group's comment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#declDocs"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1266,
+        "cache_read_input_tokens": 21184,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 8.425,
+      "reported_cost_usd": 0.016150400000000002,
+      "raw_blocks": 7
+    }
+  ]
+}

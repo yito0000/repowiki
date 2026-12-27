@@ -1,0 +1,87 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "45f073435c86",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/files.go",
+      "text": "This file holds small helpers that turn a parsed Go source file into the file attributes stored in the graph. It records build constraints, go:generate directives, generated-file markers, and the list of imports.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/files.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "fileData builds a FileData from a full syntax tree. It reads the //go:build line, the //go:generate directives, and the imports, de-duplicated in order, and it marks files as generated when ast.IsGenerated reports them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#appendUnique"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "For generated files, the generator name and the source references are taken from the header comments above the package clause. The generator name comes from the \"Code generated ... DO NOT EDIT.\" line, and each \"source:\" line adds a path to GeneratedFrom.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "generatorName extracts the tool name from the text inside a \"Code generated ... DO NOT EDIT.\" comment. It keeps the word after \"by\", drops quotes and trailing punctuation, and strips any directory prefix, so a path like protoc-gen-go is reduced to its base name.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "excludedFileData handles files that the build left out. It parses only the imports and the build constraint. A file that imports \"C\" is marked as cgo-excluded; any other excluded file is marked as excluded by build constraints. If parsing fails, the default build-constraint reason is kept.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "The generatedRe and sourceRe regular expressions match the standard generated-code header and the \"source:\" annotation. The pattern for go:generate directives is matched by a string prefix check instead of a regex.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/files.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1112,
+        "cache_read_input_tokens": 12544,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.892,
+      "reported_cost_usd": 0.00076144,
+      "raw_blocks": 6
+    }
+  ]
+}

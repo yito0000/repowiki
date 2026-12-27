@@ -1,0 +1,122 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "7752513a58aa",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Package ci reads CI definition files and records workflows, jobs, steps, job dependencies and triggers in the structure graph. The graph form does not depend on the CI system, and system-specific differences are confined to the code that reads the definition files.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci",
+        "internal/analyze/ci/ci.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Analyze is the entry point. It reads the CI definitions and the build settings (Makefile, Dockerfile, GoReleaser) under the repository root, adds nodes and edges to the graph, and links each step to the build settings it calls. Unreadable definition files are reported through warn and the rest are still analyzed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Analyze runs in a fixed order: build settings are analyzed first, then workflows, and finally the steps are linked to the build settings. A nil warn function is replaced with a no-op.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeBuild",
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows",
+        "github.com/yito0000/repowiki/internal/analyze/ci#buildFiles.linkSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Workflow discovery covers only the .yml and .yaml files directly inside .github/workflows, processed in sorted name order. A missing directory is not an error. Files that resolve outside the repository are skipped here without a warning, while other read errors abort the analysis.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Each file is parsed completely into a temporary set of nodes and edges before anything is added to the graph, so a file that fails to parse contributes nothing and only produces a warning. Invalid YAML or a top level that is not a mapping counts as such a failure.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#workflow",
+        "github.com/yito0000/repowiki/internal/analyze/ci#addWorkflow",
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions",
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "The GitHub Actions parser produces a workflow node, job nodes and step nodes, joined by containment edges, plus a needs edge for each dependency between jobs. A dependency on an unknown job is warned about and gets no edge. Jobs record attributes such as runner, environment, reusable workflow and needs, and steps record the action, version, script and scalar inputs.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "The on value may be a single event, a list or a mapping. In the mapping form, schedule entries collect their cron expressions, and other events collect branch, tag, path and type filters.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#triggers",
+        "github.com/yito0000/repowiki/internal/analyze/ci#stringList",
+        "github.com/yito0000/repowiki/internal/analyze/ci#lookup"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "A step's display name is its name, falling back to its uses value or the first line of its run script. A uses value is split into action and version, while docker:// and local actions carry no version.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#stepName",
+        "github.com/yito0000/repowiki/internal/analyze/ci#splitUses"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Node source ranges come from the YAML positions. The end line is found by walking the node's children and counting the extra lines of literal and folded block scalars.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#endLine"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1736,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 16107,
+        "cache_creation_1h_input_tokens": 16107
+      },
+      "seconds": 10.779,
+      "reported_cost_usd": 0.081792,
+      "raw_blocks": 9
+    }
+  ]
+}

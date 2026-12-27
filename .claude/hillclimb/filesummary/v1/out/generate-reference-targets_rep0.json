@@ -1,0 +1,105 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "8144e694578a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "The reference package builds the pages of the user-facing, per-feature reference under reference/. It groups entry points, configuration keys and public API declarations into features, and pins the result in .repowiki/features.yaml.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "This file defines which graph nodes can be grouped into features, loads the feature list, and normalizes that list against the current structure graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#Load",
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Load reads features.yaml through the registry package under the key \"features\". It allows members to be commands, flags, endpoints, services, configuration keys, functions, types, interfaces or packages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Load"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Header returns the comment written at the top of features.yaml, in the requested language. It explains that edits feed the next generation, that the slug becomes the page URL, and that titles are also passed to other pages as a glossary, so changing one rebuilds them. It also says a package ID in members stands for all its exported functions and types, and that excluded nodes are not reported by check.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Header"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Targets returns, sorted by ID, the nodes to be grouped: CLI commands and flags, HTTP endpoints, gRPC services, configuration keys, and public API declarations.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "IsPublicAPI accepts only exported functions and types, including interfaces, in packages that are neither main nor under internal, declared in files that are neither tests nor generated code. Methods are left out because they are used through their type.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "External test packages are also excluded from the public API. If a declaration's file has no node in the graph, only the _test.go suffix is used to decide whether it is a test file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#isAPIPackage",
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Expand replaces package IDs in members and excluded with that package's public API declarations. It drops members missing from the structure graph and removes features with no members left, since their pages would be only headings and would not appear in the table of contents. Such features stay in features.yaml, and warning about them is the caller's job.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1315,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12166,
+        "cache_creation_1h_input_tokens": 12166
+      },
+      "seconds": 8.297,
+      "reported_cost_usd": 0.061818,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "06f1438d151f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "This file is the entry point of the acceptance command. It checks that approved acceptance tests are not changed by later commits in the range from the base branch to HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "main reads the commits and pinned history, runs the commit check and the test-run verification, prints the results through report, and exits with the returned code.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#report"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "A commit approved with the Acceptance-Approved trailer locks the files it touches, so a later commit that changes them makes the check fail. Re-approving a changed file records a new approval with the same trailer.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "Commits with the Acceptance-Pinned trailer freeze the files they touch, even when they were approved before the base. Only pinned history from the base is used for this, and the pinned commits' own problems are not checked.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "readPinned keeps only the pinned commits from the base history and narrows each commit's file list to test files, using isTest.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned",
+        "github.com/yito0000/repowiki/scripts/acceptance#isTest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "logCommits runs git log with custom trailer formats, skips merge commits, filters commits with a predicate, and lists each kept commit's changed files with diff-tree. It returns an error when the log output cannot be split into the expected fields.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "readCommits returns the non-merge commits from the base to HEAD, oldest first, and git wraps failing git commands with their arguments and stderr.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "report writes each problem and a summary of commits, approved commits, and problems, and returns 1 when there are problems and 0 otherwise. The command exits with 2 when it cannot run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#report",
+        "github.com/yito0000/repowiki/scripts/acceptance#main"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2170,
+        "cache_read_input_tokens": 17730,
+        "cache_creation_input_tokens": 1504,
+        "cache_creation_1h_input_tokens": 1504
+      },
+      "seconds": 10.943,
+      "reported_cost_usd": 0.0015635000000000002,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "7752513a58aa",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "ci.go is the entry point of the CI analysis package. Analyze reads build configuration files first, then GitHub Actions workflow files, and finally links workflow steps to the build configurations they invoke.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "The package keeps CI-system-specific parsing isolated to reading definition files, so the resulting graph uses a CI-independent shape of workflows, jobs, steps, job dependencies, and triggers.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci",
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "analyzeWorkflows lists the .yml and .yaml files in the GitHub Actions workflows directory in sorted order. A missing directory is not an error, and links that point outside the repository are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "A workflow file that cannot be parsed or added is reported through the warn callback and skipped, while the remaining files continue to be analyzed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/ci#addWorkflow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "parseGitHubActions builds a workflow node, job nodes, and step nodes from the YAML document, with contains edges from workflow to job and job to step, and needs edges between jobs. A needs reference to an unknown job is warned about and no edge is added for it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions",
+        "github.com/yito0000/repowiki/internal/analyze/ci#workflow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "addWorkflow adds all nodes and edges of a parsed workflow to the graph only after the whole file has been parsed successfully, so a failed file leaves no partial nodes behind.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#addWorkflow",
+        "github.com/yito0000/repowiki/internal/analyze/ci#workflow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "triggers converts the on key into a list of events. It accepts a single string, a sequence of strings, or a mapping, and in the mapping form it collects schedule cron entries and filter lists such as branches, tags, paths, and types.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#triggers"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "splitUses separates an action reference such as actions/setup-go@v5 into its action name and version. docker:// references and local ./ paths have no version.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#splitUses"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "stepName chooses a display name for a step: its name if set, otherwise its uses reference, otherwise the first line of its run script.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#stepName"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Small YAML helpers support the parser. lookup finds a mapping value by key, stringList and scalarOrList normalize scalars and sequences into strings, and endLine estimates the last source line of a node, including literal and folded block scalars.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#lookup",
+        "github.com/yito0000/repowiki/internal/analyze/ci#stringList",
+        "github.com/yito0000/repowiki/internal/analyze/ci#scalarOrList",
+        "github.com/yito0000/repowiki/internal/analyze/ci#endLine"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1738,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13435,
+        "cache_creation_1h_input_tokens": 13435
+      },
+      "seconds": 10.688,
+      "reported_cost_usd": 0.0035562000000000002,
+      "raw_blocks": 10
+    }
+  ]
+}

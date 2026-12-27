@@ -1,0 +1,208 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "38c51ad3ed96",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "Glossary is the list of display names for features, components, and domain types. It is passed to the user-facing pages and the design document prompts so that they use the same names. File and package summaries do not receive it.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary",
+        "github.com/yito0000/repowiki/internal/generate/summarize#NewGlossary"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "NewGlossary builds the entries from feature and component units, keeping only the kind, slug, and title of each. Descriptions are left out.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#NewGlossary",
+        "github.com/yito0000/repowiki/internal/generate/summarize#GlossaryEntry"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "Add returns a copy of the glossary with the given units appended, so the receiver is not modified.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Add"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "Key produces a cache key part from every entry's kind, slug, and title, so changing one display name changes the key and invalidates dependent summaries.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Key"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "Text renders the glossary as a block of prompt text that lists each display name with its slug, asking the model to use these names instead of package or type names. It returns an empty string when there are no entries.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Text"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "DescribeInfrastructure asks the model once, in a single call, to describe the roles of the infrastructure resources and module calls, and caches the result. The infrastructure page uses these descriptions even when it draws several environment diagrams.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure",
+        "github.com/yito0000/repowiki/internal/generate/summarize#InfrastructureResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "The cache key combines the shared key parts with each node's ID and content hash and its outgoing reference and selection edges. A change to any resource or its references therefore produces a new key.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure",
+        "github.com/yito0000/repowiki/internal/generate/summarize#InfrastructureResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "The prompt asks for at most one short block per resource that plays a visible role, keyed by resource ID. It limits the descriptions to the infrastructure-as-code definitions and their references, which describe the intended configuration rather than the live state.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "If the monitor has stopped, or the call fails with a rate-limit or credits error after stopping, the work is counted as left undone instead of failed. Other errors are recorded in the Failed list. Returned blocks are split into a map keyed by resource ID.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#InfrastructureResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "templates.go defines the call kinds used as the prefix of cache keys and as the names of the prompt golden files. It also records a template version for each kind, which is part of the cache key.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "Each template version is a 12-character prefix of the SHA-256 of that kind's prompt golden file, with line endings normalized to LF. A test checks these values. After a prompt changes and its golden file is regenerated, the matching version must be updated, which rebuilds only that kind's summaries.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "templateVersion returns the version for a kind and panics when the kind is missing from the table, since a missing kind means the caller is wrong.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "testdesign.go judges the test design of table-driven tests. For each package it compares the test cases with the conditional branches of the functions the tests call, and it makes one model call per package with results cached.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#JudgeTests",
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignPrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "tableTestsByPackage groups table-driven test functions by package. External test packages are merged into the package they test, by trimming the _test suffix.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#tableTestsByPackage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "TestDesignPrompt builds the prompt for one package from each test's case literals and the sources of the functions it calls. The target IDs are the tests, and the allowed IDs add the called functions, so the model can cite both as evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignPrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "The prompt asks the model to check for boundary-value cases, error paths and abnormal inputs, and branches that no case reaches. It limits the judgment to the given literals and sources and tells the model not to suggest new tests.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignPrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "JudgeTests processes packages in sorted order. Its cache key is built from the content hashes of the test functions and the functions they call, and it does not include coverage numbers.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#JudgeTests"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "TestDesignCalls returns the number of table-driven test packages, which is the maximum number of calls JudgeTests can make.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignCalls"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 4496,
+        "cache_read_input_tokens": 25205,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 19.258,
+      "reported_cost_usd": 0.0025800500000000004,
+      "raw_blocks": 18
+    }
+  ]
+}

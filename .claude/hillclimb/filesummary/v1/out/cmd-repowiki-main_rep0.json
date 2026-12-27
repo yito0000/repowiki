@@ -1,0 +1,110 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "f6deddeba2a2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "This file is the entry point of the repowiki command, which generates a wiki from a repository. It dispatches subcommands, parses the flags of generate, calls the pipeline, and turns the outcome into a process exit code.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#main",
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "run dispatches to generate, check, html, version and help. With no arguments or an unknown command, it writes the usage text to stderr and returns the usage exit code. main passes its result to os.Exit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki#main"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The version string appears in .evidence.json and in the --version output. Release binaries override it with -ldflags. If it is empty, init takes the main module version from the embedded build information, and buildVersion falls back to devel when no version is recorded.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#init.0",
+        "github.com/yito0000/repowiki/cmd/repowiki#buildVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "parseGenerate accepts flags both before and after positional arguments by parsing repeatedly and collecting each positional argument. It also records which flags were explicitly set, in the set field of generateFlags.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#parseGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "runGenerate requires exactly one repository path and a non-empty --out. It passes the GOOS, GOARCH, pkgsite, call graph, concurrency and usage limit values to the pipeline request only when the flag was set explicitly.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The exit codes are 0 for success, 1 for an error and 2 for a usage error. Code 3 means the run stopped at the usage limit and no pages were written. Code 4 means some LLM calls failed but pages were written, and the failed parts are called again on the next run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "exitFor maps pipeline errors to exit codes. For the usage limit and LLM failure errors it prints nothing more, because the reason has already been reported as a warning. Other errors are written to stderr with the command name.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor",
+        "github.com/yito0000/repowiki/cmd/repowiki#warnTo"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The package variable newClient creates the LLM client passed to the pipeline. When it is nil, the pipeline calls Claude Code, and tests replace it with a fake client.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1439,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11792,
+        "cache_creation_1h_input_tokens": 11792
+      },
+      "seconds": 9.355,
+      "reported_cost_usd": 0.061562000000000006,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "8144e694578a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "This file builds the target list for the feature reference pages. It collects entry points, config keys, and public API declarations, and stores the grouped features in .repowiki/features.yaml.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Header returns the comment written at the top of features.yaml, explaining that the file is an input to the next generation and that changing slugs or titles affects page URLs and glossary output.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Header"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Load reads features.yaml through the registry package, using the features key and the set of node kinds that a feature member may have.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Targets returns the sorted node IDs of entry points (commands, flags, endpoints, services), config keys, and public API declarations from the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "IsPublicAPI accepts only exported functions, types, and interfaces. The declaring package must not be main or under internal, and the file must not be a test or generated file. Methods are excluded because they are reached through their types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI",
+        "github.com/yito0000/repowiki/internal/generate/reference#isAPIPackage",
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Expand replaces package IDs in members and excluded with the public API declarations of those packages. It drops members that are missing from the graph and drops features left with no members, since those pages would have no evidence and would not appear in the table of contents.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 985,
+        "cache_read_input_tokens": 9095,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.71,
+      "reported_cost_usd": 0.00066345,
+      "raw_blocks": 6
+    }
+  ]
+}

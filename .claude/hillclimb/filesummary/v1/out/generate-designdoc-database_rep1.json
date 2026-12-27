@@ -1,0 +1,113 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "53a29ceb9af5",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "This file builds the database design pages of the wiki from the table, column and index nodes in the graph. For each schema source it produces an ER diagram and table definitions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Database groups tables by schema source and ignores sources without tables. It returns nil when no tables exist. With more than one source, it adds an index page listing each source with its origin and table count, and gives each source its own directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#originLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourceSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#uniqueSlug"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "A source is split into one page per table when it has more than SplitTables (30) tables, unless the run is frozen. A source recorded as split before stays split even if its table count drops.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "DecideSplit returns the sources to split into per-table pages. It also returns the sources that were not split only because the run is frozen.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each source page states how the schema was assembled, for example from migrations or from ORM struct tags. It also reports statements that were skipped as uninterpretable, linking to their source locations up to a listing limit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The ER diagram shows only primary key and foreign key columns. When tables exceed the node limit, those with the most foreign key references are drawn and the rest are listed below the diagram.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Inferred foreign keys are included only when InferForeignKeys is set. They are drawn as dotted relations and marked as inferred in the column table.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#foreignKeys",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each table section links to the definition and lists the mapped Go types, the columns in definition order, and the indexes and constraints. When LLM descriptions are available, it adds the table's purpose and the purpose of its columns.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#columnsOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#indexesOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#typeLabel"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1494,
+        "cache_read_input_tokens": 28941,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.632,
+      "reported_cost_usd": 0.019206100000000004,
+      "raw_blocks": 8
+    }
+  ]
+}

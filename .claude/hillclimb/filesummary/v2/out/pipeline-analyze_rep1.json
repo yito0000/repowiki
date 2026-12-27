@@ -1,0 +1,148 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "bf1c3dbd211a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/analyze.go",
+      "text": "analyze is the analysis stage shared by generate and check. It reads the repository under one set of rules and builds the structural graph.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The Go analysis runs first. The CI, VCS, docs, infra, and API definition analyzers then add to the graph. The SQL schema is built last, because it links ORM models to sqlc generated types found in the Go analysis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze",
+        "github.com/yito0000/repowiki/internal/pipeline#analysis"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "Symbolic links that point outside the repository are reported once as warnings. The warning omits the link target, because that path is local to the user.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/analyze.go",
+      "text": "The analysis type embeds the Go analysis result and adds the SQL schema result, so callers can reach the graph and the schema from one value.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#analysis"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/check.go",
+      "text": "Check is the evidence verification stage. It checks an already generated wiki against the structural graph of the current repository.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "CheckRequest.Validate checks the GOOS and GOARCH flags when they are set. An invalid value is returned as a UsageError that names the flag.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check needs the evidence file written by a previous generate run. If that file is missing, it returns a UsageError that tells the user to run generate first.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/check.go",
+      "text": "Check lets the GOOS and GOARCH flags override the configuration file, analyzes the repository with the VTA call graph, and reads each page listed in the evidence. It then verifies those pages against the graph, the Go version, the repository tags, and the features excluded by the reference rules.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Check",
+        "github.com/yito0000/repowiki/internal/pipeline#CheckRequest"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "This package runs the generate and check steps in the order of the pipeline stages. Reading flags and showing results or warnings is left to cmd/repowiki.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "UsageError marks an input mistake, such as a bad flag, a bad configuration file, or a bad .repowiki/ listing, that stops the run before it starts. It names the flag when the mistake comes from one, and it unwraps to the underlying error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Error",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError.Unwrap"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "The package sets defaults for concurrency (4), the LLM usage limit (50), and the call graph mode (vta), used when neither a flag nor the configuration file sets them. It also defines two sentinel errors: one for stopping at the usage limit and one for an LLM stage failure. Both are used after the reason has already been reported as a warning, and no pages are written in those cases.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/pipeline/pipeline.go",
+      "text": "absPaths converts the repository and output paths given by the user into absolute paths.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#absPaths"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2917,
+        "cache_read_input_tokens": 11909,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 12.663,
+      "reported_cost_usd": 0.00165759,
+      "raw_blocks": 12
+    }
+  ]
+}

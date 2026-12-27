@@ -1,0 +1,118 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "5ec8dad5e9cc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "This file builds the browsable static HTML for a generated wiki. It reads the wiki's Markdown pages, evidence file, and diagram file, and produces HTML pages with interactive diagrams. It does not analyze the repository or call an LLM.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Build is the entry point: it loads the evidence and diagrams, parses each page, converts it to HTML with per-page navigation and table of contents, and adds an index.html listing all pages when the wiki has no index page.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Options holds the absolute paths for the repository root, wiki directory, and output directory, plus an optional source URL. Options.Link rewrites link targets: wiki pages become relative HTML links, repository files become source links, and unsafe schemes such as javascript: are dropped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.Link",
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Options.SourceLink and sourceHref build links to source files, optionally with a line anchor. They use the configured source URL when one is set, and otherwise compute a path relative to the output page.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.SourceLink",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.sourceHref"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The converter turns each block into HTML. Each block gets a basis mark from the evidence record: judgment, doc, or unlisted when no record exists. Consecutive list items and table rows are grouped, headings get GitHub-style IDs, and Mermaid code blocks become diagram figures.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.mark",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.blocks",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.headingID"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Diagrams are embedded only when the recorded diagram matches the block's source. Otherwise the diagram is shown as static, with zoom and pan only, and the page's count of static diagrams is increased. Interactive diagrams carry their nodes, groups, lines, and source links as JSON in a script tag.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.diagram",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramData",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramNode"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The document function assembles the full page: header, left navigation tree, main body, a table of contents built from level-2 headings and unique level-3 headings, and the viewer and Mermaid scripts. The page tree lists pages by directory, and in the side navigation it collapses directories that contain only one subdirectory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#document",
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTree",
+        "github.com/yito0000/repowiki/internal/output/htmlview#tocEntry",
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTitle"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Security-related helpers keep output safe. unsafeScheme rejects non-allowlisted URL schemes after stripping whitespace and control characters as a browser would. within checks that a path stays inside a directory, and escapePath and classAttr encode values for HTML and URLs.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme",
+        "github.com/yito0000/repowiki/internal/output/htmlview#within",
+        "github.com/yito0000/repowiki/internal/output/htmlview#escapePath",
+        "github.com/yito0000/repowiki/internal/output/htmlview#classAttr"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1866,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 18881,
+        "cache_creation_1h_input_tokens": 18881
+      },
+      "seconds": 10.486,
+      "reported_cost_usd": 0.0047094,
+      "raw_blocks": 8
+    }
+  ]
+}

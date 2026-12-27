@@ -1,0 +1,109 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "ac0011a8c47a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "This file reads Kubernetes manifests and kustomization files. It turns each resource document into an infra resource node and records overlay differences per environment.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/infra/kubernetes.go",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readDocs decodes a multi-document YAML stream and stops at the first undecodable document, keeping the documents read before it. readManifests skips any document without apiVersion, kind, or metadata.name.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#manifest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "For workloads (Deployment, StatefulSet, DaemonSet, ReplicaSet, Pod, Job, CronJob), the Pod template labels are used as the resource labels, and the first container image and replica count are recorded as attributes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels",
+        "github.com/yito0000/repowiki/internal/analyze/infra#firstImage",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "For Service resources, the label selector, type, and port numbers are captured. For Ingress resources, the backend service names, which accept both networking v1 and v1beta1 shapes, and the rule hosts are captured.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends",
+        "github.com/yito0000/repowiki/internal/analyze/infra#stringMap",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readKustomization reads resources, bases, and patch paths. It only builds an overlay when the kustomization has base directories, and it collects replica counts, image renames, and patch documents from it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay",
+        "github.com/yito0000/repowiki/internal/analyze/infra#kustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isKustomization"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "overlay.apply adds per-environment replica and image values to resources whose file directory matches a base directory of the overlay. The environment name comes from the overlay directory's base name.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.covers",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "Small helpers (list, asMap, dig, stringMap) safely navigate the untyped YAML maps. They return nil or empty values instead of failing on unexpected shapes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#list",
+        "github.com/yito0000/repowiki/internal/analyze/infra#asMap",
+        "github.com/yito0000/repowiki/internal/analyze/infra#dig",
+        "github.com/yito0000/repowiki/internal/analyze/infra#stringMap"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1557,
+        "cache_read_input_tokens": 12787,
+        "cache_creation_input_tokens": 398,
+        "cache_creation_1h_input_tokens": 398
+      },
+      "seconds": 6.592,
+      "reported_cost_usd": 0.00098617,
+      "raw_blocks": 7
+    }
+  ]
+}

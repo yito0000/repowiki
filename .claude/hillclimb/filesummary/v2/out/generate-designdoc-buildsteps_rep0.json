@@ -1,0 +1,117 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "ad79b5bfe7de",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "This file builds the build-and-release part of the design page. It writes the build steps for Makefile targets, Dockerfile stages and GoReleaser configuration, and lists which CI jobs call each of them.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/generate/designdoc/buildsteps.go",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "The file states that it writes the Makefile, Dockerfile and GoReleaser configuration as facts.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildSteps returns early when there are no Make targets, stages or releases. Otherwise it adds a build section and renders one table per Makefile, one per Dockerfile, and one section per GoReleaser configuration.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "Dockerfile stages are sorted by file and then by their position in the file, so the table follows the order written in the Dockerfile rather than node IDs.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each Makefile target, the Makefile table lists the target, its prerequisites, the first recipe line and the calling jobs. A flowchart of the prerequisite edges is drawn when such edges exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobOutputs writes, for each CI job, the outputs of its steps. It lists the build targets, Docker stages or GoReleaser configs each step invokes, and it reports make or docker commands whose target or Dockerfile could not be resolved.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobCallers finds which CI jobs invoke a given build node by following incoming invoke edges from steps. It returns the job keys once each, joined as a list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "destinationLabel maps GoReleaser destination kinds such as brew, docker, scoop and blob to display names, and falls back to the raw kind when no name is known.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "filesOf returns the distinct definition files of a list of nodes in order of first appearance, which is used to group the tables by file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1479,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 22010,
+        "cache_creation_1h_input_tokens": 22010
+      },
+      "seconds": 8.872,
+      "reported_cost_usd": 0.0051417,
+      "raw_blocks": 9
+    }
+  ]
+}

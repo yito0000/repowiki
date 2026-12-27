@@ -1,0 +1,97 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "0cacc74b9482",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "This file builds the \"usage flows\" page of the design wiki, at design/usage-flows.md. The page shows representative orders in which a user calls several entry points to get one task done. The flows themselves are written by an LLM.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/generate/designdoc/usageflow.go",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "A UsageFlow has a title, a purpose, ordered steps and optional clues. Clues are node IDs of test functions or document sections that show the order; when there are none, the order was guessed from the entry descriptions. Each UsageStep names a UsageEntry by ID and says what is done there.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageStep"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageEntries returns the entry points that flows may use, sorted by title. Besides the use cases, it includes endpoints that did not become use cases because their handling function could not be determined, since knowing the call order does not require knowing what they do inside.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntries",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntry"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "Endpoints added this way are titled with their method and path. Endpoints without endpoint data, those marked as coming via import, and those already listed as use cases are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntries"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageFlowsPage returns nil when there are no flows. Otherwise it opens with a note that the flows are LLM guesses from tests, documents and entry descriptions, not verified by static analysis. Each flow then gets a heading, its purpose and a table of order, entry and action.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "The purpose paragraph and the table rows are marked as judgment. The purpose cites the flow's clues as evidence; a flow without clues cites its step entries instead and adds a sentence saying the order was guessed from the entry descriptions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "Each entry cell in the table links to the page that describes the entry and to the source that registers or defines it. Use cases link to their section on the use cases page, while other endpoints link to the API page.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.usageEntryCell"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1335,
+        "cache_read_input_tokens": 22497,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 8.68,
+      "reported_cost_usd": 0.016971700000000003,
+      "raw_blocks": 7
+    }
+  ]
+}

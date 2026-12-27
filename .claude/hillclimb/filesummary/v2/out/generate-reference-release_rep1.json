@@ -1,0 +1,96 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "befac421dcd8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/release.go",
+      "text": "This file decides how the reference documentation is divided by module. It also assigns declarations, packages, and feature units to the module they belong to.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf",
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "DecideSplit returns a Split value. If a previous split was recorded and there are multiple modules, it always splits by module. With one module or no modules, it does not split.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "When there are multiple modules and no tags, DecideSplit does not split and marks the result as undetermined. Otherwise it splits by module only if the latest tag of each module does not point to the same version on the same commit.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "For each module, the latest tag is found by matching the module directory prefix and keeping only valid semantic versions without a further slash. Modules with no matching tag are skipped in the comparison.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "The Split struct has two flags: ByModule, which means the reference is divided per module, and Undetermined, which means the module layout could not be decided from tags.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "ModuleOf finds the module path for a node. Declarations and packages use the module of their owning package. Other nodes use the module whose directory is the deepest one containing their source file, with the root module as a fallback.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "moduleOfUnit chooses the module that owns the most members of a feature unit. Ties are broken by taking the module path that sorts first.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1694,
+        "cache_read_input_tokens": 8564,
+        "cache_creation_input_tokens": 398,
+        "cache_creation_1h_input_tokens": 398
+      },
+      "seconds": 7.54,
+      "reported_cost_usd": 0.00101244,
+      "raw_blocks": 7
+    }
+  ]
+}

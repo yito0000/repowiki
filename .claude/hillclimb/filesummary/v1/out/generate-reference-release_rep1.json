@@ -1,0 +1,94 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "befac421dcd8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/release.go",
+      "text": "This file decides whether the reference documentation is split per module. It also determines which module a graph node, or a feature made of several members, belongs to.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf",
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "Split is the result of the decision. ByModule means the reference is divided by module. Undetermined means there are multiple modules but no tags, so the way to divide could not be determined.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "DecideSplit judges the release unit from tags. The recorded argument notes that a previous run split the reference; when it is true, the reference is split regardless of the tag conditions. A repository with one module, or whose tagged modules all have their latest tag at the same version on the same commit, is not split.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "In the code, recorded only takes effect when there is more than one module. A module's tags are those prefixed with its directory (no prefix for the root), and only valid semantic versions with no further slash are compared to find the latest one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "Undetermined is set both when there are no tags at all and when no module has a matching version tag. Modules without a matching tag are left out of the comparison.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "ModuleOf returns the path of the module a node belongs to. Declarations and packages use the module of their package. Other nodes are assigned to the module whose directory most deeply contains their source location.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "moduleOfUnit returns the module that the largest number of a feature's members belong to. Ties go to the module that comes first in path order.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1070,
+        "cache_read_input_tokens": 11293,
+        "cache_creation_input_tokens": 341,
+        "cache_creation_1h_input_tokens": 341
+      },
+      "seconds": 7.201,
+      "reported_cost_usd": 0.0131973,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "9e9e724b58af",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "This file extracts command-line interface structure from Go source. It finds flags defined with the standard flag package, spf13/pflag, and cobra command trees, along with gRPC service registrations, and turns them into command, flag, and service nodes in the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/entry/cli.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "parseFlagFunc maps a flag definition function name to a flag type and to the argument positions of its name, shorthand, default, and usage. A position of -1 means the flag has no such item.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#parseFlagFunc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#flagArgs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flagData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.flag handles the standard flag package. It records flags defined on the binary or on named FlagSets, and it creates a subcommand when Parse is called on a named FlagSet, because some subcommands define no flags. A FlagSet with an empty name, or the binary's own FlagSet, is treated as the binary itself.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flagData",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.cobraCall reads pflag flag definitions. It resolves the owning command either from a Flags, PersistentFlags, or LocalFlags call on a variable, or from a flag variable previously linked to a command, and stores the result in the cobra state. walker.cobraRecv returns the command variable used in such a call.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraRecv",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.identObj",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraFlag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "cobraState collects the cobra command tree across functions. bindCommand remembers variables assigned a cobra.Command literal that has a Use field, and AddCommand calls are recorded as parent-child edges.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.bindCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraCmd",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraEdge",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#isCobraCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#newCobraState"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "cobraState.flush writes the collected cobra tree into the graph. Each command gets a path built from its root-to-leaf Use names, and it receives its short description; collected flags are then attached to their command paths.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.flush",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.grpc detects generated Register\u003cService\u003eServer calls and creates a service node. It also treats grpc-gateway Register\u003cService\u003eHandlerServer calls as HTTP exposure of the same service and reads the implementation from the third argument. A concrete implementation type gets a serves edge, while interface-typed implementations are skipped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#objID",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#typeID"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 3662,
+        "cache_read_input_tokens": 20620,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 15.177,
+      "reported_cost_usd": 0.0021172,
+      "raw_blocks": 7
+    }
+  ]
+}
