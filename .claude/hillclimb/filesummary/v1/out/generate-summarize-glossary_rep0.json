@@ -1,0 +1,160 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "38c51ad3ed96",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "The glossary is a list of display names for features, components, and domain types. It is passed to prompts for user-facing pages and design documents so they use the same names, and is not passed to file or package summaries.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "NewGlossary builds entries from feature and component units, keeping only the slug and title and no description. Add returns a copy with more entries of a given kind, so the original glossary is not modified.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#NewGlossary",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Add",
+        "github.com/yito0000/repowiki/internal/generate/summarize#GlossaryEntry"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/glossary.go",
+      "text": "Key derives a cache key part from the kind, slug, and title of every entry, so renaming a display name changes it. Text renders the prompt fragment that tells the model to use these names, and is empty when there are no entries.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Key",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Glossary.Text"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "DescribeInfrastructure writes the resource description column of the infrastructure page with a single LLM call, even when diagrams are split by environment, and caches the result.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "The prompt includes each infrastructure resource and module call with its reference and selection edges, and asks the model to rely only on these definitions, not on live state. The cache key covers the template version, page model, common parts, node content hashes, and those edges. With no such nodes, no call is made.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure",
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/infrastructure.go",
+      "text": "InfrastructureResult groups blocks by their target node ID, dropping untargeted ones, and records keys, cost, call counts, and failures. If the monitor has stopped, or the call fails because of a rate or credit limit after stopping, it is counted as left over instead of failed.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#InfrastructureResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeInfrastructure"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "This file names the kinds of LLM calls and holds a prompt template version for each. A kind name starts the cache key and also names the golden prompt file.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "Each version is the first 12 hex digits of the SHA-256 of that kind's golden prompt, checked by TestTemplateVersions. Changing a prompt therefore regenerates only summaries of that kind, while merely upgrading repowiki regenerates nothing.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/templates.go",
+      "text": "templateVersion panics for a kind that is not in the table, treating it as a programming error by the caller.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#templateVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "This file asks the LLM to judge the design of table-driven tests by comparing their cases with the branches of the functions they call. It looks at boundary values, error and abnormal inputs, and branches that no case seems to reach.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#JudgeTests",
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignPrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "Table-driven test functions are grouped by package, with external test packages merged into the package under test. TestDesignCalls returns the number of these groups as the maximum number of calls.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#tableTestsByPackage",
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignCalls"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "TestDesignPrompt includes each test's case literals and the source of the functions it tests. It returns the test IDs as targets, the tests and called functions as allowed evidence, and cache key parts. The prompt tells the model not to suggest new tests.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#TestDesignPrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/testdesign.go",
+      "text": "JudgeTests makes one cached call per package. The cache key adds the content hashes of the test functions and called functions to the common parts, and coverage numbers are not included.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#JudgeTests",
+        "github.com/yito0000/repowiki/internal/generate/summarize#describeCached"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2237,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 28276,
+        "cache_creation_1h_input_tokens": 28276
+      },
+      "seconds": 14.238,
+      "reported_cost_usd": 0.135478,
+      "raw_blocks": 13
+    }
+  ]
+}

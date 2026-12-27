@@ -6,3 +6,9 @@
 
 # gitleaks の個人固有ルール (氏名・住所など、書いた内容自体が個人情報になる)
 /.gitleaks.local.toml
+
+# 評価（scripts/eval/filesummary）の生の通信記録と、作り直せるレポート
+/.claude/hillclimb/**/traces/
+/.claude/hillclimb/**/report.html
+/.claude/hillclimb/**/state.json
+/.claude/hillclimb/**/trajectory/

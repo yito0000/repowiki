@@ -1,0 +1,86 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "a94ea54168f4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/api.go",
+      "text": "This file asks the LLM to describe the input and output of HTTP endpoints that no API definition covers. Each description is based on the source of the handler that serves the endpoint.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "UndefinedEndpoints selects the endpoints to describe and groups them by the package of the function that registered them. An endpoint is skipped if an API definition specifies it or if it was registered through an import judged not to be exposed. It is also skipped if its handler is not a declaration in the repository, because the code does not let the model guess the behavior of external handlers.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "repoHandlers resolves an endpoint to its handler nodes. It returns nothing if any handler is missing from the graph or is not a declaration. When a type value was registered, it uses that type's ServeHTTP method in place of the type.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "DescribeEndpoints processes the packages in sorted order and makes one call for every 20 endpoints. Each prompt gives the endpoint method and path and the handler source. The model may cite only the endpoint and handler IDs as evidence, and every handler of an endpoint is added to its block's evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "Results are cached under a key built from shared parts plus the content hash of each endpoint and handler. A cache hit skips the call. If the usage limit has stopped the run, the chunk is counted as left and not called. Other errors are recorded as failures.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "APIResult carries the cache keys, the blocks per endpoint, the cost, and the counts of calls made, calls left undone, and failures. APICalls gives the upper bound on calls by summing the endpoint count of each package divided by the chunk size, rounded up.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1185,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21641,
+        "cache_creation_1h_input_tokens": 21641
+      },
+      "seconds": 8.613,
+      "reported_cost_usd": 0.098418,
+      "raw_blocks": 6
+    }
+  ]
+}

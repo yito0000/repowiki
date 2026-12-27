@@ -1,0 +1,141 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "ad4f5348b1c0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/pages.go",
+      "text": "pages.go builds the feature-based reference pages of the wiki. Pages takes an Input (graph, feature registry, LLM descriptions, split decision, link helper) and returns Page values, each with an output path and a list of blocks.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Pages",
+        "github.com/yito0000/repowiki/internal/generate/reference#Input",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page",
+        "internal/generate/reference/pages.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Pages returns nil when there are no features and no unsorted targets. Otherwise it emits one page per feature, the index pages, and an unsorted page when --frozen left targets out of the feature list.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Pages",
+        "github.com/yito0000/repowiki/internal/generate/reference#unsortedPage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "FeaturePath puts a feature page under the reference directory, and under a module subdirectory when a module is given. FeatureModules maps each feature slug to its module path, or to an empty string when the reference is not split by module.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#FeaturePath",
+        "github.com/yito0000/repowiki/internal/generate/reference#FeatureModules",
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleIndexPath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "indexPages builds a single index when the reference is not split. When it is split by module, it builds a top index plus one index per module. Each module index lists the module's features and the modules it requires, linking to the dependency's index or falling back to the top index. If the split could not be determined because the repository has no git tags, the index adds a note saying the reference is kept as one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#indexPages",
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "featurePage writes the sections purpose, usage, config items, examples and caveats. LLM blocks fill the purpose, usage, examples and caveats sections. Entry points (commands, flags, endpoints, services) and public API declarations are listed as facts. Public API items link to the package page when PackagePage is set, and to the source otherwise.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#featurePage",
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.llm"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Config keys are shown as table rows with key, type and default. When LLM descriptions are present, an extra meaning column is added. Rows with an LLM meaning get judgment basis, and the rest stay as facts.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#featurePage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "The Page helper methods append blocks: heading adds a heading, fact adds a block marked as fact with evidence, and para and item wrap fact. llm appends only those LLM blocks of the requested section whose target starts with feature:. The small helpers code and mdLink format inline code and Markdown links.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.heading",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.fact",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.para",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.item",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.llm",
+        "github.com/yito0000/repowiki/internal/generate/reference#code",
+        "github.com/yito0000/repowiki/internal/generate/reference#mdLink"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "entryText renders a one-line description for a command, flag, HTTP endpoint or gRPC service node, and falls back to the node ID. unsortedPage reuses it and labels config keys and public APIs separately.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#entryText",
+        "github.com/yito0000/repowiki/internal/generate/reference#unsortedPage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Examples collects sample code for a feature's members, in this order: Example functions, testdata config files, then code blocks from doc sections. Example functions are not run. Config files are limited to yaml, yml, json and toml, at most 2 files, each at most 40 lines. At most 3 doc code blocks are taken, and only those containing a needle of at least 3 characters derived from the members.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Examples",
+        "github.com/yito0000/repowiki/internal/generate/reference#Example",
+        "github.com/yito0000/repowiki/internal/generate/reference#configLang",
+        "github.com/yito0000/repowiki/internal/generate/reference#containsAny"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Links is an interface that render implements. It creates relative links to pages and sources and supplies the language for fixed text.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Links"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2188,
+        "cache_read_input_tokens": 14375,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 13.267,
+      "reported_cost_usd": 0.024833499999999998,
+      "raw_blocks": 10
+    }
+  ]
+}

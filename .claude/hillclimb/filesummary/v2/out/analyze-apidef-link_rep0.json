@@ -1,0 +1,83 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Links API operations and endpoints, and gRPC RPC methods and services, by adding specifies edges in the graph. It also normalizes URL paths so that parameter names and trailing slashes do not affect matching.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "NormalizePath replaces path parameters such as {id}, :id, {id...}, chi-style regex params, and named wildcards with a placeholder, then trims trailing slashes. Unnamed asterisks are not treated as parameters.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Link indexes endpoints by method and normalized path, then connects each OpenAPI operation to endpoints with the same method, and also to endpoints registered with method ANY.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "For .proto RPC methods, Link connects each method to every service node whose name matches the method's service name. Type resolution and imports are not involved.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Parses a .proto file and turns each RPC method of its services into an RPC method graph node. It records the package, request and response types, streaming flags, and comments, without following imports or resolving types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Nodes are sorted by ID so output is deterministic. The package name is applied after the walk, so a package statement placed after the services still applies to every method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 921,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 7119,
+        "cache_creation_1h_input_tokens": 7119
+      },
+      "seconds": 7.609,
+      "reported_cost_usd": 0.0018845000000000003,
+      "raw_blocks": 6
+    }
+  ]
+}

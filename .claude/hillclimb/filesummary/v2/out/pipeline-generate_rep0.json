@@ -1,0 +1,179 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "556666ac6c43",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "Generate analyzes a Go repository and writes its wiki. Its doc comment says it runs stages 1 to 10 in order, from analysis through LLM summarization to the product overview.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "GenerateRequest carries the command-line options for a run, such as paths, dry-run, no-llm, and frozen flags. Optional overrides are pointers, so nil means the flag was not given and the config file or default applies.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/pipeline/generate.go",
+      "text": "GenerateResult reports whether the run was a dry run, how many pages were written, and whether some LLM calls failed. The partial flag means the pages were written and failed parts will be retried on the next run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "Validate rejects combining dry-run with no-llm and checks each provided numeric and string option against its config validator. Failures are returned as UsageError so the caller can report them as usage mistakes.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#GenerateRequest.Validate",
+        "github.com/yito0000/repowiki/internal/pipeline#UsageError"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "loadSettings reads .repowiki/config.yaml, applies the GOOS, GOARCH, and pkgsite flags over it, and resolves call graph mode, concurrency, and usage limit. It uses pick so that flag values win over file values, and file values win over defaults.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadSettings",
+        "github.com/yito0000/repowiki/internal/pipeline#settings"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "pick returns the flag value if set, otherwise the file value if it is not the zero value, otherwise the default. The doc comment notes that a zero value in the config file means the setting was not written.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#pick"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "settings.lang chooses the language for fixed page text and the .repowiki/ listings. If the config has no language, it falls back to the same default language used for LLM-generated text.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#settings.lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "loadUnits reads the component, feature, and domain registries that the LLM step grouped into units. It stops before analysis on errors such as reserved slugs, so the user sees the mistake early.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#loadUnits",
+        "github.com/yito0000/repowiki/internal/pipeline#units"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "In dry-run mode, Generate returns right after analysis and the LLM cost estimate. It skips page assembly, saving the page layout, running coverage, and creating the output directory.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#Generate",
+        "github.com/yito0000/repowiki/internal/pipeline#estimateLLM"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "assemble decides which packages and databases get their own pages, using the recorded layout from .repowiki/pages.yaml. In frozen mode it keeps only the recorded file pages and warns about files that now exceed the threshold but were not recorded.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#assemble",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "pageLayout holds the decisions about file pages and split database pages. save writes them to .repowiki/pages.yaml, and Generate calls it only when the run is not frozen.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout",
+        "github.com/yito0000/repowiki/internal/pipeline#pageLayout.save"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "splitReference decides whether the feature reference is split by module, using the recorded setting. When frozen, it does not split and warns; otherwise it logs the moved feature pages and saves the choice unless the run is frozen.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#splitReference",
+        "github.com/yito0000/repowiki/internal/pipeline#referenceMoves"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "referenceMoves lists each feature page whose URL changes when the reference is split by module, written as the old path and the new path. It returns nothing when the reference is not split.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#referenceMoves"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "coverage runs go test with a coverage profile for each module when --with-coverage is set and returns statement coverage per package. If the analysis target differs from the host OS or architecture, or any test run fails, it warns and returns no coverage.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#coverage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/pipeline/generate.go",
+      "text": "releaseTargetWarnings compares the build targets in release automation config with the GOOS and GOARCH used for analysis. It warns when the analysis target is missing from those targets, since some files may be excluded, and skips configs that list no targets.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/pipeline#releaseTargetWarnings"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 3541,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15898,
+        "cache_creation_1h_input_tokens": 15898
+      },
+      "seconds": 15.19,
+      "reported_cost_usd": 0.0049502999999999995,
+      "raw_blocks": 15
+    }
+  ]
+}

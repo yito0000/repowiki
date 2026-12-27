@@ -1,0 +1,135 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "ac0011a8c47a",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "Reads Kubernetes manifests into infrastructure resource nodes, and reads kustomizations to record per-environment differences from overlays.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "The file works in two stages. Manifest reading turns each YAML document into a resource that carries a graph node, plus the Service selector or Ingress backend names. Overlay handling then attaches environment-specific replica and image values to resources in the base directories.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "The YAML stream is read document by document. An unreadable document stops the reading, and the documents read before it are returned.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "A document that parses as YAML but does not fit the manifest shape is skipped, and reading continues. Each kept document records the line where its content starts, which becomes the node's location.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs",
+        "github.com/yito0000/repowiki/internal/analyze/infra#manifest",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "Documents without an apiVersion, kind, or metadata.name are ignored.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "For workload kinds (Deployment, StatefulSet, DaemonSet, ReplicaSet, Pod, Job, CronJob), Pod template labels replace the metadata labels when present, so that label selectors can match them. The image attribute is taken from the first container that declares one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels",
+        "github.com/yito0000/repowiki/internal/analyze/infra#firstImage"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "A Service contributes its selector, type, and ports. An Ingress contributes its hosts and the sorted, deduplicated names of its backend Services, in both the networking.k8s.io/v1 and v1beta1 shapes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "A kustomization always yields the locations of its patch files. It yields an overlay only when its resources or bases name at least one directory; entries ending in .yaml or .yml and URLs are not counted. The overlay's environment name is the last element of the kustomization's directory, and a kustomization that fails to parse yields nothing.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#kustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "An overlay applies only to resources whose file sits directly in one of its base directories. It records replica counts from the replicas list, replicas and images from patches matched by kind and name, and image replacements from the images list. Namespace is not part of the match, and one attribute can receive more than one value for the same environment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.covers"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "Image replacement looks up the base image by the text before its first colon. As a result, an image from a registry with a port, or one pinned by digest, is unlikely to match its entry in the images list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2440,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15858,
+        "cache_creation_1h_input_tokens": 15858
+      },
+      "seconds": 15.912,
+      "reported_cost_usd": 0.087836,
+      "raw_blocks": 10
+    }
+  ]
+}

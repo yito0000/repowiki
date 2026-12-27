@@ -1,0 +1,113 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "53a29ceb9af5",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Database builds the DB design page of the design wiki from the table nodes in the graph. It returns nothing when no table exists. Otherwise it returns the pages and the list of sources that were split into per-table pages, which is recorded for the next run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each schema source (migrations, schema files, or ORM models) gets its own page. When there is more than one source, a top-level index page lists them and each source gets a subdirectory with its own page.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dbSource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "A source is split into one page per table when it has more than the SplitTables threshold of 30 tables, unless the run is frozen. Sources that were split before stay split even if their table count drops.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "DecideSplit returns the sources to split: recorded sources that still have tables, plus sources over the threshold. When frozen, over-threshold sources that were not recorded are held back and returned as a second list instead of being split.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The ER diagram shows up to MaxNodes tables, or DefaultMaxNodes when unset. Tables are ranked by how many foreign-key references they have. The remaining tables are listed below the diagram, and inferred foreign keys are drawn as dotted lines only when inference is enabled.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#foreignKeys"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "tableSection writes the definition of one table: its source location, comment, the Go types mapped to it, a column table with nullability, defaults and keys, optional LLM-written descriptions, and a list of indexes and constraints. Column and index nodes are read from the graph's containment edges, with columns in definition order.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#columnsOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#indexesOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "sourcePages notes how many SQL statements could not be interpreted, such as functions, triggers, views, and DO blocks, and lists up to a fixed number of them. It states that these statements are not reflected in the table definitions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Small helpers support the page: sourceSlug and uniqueSlug turn source IDs into unique directory names, dbSource.tablePagePath builds the per-table page path, originLabel maps a schema origin to a display label, and typeLabel formats a Go type as package and type name.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourceSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#uniqueSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dbSource.tablePagePath",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#originLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#typeLabel"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 3016,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 26611,
+        "cache_creation_1h_input_tokens": 26611
+      },
+      "seconds": 16.377,
+      "reported_cost_usd": 0.0068304,
+      "raw_blocks": 8
+    }
+  ]
+}

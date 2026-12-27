@@ -1,0 +1,153 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "5ec8dad5e9cc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "This file builds the static, browsable HTML view of an already generated wiki. It reads the Markdown pages and the .evidence.json and .diagrams.json files, and it does no repository analysis and makes no LLM calls.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Build is the entry point. It loads the evidence file, which must exist, and the optional diagrams file. It parses each listed page into blocks and converts each page to HTML. It also adds a page-list index.html when the wiki has no index.md. The Result it returns holds the files plus per-page counts of unlisted blocks and static diagrams.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Options carries absolute paths for the repository root, the wiki directory and the HTML destination. It also carries an optional source URL. Result reports the generated files, the unlisted and static counts, whether diagrams data was missing, and the language used for labels.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The converter turns one page's blocks into HTML. Consecutive items are grouped into one list, and consecutive table rows are grouped into one table, with a new table starting at a header row. Code blocks are escaped, and Mermaid code blocks are routed to the diagram handler. Headings get GitHub-style slug IDs, with numeric suffixes added to duplicates, and level 2 and 3 headings are collected for the table of contents.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.blocks",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.headingID",
+        "github.com/yito0000/repowiki/internal/output/htmlview#tocEntry",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Each block is looked up in the evidence by its hash and gets a mark showing whether it is judgment-based, doc-based, or unlisted. Fact blocks get no mark. Unlisted blocks are counted per page. For marked blocks, basisText splits the trailing evidence or source links into a separate span.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.mark",
+        "github.com/yito0000/repowiki/internal/output/htmlview#markSpan",
+        "github.com/yito0000/repowiki/internal/output/htmlview#classAttr",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.basisText",
+        "github.com/yito0000/repowiki/internal/output/htmlview#UnlistedLabel",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "A Mermaid block becomes a figure with embedded JSON data and the original source. The diagram is interactive only when a record in the diagrams file matches the block and rebuilds exactly to the block text. In that case nodes get source links and page links. Otherwise the diagram is zoom and pan only, and it is counted as static.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.diagram",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramData",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramNode",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The document function assembles the full HTML page. It includes a header, a left page tree, the main body and a right table of contents. The table of contents appears only when it has more than one entry, and it leaves out repeated h3 texts. The page also loads the stylesheet, Mermaid and the viewer script with relative paths. The html lang attribute is also used by the viewer script for diagram labels.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#document",
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTitle",
+        "github.com/yito0000/repowiki/internal/output/htmlview#plainText",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The pageTree function renders page paths as a nested directory list in reading order. The sidebar version marks the current page. It uses a directory's index.md as the directory link and collapses directory chains that contain no pages and only one subdirectory.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTree",
+        "github.com/yito0000/repowiki/internal/output/htmlview#HTMLPath",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Options.Link rewrites link targets inside pages. Links to .md files in the wiki become relative HTML links. Links into the repository become source links. Plain relative links, http, https and mailto links, and anchors are left unchanged. Links with any other scheme, such as javascript:, return an empty string so the caller does not make a link. The unsafe-scheme check imitates the browser by ignoring surrounding whitespace and control characters and embedded tabs and newlines.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.Link",
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme",
+        "github.com/yito0000/repowiki/internal/output/htmlview#within",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "SourceLink and sourceHref build links to source files. They use the configured source URL when one is set. Otherwise they use a relative path from the HTML page to the repository, falling back to a file URL when no relative path can be made, for example across drives. A line number above zero adds an #L anchor. The helpers relPath and escapePath handle slash-separated relative paths and URL escaping.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.SourceLink",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.sourceHref",
+        "github.com/yito0000/repowiki/internal/output/htmlview#relPath",
+        "github.com/yito0000/repowiki/internal/output/htmlview#escapePath",
+        "internal/output/htmlview/htmlview.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2740,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 18057,
+        "cache_creation_1h_input_tokens": 18057
+      },
+      "seconds": 17.054,
+      "reported_cost_usd": 0.099632,
+      "raw_blocks": 10
+    }
+  ]
+}

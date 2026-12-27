@@ -1,0 +1,68 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "cd9415267af2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/evidence.go",
+      "text": "evidence.go defines the on-disk record of where each generated wiki block's content came from. It is written as a .evidence.json file in the output directory and is keyed by page path and content hash.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/output/render/evidence.go",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "The Evidence type holds a format version, the repowiki and Go versions that produced it, an optional page language, and a list of blocks. The Lang method maps an empty language to Japanese, which the comments say is the default for older versions that did not record a language.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Each EvidenceBlock records a page, a hash of the block body, an optional basis, and the node references (ID, version, file, line) that support it. Marshal sorts blocks by page, then hash, so the serialized output is deterministic.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Marshal"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Pages returns the sorted, de-duplicated list of recorded Markdown page paths. ReadEvidence loads the JSON file and wraps parse errors with the file path; a missing file returns the underlying not-exist error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Pages",
+        "github.com/yito0000/repowiki/internal/output/render#ReadEvidence"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 812,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15383,
+        "cache_creation_1h_input_tokens": 15383
+      },
+      "seconds": 4.952,
+      "reported_cost_usd": 0.0034828000000000003,
+      "raw_blocks": 4
+    }
+  ]
+}

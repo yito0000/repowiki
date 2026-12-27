@@ -1,0 +1,88 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "0756eb702a55",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "This file detects table-driven tests. It finds test functions that range over a literal collection of structs and call t.Run in the loop body, and it records the case count and the source text of each case.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "internal/analyze/golang/tests/table.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "detectTable marks a function as table-driven when a range statement iterates a struct slice, array or map literal and its body calls Run. The literal may be written inline, assigned to a variable in the same function, or held in a package variable of the test files. Cases passed through helper functions are not detected, and the case count is never guessed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "pkgTables scans the package's _test.go files for package-level var declarations initialised with composite literals. It returns a map from each variable object to its literal and file. This covers the standard-library style where the table is a package variable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#tableLit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "isTableLit accepts a literal only if its type is a slice, array or map whose element is a struct or a pointer to a struct. callsRun walks a loop body and reports whether it contains a call to the testing Run method, using isTestingCall.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTableLit",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTestingCall"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "fileSource reads a file's contents through a mutex-guarded cache, so each file is read once. It skips files whose real path is outside the repository root, such as symlinks pointing out, and returns nil for them. Case literals longer than 400 bytes are truncated and end with an ellipsis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#fileSource",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "objOf resolves an identifier to its type object by checking definitions first and then uses. detectTable uses it when tracking variables assigned a literal.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#objOf"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1190,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 8828,
+        "cache_creation_1h_input_tokens": 8828
+      },
+      "seconds": 8.986,
+      "reported_cost_usd": 0.04721600000000001,
+      "raw_blocks": 6
+    }
+  ]
+}

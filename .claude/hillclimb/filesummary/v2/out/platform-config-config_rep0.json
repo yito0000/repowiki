@@ -1,0 +1,106 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "f7183ab9167d",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "This file defines the Config struct that holds the settings read from .repowiki/config.yaml in the analyzed repository, together with the Load function that parses that file and the WriteInitial function that creates a starter config file.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/config/config.go",
+        "github.com/yito0000/repowiki/internal/platform/config#Config",
+        "github.com/yito0000/repowiki/internal/platform/config#Load",
+        "github.com/yito0000/repowiki/internal/platform/config#WriteInitial"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "The package doc states that only this file and command-line flags decide settings that can change the output, so the environment variables of the person running the tool do not affect the output.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/config/config.go",
+        "github.com/yito0000/repowiki/internal/platform/config"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Load reads the config file and returns an empty Config when the file is missing. It decodes the YAML as a node tree, rejects a non-mapping top level, and switches on each known key to validate and store its value. Unknown keys and ignored keys produce warning strings rather than errors, while invalid known values return an error that names the key.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load",
+        "internal/platform/config/config.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Defaults are applied separately by Config.WithDefaults, which fills empty language, model, page-threshold, diagram-node, and sequence-depth fields with constants such as English, the Sonnet summary model, and the Opus page model. Fields like concurrency, usage limit, and call graph are left at zero so that command-line defaults can apply.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Config.WithDefaults",
+        "internal/platform/config/config.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "The Validate functions check GOOS, GOARCH, pkgsite, call graph, concurrency, and usage limit values against fixed lists or numeric ranges. Load calls them for the matching keys, so the same rules apply to the file and any other caller.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOOS",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOARCH",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidatePkgsite",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateCallGraph",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateConcurrency",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateUsageLimit",
+        "internal/platform/config/config.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "The allow_credits key is intentionally not read from the file. Load emits a warning telling the user to pass --allow-credits on the generate command, because the choice to use paid usage belongs to the person running the tool rather than the person who wrote the config.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/config/config.go",
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "WriteInitial creates a .repowiki/config.yaml containing only an explicit English language line when no config exists yet. It returns true only when it wrote the file, and it propagates errors other than a missing file. The starter text is in English because the language it sets is en.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#WriteInitial",
+        "internal/platform/config/config.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1457,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 10065,
+        "cache_creation_1h_input_tokens": 10065
+      },
+      "seconds": 7.34,
+      "reported_cost_usd": 0.0027417,
+      "raw_blocks": 7
+    }
+  ]
+}

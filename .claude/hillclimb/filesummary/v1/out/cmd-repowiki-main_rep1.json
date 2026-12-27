@@ -1,0 +1,129 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "f6deddeba2a2",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "Entry point of the repowiki command, which generates a wiki from a repository. It dispatches subcommands, parses the flags of generate, and turns pipeline results into exit codes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#main",
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The run function selects among generate, check, html, version and help based on the first argument. With no arguments or an unknown command, it prints the usage text to stderr and returns the usage exit code. It takes its context, arguments and output writers as parameters, while main only supplies the process values and exits.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The version is shown by --version and recorded in .evidence.json. Release binaries override it with -ldflags. If it is empty, it is taken from the build information embedded by go install and similar tools.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#init.0",
+        "github.com/yito0000/repowiki/cmd/repowiki#buildVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "buildVersion returns the main module version recorded in the build information. It returns devel when the information is missing, the version is empty, or the version is (devel).",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#buildVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "parseGenerate accepts flags both before and after positional arguments by parsing repeatedly and collecting each positional argument. It also records which flags were set explicitly in the set field of generateFlags.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#parseGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "runGenerate requires exactly one repository path and a non-empty --out, then builds a pipeline.GenerateRequest and calls pipeline.Generate. The goos, goarch, pkgsite, callgraph, concurrency and usage-limit values are passed only when the user set them, so the request can distinguish an unset flag from an explicit value.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "Exit code 3 means the run stopped at the usage limit and no pages were written. Exit code 4 means some LLM calls failed but the pages were written, and the failed parts are called again on the next run. A failure that wrote no pages uses the general error code 1.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "exitFor maps a pipeline error to an exit code and reports whether the command should stop. It prints nothing for ErrUsageLimit and ErrLLMFailed, whose reasons were already reported as warnings. A UsageError yields the usage code, and other errors are printed and yield the general error code.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The newClient variable creates the LLM client. When it is nil, the pipeline calls Claude Code, and tests replace it with a fake client.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "warnTo returns a function that writes warnings to stderr with a repowiki warning prefix.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#warnTo"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1705,
+        "cache_read_input_tokens": 11450,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 10.176,
+      "reported_cost_usd": 0.019567,
+      "raw_blocks": 10
+    }
+  ]
+}

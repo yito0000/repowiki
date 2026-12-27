@@ -1,0 +1,88 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "53a29ceb9af5",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "This file builds the database design page of the generated wiki. It turns the table definitions found in SQL schema sources into a page with an entity-relationship diagram and per-table definitions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each schema source (migrations, schema files, or ORM models) gets its own table set. When there is more than one source, the page becomes an index that links to a page per source.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The split decision is recorded so it stays stable across runs. A source is split into per-table pages when it was split before, or when it has more than SplitTables tables and the run is not frozen.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The entity-relationship diagram keeps the most referenced tables up to a node limit and lists the remaining tables below the diagram. Foreign keys inferred from column names are drawn as dotted relations, and only when inference is enabled.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#foreignKeys"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Each table section lists its source location, comment, mapped Go types, columns with nullability, defaults and keys, and indexes and constraints. Descriptions from the LLM are attached to the table or to individual columns.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#columnsOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#indexesOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "The source comments state that statements the parser could not interpret are skipped and listed on the page, since functions, triggers, views, and DO blocks are not reflected in the table definitions.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1101,
+        "cache_read_input_tokens": 26212,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.791,
+      "reported_cost_usd": 0.00089262,
+      "raw_blocks": 6
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "84c1718e0a9f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "This file is the entry point of the infra package. It reads the repository's IaC definitions (Terraform, Kubernetes manifests, Compose, Helm charts) and adds their resources and the references between them to the structural graph. It relies only on definitions in the repository, and it does not touch a real environment or the network.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "External Terraform modules are not expanded and stay as call nodes. Helm templates are not rendered.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Analyze walks the repository once and sorts files into Terraform files, tfvars files, Helm chart directories and other YAML files. It skips vendor, testdata, node_modules, .terraform, hidden directories and the repowiki output directory. Permission errors are ignored.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Terraform: each directory with .tf files becomes one module. Each tfvars file is assigned to its nearest ancestor module. Resource and module-call nodes are collected, and references between resources become infra-reference edges.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Helm and Compose: each chart directory yields one chart node built from Chart.yaml, values.yaml and its templates. YAML files inside a chart are not read as manifests. Compose files yield service nodes with depends_on edges. A Compose file that fails to parse is skipped with a warning.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readChart",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readCompose"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Kubernetes: Kustomization files are read first, and the patch files they name are excluded from the plain manifests. Their overlays are then applied to the resources. A Service gets select edges to workloads in the same namespace whose labels contain its whole selector. An Ingress gets reference edges to the Services it names as backends.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Nodes and edges are collected first and added to the graph at the end. A duplicate node produces a warning and the first definition is kept. An edge whose target node is missing from the graph is dropped. Links pointing outside the repository are skipped without a warning, and cmd/repowiki reports those.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1471,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 10925,
+        "cache_creation_1h_input_tokens": 10925
+      },
+      "seconds": 9.322,
+      "reported_cost_usd": 0.05841400000000001,
+      "raw_blocks": 7
+    }
+  ]
+}

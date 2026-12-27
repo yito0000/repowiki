@@ -1,0 +1,79 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "0756eb702a55",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "This file detects table-driven tests. It finds test functions that range over a literal of structs and call t.Run in the loop body. For each one it records the case count and the source text of every case.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "internal/analyze/golang/tests/table.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "detectTable treats a function as table-driven when a range statement iterates a slice, array or map literal of structs and its body calls t.Run. The literal may be written inline, assigned to a variable in the same function, or held in a package-level variable of the test files. Tables passed to helper functions are not detected, so the case count is never guessed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "pkgTables scans only _test.go files for package-level var declarations initialised with composite literals. It maps each variable's object to the literal and its file. This supports the common standard-library style of keeping the table in a package variable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#tableLit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "isTableLit uses type information to accept only slices, arrays or maps whose element is a struct or a pointer to a struct. callsRun walks a loop body looking for a testing Run call through isTestingCall. objOf resolves an identifier to its definition or, failing that, its use.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTableLit",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#objOf",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTestingCall"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "fileSource reads a file's contents through a mutex-guarded cache so each file is read once. Files whose real path lies outside the repository root, such as links pointing outward, are not read and yield nil. Each case literal stored is truncated to 400 bytes with an ellipsis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#fileSource",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1107,
+        "cache_read_input_tokens": 8451,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 7.919,
+      "reported_cost_usd": 0.0134311,
+      "raw_blocks": 5
+    }
+  ]
+}

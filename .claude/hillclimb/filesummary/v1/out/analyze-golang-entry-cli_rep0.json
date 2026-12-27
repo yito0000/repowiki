@@ -1,0 +1,130 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "9e9e724b58af",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "Detects command-line and RPC entry points: subcommands and flags defined with the standard flag package or with cobra and pflag, and gRPC service registrations. The results become command, flag and service nodes and their edges in the structure graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "parseFlagFunc infers from a flag function's name the value type and the argument positions of the name, shorthand, default and usage, covering the Var forms and, for pflag, the P forms. flagData reads those arguments as constants and yields no flag when the name cannot be resolved.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#parseFlagFunc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#flagArgs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flagData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "For the standard flag package, a flag belongs to the binary's root command unless it is defined on a known FlagSet variable whose name differs from the binary name, in which case it belongs to that subcommand.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "A subcommand is also created when its FlagSet parses arguments, because some subcommands define no flags. It is not created at NewFlagSet, since a FlagSet that is only passed to a library would then become a subcommand. A FlagSet with an empty name or the binary's name is treated as the binary's own.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "ensureCommand creates a command node if it is missing and recursively links each space-separated parent path to its child with a contains edge. addFlag attaches a flag node to its command in the same way.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "Cobra command trees can span several functions, so cobraState first collects command variables, AddCommand parent-child pairs and flag definitions. A command is recorded only when a variable receives a cobra.Command literal with a non-empty constant Use. AddCommand links are kept only when both parent and child are plain identifiers.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.bindCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "A pflag definition is tied to a cobra command when it is chained on Flags, PersistentFlags or LocalFlags, or called on a variable already mapped to a command's flag set. Definitions whose command cannot be identified are ignored.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraRecv"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "flush builds each command path from the first word of Use along the chain of parents, taking the first parent seen and guarding against cycles. A command whose ancestor was not recorded gets no path, so it and its flags are left out of the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.flush"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "grpc treats a call to a generated package-level Register\u003cName\u003eServer function as a service registration. A serves edge to the implementation is added only when the server argument has a concrete, non-interface type.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "The grpc-gateway form Register\u003cName\u003eHandlerServer(ctx, mux, server) is also read as a registration that exposes the same service over HTTP, with the third argument taken as the implementation.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2422,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 23691,
+        "cache_creation_1h_input_tokens": 23691
+      },
+      "seconds": 14.688,
+      "reported_cost_usd": 0.11898800000000001,
+      "raw_blocks": 10
+    }
+  ]
+}

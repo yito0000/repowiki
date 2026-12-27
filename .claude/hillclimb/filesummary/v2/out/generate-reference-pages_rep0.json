@@ -1,0 +1,109 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "ad4f5348b1c0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/pages.go",
+      "text": "This file builds the feature-based reference pages: it assembles per-feature pages, an index page, and an optional page for unsorted targets, and it provides helpers for links, code formatting, and example collection.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Pages",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page",
+        "github.com/yito0000/repowiki/internal/generate/reference#Input"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/pages.go",
+      "text": "The Links interface lets the renderer supply relative links between pages and source locations, along with the language used for fixed wording.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Links"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Pages returns nil when there are no feature units and no unsorted targets. Otherwise it creates one page per feature, then the index pages, and adds the unsorted page only when unsorted targets exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Pages"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Feature pages are placed under the reference directory, either directly or in a per-module subdirectory when the split decision is by module. FeatureModules computes that module for each feature slug, and it yields empty paths when no split is applied.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#FeaturePath",
+        "github.com/yito0000/repowiki/internal/generate/reference#FeatureModules"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "The index builds either one flat feature list or, when split by module, one index per module with its features and the module's dependencies on other modules that have reference pages. An undetermined split adds a note that the repository has no git tags.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#indexPages",
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleIndexPath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Each feature page is organized into purpose, usage, entries (commands, flags, endpoints, services), public API grouped by package, configuration keys in a table, examples, and caveats. Descriptions from the LLM are inserted only into the sections that match their section name.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#featurePage",
+        "github.com/yito0000/repowiki/internal/generate/reference#Page.llm"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "The unsorted page lists entries, configuration keys, and public APIs that do not belong to any feature. It is generated only under the frozen option, which keeps these targets out of the main listing.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#unsortedPage",
+        "github.com/yito0000/repowiki/internal/generate/reference#Input"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/pages.go",
+      "text": "Examples gathers code samples for a feature from Example functions, testdata configuration files (at most two, each under forty lines), and code blocks in documentation sections (at most three). Example functions are read from source but never executed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Examples",
+        "github.com/yito0000/repowiki/internal/generate/reference#Example"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1398,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15577,
+        "cache_creation_1h_input_tokens": 15577
+      },
+      "seconds": 6.718,
+      "reported_cost_usd": 0.0038146000000000005,
+      "raw_blocks": 8
+    }
+  ]
+}

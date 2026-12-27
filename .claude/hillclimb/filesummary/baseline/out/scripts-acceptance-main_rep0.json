@@ -1,0 +1,101 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "06f1438d151f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "This file is the entry point of the acceptance command. It checks that acceptance tests approved by a human reviewer are not changed by later commits. It also checks that approved tests fail at the approval commit and pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "Approval is recorded with the commit trailer Acceptance-Approved. A second trailer, Acceptance-Pinned, approves tests that lock in current behavior. Pinned commits need not fail at approval, and their files stay frozen across PRs, including commits before the base.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "main parses the -base flag (default main) and rejects positional arguments. It reads the commits and the pinned history, runs Check on pinned plus current commits, then builds changes and runs Plan and Verify. It collects all problems and exits with the code from report. Any execution error exits with 2.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#Check",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "report prints each problem, then a summary line with the counts of commits, approved commits and problems. It returns 1 if any problem exists and 0 otherwise.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#report"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "readCommits returns the non-merge commits from base to HEAD, oldest first. readPinned returns the commits in history up to base that carry the pinned trailer. It narrows their Files to test files, because they only serve to start the freeze.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned",
+        "github.com/yito0000/repowiki/scripts/acceptance#isTest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "logCommits runs git log with a custom format that uses NUL and record-separator bytes. It extracts the hash, subject and both trailers, and fails if a record has an unexpected field count. A pinned commit is also treated as approved. For each commit that keep accepts, it fills Files from git diff-tree.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#Commit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "git is a thin wrapper around exec.Command that returns stdout. On failure it wraps the error with the command line and, for exit errors, the stderr text.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1319,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 8240,
+        "cache_creation_1h_input_tokens": 8240
+      },
+      "seconds": 9.129,
+      "reported_cost_usd": 0.046154,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "f6deddeba2a2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "This file is the entry point of the repowiki command-line tool, which generates a wiki from a repository. It dispatches the subcommands generate, check, html, and version, and turns pipeline results into process exit codes.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#main",
+        "github.com/yito0000/repowiki/cmd/repowiki#run"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "The main function calls run with the process arguments and standard streams, and exits with the returned code. The run function prints usage and returns the usage code when no command is given or the command is unknown. It also handles help flags and the version output.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#main",
+        "github.com/yito0000/repowiki/cmd/repowiki#run"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The version string can be overridden at link time for release binaries. If it is empty, init reads the embedded build info, and buildVersion returns the main module version, or devel when the version is missing or is a development build.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#init.0",
+        "github.com/yito0000/repowiki/cmd/repowiki#buildVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "Exit codes are 0 for success, 1 for error, 2 for usage mistakes, 3 when a usage limit stopped the run without writing pages, and 4 when some LLM calls failed but pages were still written. Failed parts are retried on the next run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The parseGenerate function defines the generate flags, such as out, no-llm, dry-run, goos, goarch, pkgsite, concurrency, user-settings, usage-limit, allow-credits, callgraph, frozen, and with-coverage. It accepts flags before or after positional arguments by parsing repeatedly. It records which flags were explicitly set in the generateFlags struct.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#parseGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The runGenerate function requires exactly one repository path and the out flag. It builds a pipeline request and passes optional settings (goos, goarch, pkgsite, callgraph, concurrency, usage-limit) only when the user set them, so pipeline defaults apply otherwise. It then calls the pipeline, reports the number of pages written, and returns the partial code if the result was partial.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The exitFor function maps pipeline errors to exit codes. Usage-limit errors give code 3 and LLM-failure errors give code 1, both without extra output because the reason was already reported as a warning. Usage errors print a message and give code 2, and any other error prints a message and gives code 1.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The warnTo function returns a callback that writes warnings to stderr with a repowiki warning prefix. The newClient hook is a package variable that tests can replace with a fake LLM client. When it is nil, the pipeline calls Claude Code.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#warnTo",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The check and html subcommands are implemented in separate files of the package, runCheck and runHTML, and are only dispatched from run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runCheck",
+        "github.com/yito0000/repowiki/cmd/repowiki#runHTML",
+        "github.com/yito0000/repowiki/cmd/repowiki#run"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1730,
+        "cache_read_input_tokens": 7918,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 10.777,
+      "reported_cost_usd": 0.019607799999999998,
+      "raw_blocks": 9
+    }
+  ]
+}

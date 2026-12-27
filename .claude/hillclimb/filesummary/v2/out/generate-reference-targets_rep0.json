@@ -1,0 +1,87 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "8144e694578a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "This file builds the target list for the reference pages: entry points, config keys, and public API declarations. The result is stored in features.yaml.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Load reads the features.yaml registry, and Expand turns package IDs in its members and excluded lists into the public API declarations they contain, dropping features left with no members.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Load",
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Targets collects node IDs of commands, flags, endpoints, services, and config keys, plus every public API declaration, and returns them sorted.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "IsPublicAPI accepts only exported functions, types, and interfaces in non-main packages outside internal/, excluding test and generated files. Methods are not included because they are used through their types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI",
+        "github.com/yito0000/repowiki/internal/generate/reference#isAPIPackage",
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Expand drops members that are not present in the structural graph. A feature whose members all disappear is removed from the list, so its page would have no evidence and would not appear in the table of contents. The entry stays in features.yaml, and the caller is responsible for warnings.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Header returns the comment written at the top of features.yaml, explaining that edits feed the next generation run, that slug controls page URLs, and that title changes propagate to glossary-based page generation.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Header"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1009,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9494,
+        "cache_creation_1h_input_tokens": 9494
+      },
+      "seconds": 5.186,
+      "reported_cost_usd": 0.0024035000000000003,
+      "raw_blocks": 6
+    }
+  ]
+}

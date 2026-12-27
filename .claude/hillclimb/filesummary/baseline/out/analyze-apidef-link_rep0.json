@@ -1,0 +1,95 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "This file connects API definition nodes to the code-side nodes they describe. It adds specifies edges from OpenAPI operations to matching HTTP endpoints and from .proto RPC methods to matching gRPC services.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "NormalizePath replaces path parameters with a placeholder and trims trailing slashes. It covers the {id}, :id, chi regex and *filepath wildcard styles, so paths compare equal whatever the parameter names or framework syntax. A bare * is not treated as a parameter.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Link indexes endpoints by method and normalized path, then connects each API operation to endpoints with the same method. Endpoints registered with method ANY also match every operation method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "For gRPC, Link groups service nodes by name and links each RPC method to the services whose name equals the method's service. The match uses the service name only, so same-named services in different packages would all be linked.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "This file parses a .proto file and turns each RPC method of each service into a graph node. It does not follow imports or resolve types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto",
+        "internal/analyze/apidef/proto.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "parseProto uses the emicklei/proto parser and walks the definition for the package name and services. Each RPC node records the file, package, service, method, request and response types, streaming flags and the leading comment. Its location is the RPC's line.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "After the walk, the package name is set on all nodes, so it is correct even when the package statement comes after the services. The nodes are sorted by ID so the output is deterministic. A parse error is returned to the caller.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1138,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 6295,
+        "cache_creation_1h_input_tokens": 6295
+      },
+      "seconds": 8.28,
+      "reported_cost_usd": 0.036564,
+      "raw_blocks": 7
+    }
+  ]
+}

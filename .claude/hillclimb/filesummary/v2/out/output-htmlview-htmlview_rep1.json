@@ -1,0 +1,119 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "5ec8dad5e9cc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "This file builds the static HTML viewer for a generated wiki. It reads the wiki's Markdown pages, evidence file and diagram file, and produces HTML pages with an interactive diagram viewer. It does not analyze the repository or call an LLM.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Build turns the wiki's pages into HTML documents, each with a page tree, a table of contents and an index page. It labels each block by its evidence basis, marking judgment and doc blocks and flagging blocks missing from the evidence list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Build",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.mark",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Options holds the absolute paths of the repository root, the wiki directory and the output directory, plus an optional source URL. Options.Link rewrites page link targets: wiki Markdown links become HTML page links, repository paths become source links, and unsafe schemes such as javascript: are dropped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.Link",
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Source links are built either against the configured source URL or as paths relative to the output directory. Options.SourceLink adds a line anchor when a line number is given, and within checks that a path stays inside a directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.SourceLink",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Options.sourceHref",
+        "github.com/yito0000/repowiki/internal/output/htmlview#within"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Diagrams are emitted as figure elements with embedded JSON data. A Mermaid diagram becomes interactive only when its recorded data matches the block text; otherwise it is kept as a zoom-and-pan-only static diagram and counted in Result.Static.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.diagram",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramData",
+        "github.com/yito0000/repowiki/internal/output/htmlview#diagramNode",
+        "github.com/yito0000/repowiki/internal/output/htmlview#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The page tree is built from page paths grouped by directory, and document assembles the full page with a header, navigation, a table of contents limited to h2 headings and unique h3 headings, and scripts for Mermaid and the viewer. Page titles come from the first h1 of each page.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTree",
+        "github.com/yito0000/repowiki/internal/output/htmlview#document",
+        "github.com/yito0000/repowiki/internal/output/htmlview#pageTitle",
+        "github.com/yito0000/repowiki/internal/output/htmlview#tocEntry"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "The converter turns each block into HTML. Consecutive list items share one ul, consecutive table rows share one table, and heading IDs follow GitHub-style slug rules with numeric suffixes for duplicates. Trailing evidence or source links are split into their own span so they are visually separated from the body text.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.blocks",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.headingID",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.basisText"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/htmlview/htmlview.go",
+      "text": "Output is HTML-escaped throughout, and the diagram JSON is encoded with Go's default escaping so it cannot close its script element. Link targets with schemes other than http, https and mailto are rejected, which limits script injection through wiki content.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/htmlview#unsafeScheme",
+        "github.com/yito0000/repowiki/internal/output/htmlview#converter.diagram",
+        "github.com/yito0000/repowiki/internal/output/htmlview#escapePath"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1888,
+        "cache_read_input_tokens": 18482,
+        "cache_creation_input_tokens": 398,
+        "cache_creation_1h_input_tokens": 398
+      },
+      "seconds": 8.065,
+      "reported_cost_usd": 0.0012086199999999999,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "2435ee73d50a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/llm/usage.go",
+      "text": "This file tracks subscription usage limits across all LLM calls and decides whether new calls may start. UsageMonitor gathers the rate limit events, and also stops the run on exhausted credits or failed authentication.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Observe",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForCredits",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForAuth"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "RateLimit describes the state of a subscription limit as read from Claude Code's rate_limit_event. It holds a status (allowed, allowed_warning or rejected), the utilization from 0 to 1 with a flag saying whether the event included it, the reset time, and the limit type, such as five-hour or weekly.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#RateLimit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Even when the two limits (five-hour and weekly) cannot be told apart, the monitor judges by the larger of the utilizations it has received.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Observe ignores events that carry no utilization, as happens when running with an API key. Otherwise it keeps the latest event per limit type and takes the first utilization seen as the baseline. It stops the monitor once utilization reaches Limit, unless AllowCredits is set.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Observe"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "StopForCredits stops the monitor after a credits_required rejection, even when --allow-credits is in effect.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForCredits"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "StopForAuth stops the monitor after an authentication failure and marks it so that AuthFailed reports true. Unlike a usage limit, this cannot be resolved by waiting.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.StopForAuth",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.AuthFailed"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Only the first stop reason is retained. Stopped and AuthFailed are safe to call on a nil monitor and return false, and the monitor's state is guarded by a mutex.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.stop",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Stopped",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.AuthFailed",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Status returns the stop reason and the limit state with the highest utilization. Its ok result is false if no utilization has ever been received.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Status",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.max"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/llm/usage.go",
+      "text": "Record stores the current highest utilization together with a call's input token count. Estimate divides the growth in utilization since the baseline by the total recorded tokens, then uses that rate and the average tokens per call to predict how many calls remain before Limit. It reports ok as false when there is not enough data or no growth, and returns zero calls once the limit is reached.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Record",
+        "github.com/yito0000/repowiki/internal/platform/llm#UsageMonitor.Estimate",
+        "github.com/yito0000/repowiki/internal/platform/llm#usageSample"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1759,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11900,
+        "cache_creation_1h_input_tokens": 11900
+      },
+      "seconds": 10.669,
+      "reported_cost_usd": 0.065194,
+      "raw_blocks": 9
+    }
+  ]
+}

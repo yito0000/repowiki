@@ -1,0 +1,124 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "f92609a0b78c",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "This file reads Terraform source for one module directory. It parses .tf and .tfvars files with HCL and turns resources, data sources and external module calls into graph nodes. It also evaluates variable-dependent attributes and count/for_each settings for each environment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule",
+        "internal/analyze/infra/terraform.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "tfModule holds what was read from one directory: its resources, module calls, variable defaults, per-environment tfvars values, and base values from terraform.tfvars and *.auto.tfvars that apply to every environment. tfResource pairs a graph node and its infra data with the HCL body, attributes and referenced addresses.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfResource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "readTerraform skips files whose links point outside the repository. A file with HCL errors is skipped with a warning, and other read errors are returned. Resource and data blocks become infra resource nodes whose constant scalar attributes are recorded, except meta-arguments such as count, for_each, depends_on, provider and lifecycle.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#scalarString"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Module blocks with a local source (starting with ./ or ../) are not recorded as calls, because that directory is read as a separate module and expanded. Remote modules become module-call nodes with their source and version. Variable blocks contribute their default values.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isLocalSource"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "tfvars files in the module directory named terraform.tfvars or *.auto.tfvars set base values. Any other tfvars file defines an environment named after the file, or after its directory when the file is terraform.tfvars. Values override in the order default, base, then environment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.varsFor",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.envNames"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "references collects the resource, data source and module addresses used in a body's expressions, including nested blocks, in a stable order without duplicates. traversalAddress converts a traversal to an address and returns an empty string for var, local, each, count, path, terraform and self.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#references",
+        "github.com/yito0000/repowiki/internal/analyze/infra#traversalAddress"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "evaluate records per-environment attribute values for attributes that use var, by evaluating them with each environment's variables. It also resolves count and for_each per environment to set presence, multiplicity and undetermined flags on the resource data.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.evaluate",
+        "github.com/yito0000/repowiki/internal/analyze/infra#evalWith",
+        "github.com/yito0000/repowiki/internal/analyze/infra#usesVar",
+        "github.com/yito0000/repowiki/internal/analyze/infra#countOf"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "countOf treats a count above zero as present and above one as multiple. For for_each, any non-empty collection counts as present and multiple. Unknown, null or wrongly typed values are reported as undetermined. evalWith exposes the variables to HCL as a single var object and fails on errors or unknown results.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#countOf",
+        "github.com/yito0000/repowiki/internal/analyze/infra#evalWith"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "scalarString renders strings, numbers and booleans as text. It renders lists, tuples and sets as JSON when the result is at most 200 bytes. Null, unknown and other values are rejected.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#scalarString"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1908,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12752,
+        "cache_creation_1h_input_tokens": 12752
+      },
+      "seconds": 11.91,
+      "reported_cost_usd": 0.070092,
+      "raw_blocks": 9
+    }
+  ]
+}

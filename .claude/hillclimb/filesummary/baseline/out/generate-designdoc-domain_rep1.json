@@ -1,0 +1,101 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the domain model page of the design document. It selects candidate domain types statically, reads the types fixed in domain.yaml, and renders a class diagram plus a per-type section.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes",
+        "internal/generate/designdoc/domain.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates returns candidate type IDs ordered by number of references, with ties broken by ID. A type qualifies if it is referenced from two or more packages, has methods, or maps to a table. Types in generated code or test files are dropped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageOfFile"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "A type with no table mapping that lives in the same file as an endpoint handler and has an I/O-style name suffix such as Request, Response or DTO is excluded as a handler input/output type. The name must be longer than the suffix itself.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes collects the members of the domain registry that exist in the graph as type or interface nodes, removing duplicates. It returns nil when the registry is nil.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dedupStrings"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Domain returns nil when there are no domain types. Otherwise it orders types by how many type-reference edges connect them to other domain types, and caps the diagram at MaxNodes, defaulting to 30. Types over the cap are listed as items instead of being drawn.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Each type gets a section listing its package and definition link, any LLM-written descriptions, the domain types it references, and the tables it maps to. Table links appear only when TablePage returns a path.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader supplies the comment written at the top of domain.yaml. It says the file holds the central types repowiki chose from candidates, that edits feed the next generation, and that excluded types are not passed to the LLM as candidates.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1404,
+        "cache_read_input_tokens": 21306,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 9.612,
+      "reported_cost_usd": 0.0176866,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "71ee944bbd11",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/layout.go",
+      "text": "This file defines where module and package pages are placed in the output and how pages link to each other and to source files. It also holds small helpers for writing Markdown links and code spans.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "Package pages are placed under a `pkg/` directory inside the module's directory, so that the page of the root package does not collide with the module page.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "`linker` builds escaped relative links. A page-to-page link is computed from the source page's directory. A source link resolves the repository-relative file against the repository root, relative to the page's location in the output directory, and adds a `#L` line anchor when the line is positive.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker.page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.source",
+        "github.com/yito0000/repowiki/internal/output/render#escapePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The exported methods `Page`, `Source` and `Lang` are the public entry points that let `linker` satisfy `designdoc.Links`. `linker` also carries the language used for fixed wording.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker.Page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Source",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Lang",
+        "github.com/yito0000/repowiki/internal/output/render#linker"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "`mdLink` escapes square brackets in the link text only when their counts are unbalanced, because an escape inside a code span would show up literally. `code` switches to double-backtick delimiters when the string itself contains a backtick.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "This file decides whether a package page links to pkg.go.dev or to an in-house pkgsite, and builds that URL. When no link is produced, the page lists the public API instead.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "`PkgsiteOptions.Mode` selects the behavior. `never` produces no link. `auto` (also the empty value) links only when the module is on a public host and a version is known. `always` links to pkg.go.dev, and any other value is used as the base URL of a pkgsite. The version is appended with `@` when present.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "Public hosts are judged statically from a fixed prefix list, without querying the network or reading GOPRIVATE.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#isPublicHost"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "`moduleVersion` picks the highest valid semantic version among the tags on the analyzed commit that matches the module's major version path. It skips versions with build metadata, and for a module in a subdirectory it considers only tags prefixed with that directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "If no tag matches, `moduleVersion` returns a pseudo-version built from the commit time and the first 12 characters of the commit hash, provided the pseudo-version option is enabled and the commit is known. Otherwise it returns an empty string.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1862,
+        "cache_read_input_tokens": 19052,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 11.188,
+      "reported_cost_usd": 0.0218972,
+      "raw_blocks": 10
+    }
+  ]
+}

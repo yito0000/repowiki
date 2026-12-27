@@ -1,0 +1,65 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "0cacc74b9482",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "This file builds the usage-flows page, which shows how a user chains several entry points (use cases or endpoints) to finish one task. The flows are written by an LLM and are not verified by static analysis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageEntries lists the possible entry points in title order. It starts from the use cases and adds endpoints that are not already use cases, so callers can see the order of calls without needing to know what each handler does.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntries",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageEntry"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "UsageFlowsPage returns nil when there are no flows. Otherwise it writes one section per flow with a table of numbered steps, and each step links to the entry's page and source. If a flow has no clues from tests or docs, the page says the order was guessed from the entry descriptions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#UsageFlowsPage",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.usageEntryCell"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/usageflow.go",
+      "text": "usageEntryCell builds the entry cell of each step. It links to the use-case section when the entry has one, otherwise to the API page, and adds a link to the source line where the endpoint is registered or defined.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.usageEntryCell"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 795,
+        "cache_read_input_tokens": 19768,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 4.488,
+      "reported_cost_usd": 0.00067518,
+      "raw_blocks": 4
+    }
+  ]
+}

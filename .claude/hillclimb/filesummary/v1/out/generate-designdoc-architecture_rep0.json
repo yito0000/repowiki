@@ -1,0 +1,119 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "3a71840aed8a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "This file builds the architecture design page of the wiki. It uses package import relationships to show how the repository is structured and which way dependencies point.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "ArchitectureInput carries the code graph, link helpers and a function that gives each package page's path. It also carries an optional component registry with per-component LLM descriptions and a converter for them, plus a node limit per diagram. A nil registry, as in --no-llm runs, disables component grouping, and a limit of zero or less falls back to DefaultMaxNodes (30).",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Architecture returns nil when the graph has no packages. Otherwise it writes an introduction, a component dependency diagram and per-component sections when components exist, a package dependency diagram, and a table listing the in-repository packages each package imports.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "Components come from the registry's units, keeping only members that are known packages and dropping empty units. Packages that are neither assigned to a unit nor excluded are collected into an unsorted component, and the components are ordered by ID.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The package diagram depends on size. Within the limit, every package is a node labeled with its relative directory and, when a page function is given, linked to its package page. Above the limit, the page shows only the component diagram if components exist; otherwise it folds packages by directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageDirLabel"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "archPackages selects the package nodes that appear in the page, leaving out external test packages. packageDirLabel names a package by its directory relative to the repository root, using \".\" for the root.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageDirLabel"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "FoldByDirectory groups packages into units by directory prefix, dropping one level at a time from the deepest until the unit count fits the limit. If no depth above one fits, it returns the top-level grouping, which may still exceed the limit. Units that hide deeper directories get a trailing fold mark.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "shortenPathLabels cuts each path-like label to the shortest trailing segments that distinguish it from the other units, keeping the fold mark and leaving the root \".\" unchanged. The reason is that GitHub truncates Mermaid node names at around 17 characters, which makes long paths with a shared prefix indistinguishable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "dependencyDiagram draws a left-to-right flowchart of units, with an arrow from one unit to another only when a package in the first imports a package in the second. Imports within a unit are omitted, and the member package IDs are returned as evidence for the diagram.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1770,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 25020,
+        "cache_creation_1h_input_tokens": 25020
+      },
+      "seconds": 10.99,
+      "reported_cost_usd": 0.117784,
+      "raw_blocks": 9
+    }
+  ]
+}

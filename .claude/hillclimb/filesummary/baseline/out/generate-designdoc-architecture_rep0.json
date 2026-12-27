@@ -1,0 +1,110 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "3a71840aed8a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "This file builds the architecture design page. It shows the repository structure and the direction of dependencies, based on import relations between packages. It returns nil when the repository has no packages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The page has up to four parts. These are a component-level dependency diagram, a package-level dependency diagram, a per-component section with package links and generated descriptions, and an import table.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "ArchitectureInput carries the graph, link resolver, a package-page path function, an optional component registry, per-component LLM descriptions, an LLM block converter, and a node limit. Without a component registry (the no-LLM mode) no grouping is used. A MaxNodes of 0 falls back to the default of 30.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#ArchitectureInput",
+        "internal/generate/designdoc/architecture.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "archPackages selects the packages to draw, in ID order, and excludes external test packages. A package that is not in the registry and not excluded is grouped into an Unsorted component.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#archPackages",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "dependencyDiagram draws a left-to-right flowchart over units. An arrow from A to B is drawn only if some package in A imports a package in B. It also returns the member package IDs as evidence.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dependencyDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "When there are more packages than the limit and no components exist, FoldByDirectory merges packages by directory depth. It drops one level at a time and returns the first grouping that fits the limit, or the top level if none does. Folded units get a trailing marker on their label.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#unit"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "shortenPathLabels shortens path-style labels to the shortest trailing path segments that stay unique. GitHub's Mermaid rendering truncates long node names, so identical prefixes would be indistinguishable. The root label and the fold marker are preserved. packageDirLabel supplies the repo-relative directory label.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#shortenPathLabels",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageDirLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/architecture.go",
+      "text": "The package diagram has three modes. If the package count is within the limit, every package is drawn and linked to its page. If the count is over the limit and components exist, only the component diagram is shown, with a note. Otherwise a directory-folded diagram is drawn, with a note.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Architecture",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#FoldByDirectory"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1567,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21524,
+        "cache_creation_1h_input_tokens": 21524
+      },
+      "seconds": 10.151,
+      "reported_cost_usd": 0.10177,
+      "raw_blocks": 8
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "334bda062045",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "This file defines the Lang type and the helpers that choose fixed UI wording in Japanese or English. Japanese keys are returned as-is, while English uses a translation table. It covers headings, table column names, fixed sentences, evidence marks, HTML labels, and the comment at the top of .repowiki/ listings. LLM-written text and CLI logs and errors are out of scope.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/i18n/i18n.go",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Wording is keyed by the Japanese string itself. Callers write Japanese literals, so the English table must contain every key used, and a missing key stops the program with a panic rather than producing mixed-language output.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Of maps a configured language string to Lang. Values equal to ja, or starting with ja- or ja_, are compared case-insensitively and become Japanese; anything else, including an empty string, becomes English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Of"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "T returns the Japanese string unchanged for Japanese and looks up the English translation otherwise. Plural works the same way but uses a separate plural table, so noun headings and counted column names can differ in English.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Plural"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "F formats a Japanese format string with the given arguments via fmt.Sprintf, and for English it formats the translated format string. Translations may reorder arguments using indexed verbs, and the Japanese path keeps the format literal so go vet's printf checks still apply.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.F"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Join and Sentences handle punctuation between items. Join separates parts with a Japanese comma or with the English comma-space form, and Sentences joins sentences with no separator in Japanese or with a space in English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Join",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Sentences"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1132,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 6330,
+        "cache_creation_1h_input_tokens": 6330
+      },
+      "seconds": 6.041,
+      "reported_cost_usd": 0.0018322,
+      "raw_blocks": 6
+    }
+  ]
+}

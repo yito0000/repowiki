@@ -1,0 +1,124 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "84c1718e0a9f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Package infra reads infrastructure-as-code definitions (Terraform, Kubernetes manifests, Compose, Helm charts) and adds the resources and the references between them to the structure graph. It relies only on definitions in the repository and never contacts a live environment or the network. External Terraform modules are kept as call nodes without being expanded, and Helm templates are not rendered.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "This file holds Analyze, the entry point that walks the repository, passes each kind of definition to its reader, and merges the results into the graph. It also holds small helpers for label matching, sorted map keys and path comparison.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "The walk sorts files into Terraform, tfvars, Helm chart and YAML groups. Below the root it skips vendor, testdata, node_modules, .terraform, other dot-prefixed directories and repowiki's output directory. Permission errors and a missing root are ignored, while other walk errors are returned.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Each directory containing .tf files is treated as one Terraform module, and a tfvars file is assigned to the nearest ancestor directory that is a module. Reference edges are added between resources and module calls of the same module, excluding self-references.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Each Helm chart becomes a node built from Chart.yaml, values.yaml and the YAML files under templates. YAML files inside a chart directory are excluded from the Compose, Kustomize and Kubernetes processing.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readChart"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "The remaining YAML files are handled as Compose files, Kustomization files or manifests. Files listed as Kustomize patches are not read as standalone manifests, and overlays are applied to the parsed resources before their nodes are added. Compose dependencies become reference edges between services.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readCompose",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Within the same namespace (an empty one counts as default), a Service with a selector gets a selects edge to each workload whose labels contain all selector entries. An Ingress gets a reference edge to each Service named as one of its backends.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "A node the graph rejects on insertion is reported through warn as defined more than once, and the first definition is kept. An edge is added only if its target node exists in the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "A YAML file or manifest that resolves outside the repository is silently skipped, since a source comment notes that cmd/repowiki reports these warnings together. A Compose file that fails to parse produces a warning and is skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readCompose"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1841,
+        "cache_read_input_tokens": 14079,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 11.148,
+      "reported_cost_usd": 0.0211899,
+      "raw_blocks": 9
+    }
+  ]
+}

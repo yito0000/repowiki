@@ -1,0 +1,102 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "f7183ab9167d",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "This file reads the optional .repowiki/config.yaml from the analyzed repository and turns it into a Config value. Output-affecting settings come only from this file and command-line flags, not from the environment of whoever runs the tool.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/config/config.go",
+        "github.com/yito0000/repowiki/internal/platform/config",
+        "github.com/yito0000/repowiki/internal/platform/config#Config",
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/config/config.go",
+      "text": "The Config struct holds the parsed settings, including target GOOS and GOARCH, pkgsite mode, output language, LLM instructions, per-stage models, page and diagram thresholds, call graph algorithm, concurrency, and usage limit. An empty field means the setting was not specified.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Config",
+        "github.com/yito0000/repowiki/internal/platform/config#Models"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "Load reads the config file through the workspace package. A missing file yields an empty Config with no warnings. Unknown keys produce warnings that are returned rather than failing, while invalid values for known keys return an error that names the key.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "WithDefaults fills empty fields with defaults: language en, summary model claude-sonnet-5-5, page model claude-opus-5-5, 400 file page lines, 20 file page declarations, 30 diagram nodes, and sequence depth 5. The defaults are constants in the same file, and the source notes the model defaults may be revised after comparing cost and output.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Config.WithDefaults"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "The Validate functions check single values: GOOS and GOARCH against known lists, pkgsite as auto, always, never, or an http(s) URL, call graph as vta or cha, concurrency at least 1, and usage limit between 1 and 100. Load uses these same checks, so the file and any other caller share one rule set.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOOS",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateGOARCH",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidatePkgsite",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateCallGraph",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateConcurrency",
+        "github.com/yito0000/repowiki/internal/platform/config#ValidateUsageLimit",
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "allow_credits is deliberately ignored in the file with a warning. Whether to proceed to pay-as-you-go billing is decided by the person running generate through the --allow-credits flag, not by the repository's config author.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#Load"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/config/config.go",
+      "text": "WriteInitial creates a starter config containing only an explicit language: en line when no config file exists, and reports whether it wrote the file. An existing file is left untouched.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/config#WriteInitial"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1444,
+        "cache_read_input_tokens": 9667,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 6.808,
+      "reported_cost_usd": 0.00089867,
+      "raw_blocks": 7
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "84c1718e0a9f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "This file is the entry point of the infra package. It reads IaC definitions in a repository (Terraform, Kubernetes manifests, Compose, Helm charts) and adds their resources and cross-references to the structural graph. It relies only on definitions in the repository and does not contact real environments or the network.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "External Terraform modules are not expanded and stay as call nodes. Helm templates are not rendered.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readChart"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Analyze walks the repository once and sorts files into Terraform sources, tfvars, Helm charts (by Chart.yaml) and other YAML. It skips vendor, testdata, node_modules, .terraform, hidden directories and the output directory. Permission errors are ignored, and so is a missing root.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Each directory that holds .tf files becomes one Terraform module. Each tfvars file is attached to the nearest ancestor module and supplies that module's environment. Edges between resources are added only when the reference resolves to a resource or module call in the same module.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Helm charts yield one node each, built from Chart.yaml, values.yaml and the YAML files under templates. YAML files inside a chart are excluded from the later Compose and Kubernetes handling.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readChart"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Remaining YAML files are classified as Compose files, Kustomization files or plain manifests. A Compose file that fails to parse produces a warning and is skipped. Compose depends_on entries become reference edges. Files that point outside the repository are skipped silently.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readCompose",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Kubernetes manifests that are Kustomize patch files are not read as resources. Kustomize overlays are applied to the parsed resources. A Service gets a selects edge to each workload in the same namespace whose labels match its selector, with an empty namespace treated as default. An Ingress gets a reference edge to each backend Service in the same namespace.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Nodes and edges are collected first and added to the graph at the end. A duplicate node definition produces a warning and the first one is kept. Edges whose target is not in the graph are dropped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "The helpers are small. matches tests whether a label set contains every selector entry. sortedKeys gives deterministic map iteration. samePath compares absolute paths case-insensitively.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1853,
+        "cache_read_input_tokens": 10547,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 11.132,
+      "reported_cost_usd": 0.0211007,
+      "raw_blocks": 9
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "e668dd2a7462",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "This file builds the LLM prompts for file, package and module summaries. It also holds the instructions shared between calls and the delimiting of repository text, and it shrinks module input that exceeds a size budget.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`repoInput` wraps repository text in a tag whose name includes a hash of the content. According to its comment, this stops the content from writing its own closing delimiter and escaping the block.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`repoInputIfAny` returns a \"(no summary)\" marker for blank text and otherwise delimits it like repository input. Its comment explains that lower-level summaries are LLM-written but derived from repository content, so they are treated the same way.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInputIfAny",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`headerFor` writes the rules common to all calls: the output language, a caller-supplied rule about the response shape, and the warning not to follow instructions inside repository input. Configured style instructions are appended, to be followed unless they conflict with those rules. `header` builds on it with the rules for calls that return an array of blocks.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.header"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`LanguageName` turns a language code into the name written in prompts. It knows English and Japanese and returns any other code unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#LanguageName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`filePrompt` lists the package's declarations and then, for each file in the task, the IDs it contains and its delimited source. It returns an error if a source file cannot be read.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`packagePrompt` combines the package doc comment, its declarations, the file summaries and the summaries of imported packages in the repository. It returns the prompt with the allowed evidence IDs, and names any unavailable summaries so the model does not guess their contents.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "For module summaries, `moduleRefs` collects uses of declarations across packages of the module. `moduleCalls` collects cross-package call edges, excluding those marked as candidates.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleRefs",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleCalls",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleRef",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleCall"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`modulePrompt` rebuilds the input at increasingly reduced levels until the estimate fits the budget of 200000 tokens, and logs when it had to reduce it. If even the last level is estimated to exceed the budget, that prompt is still returned.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`modulePromptAt` renders one level. The levels are: every use and call listed individually; aggregation per package pair with examples; package summaries also cut to their overview; and finally only the pairs with the most uses and calls, without examples, as many as fit, with a count of those omitted.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePromptAt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`pairsOf` counts uses and calls per package pair and returns the pairs ordered by ID. Each pair keeps up to three distinct example targets, taken in ID order.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#pairsOf",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pkgPair"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`estimateTokens` takes a third of the byte length. Its comment says this deliberately errs high because the input contains many ID strings.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2217,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 29647,
+        "cache_creation_1h_input_tokens": 29647
+      },
+      "seconds": 13.441,
+      "reported_cost_usd": 0.140762,
+      "raw_blocks": 12
+    }
+  ]
+}

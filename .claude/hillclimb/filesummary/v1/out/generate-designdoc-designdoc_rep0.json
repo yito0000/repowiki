@@ -1,0 +1,91 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "317658e7dceb",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "This file defines the shared base of the designdoc package, which builds the design-document pages under design/ from the structure graph. Pages are returned as a sequence of blocks, and checking the evidence and writing the output are left to render.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "Page is an assembled page: Path is a slash-separated path relative to the output destination, and Blocks holds the page content.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "Links is the interface through which pages obtain relative links to other pages and to source files in the repository, along with the language for fixed wording. The implementation is supplied by render.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The unexported Page methods append blocks. Paragraphs, table rows, list items and diagrams go through fact, which marks the block as a fact and attaches the given evidence IDs. Headings and header rows are appended without a basis or evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.fact",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.para",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.row",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.item",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.diagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.heading",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.header"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "A diagram block is a mermaid code block whose evidence is the IDs of the nodes drawn in it. The diagram value is also kept on the block as auxiliary data.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.diagram"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "Small Markdown helpers handle formatting. code wraps a string as inline code, using double backticks when the string itself contains a backtick. codes does this for a list and joins the results according to the language. mdLink builds a link and escapes square brackets in the link text only when their counts do not match.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#code",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#codes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#mdLink"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1196,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 22012,
+        "cache_creation_1h_input_tokens": 22012
+      },
+      "seconds": 8.04,
+      "reported_cost_usd": 0.100012,
+      "raw_blocks": 6
+    }
+  ]
+}

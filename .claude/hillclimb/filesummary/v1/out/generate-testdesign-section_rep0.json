@@ -1,0 +1,142 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "7d5df9ccbcf0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "This file builds the test design section of a package page. It also provides the helpers that collect a package's test functions and test doubles from the code graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#TestFuncs",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "According to the package comment, the package assembles both the test design section of package pages and the test design document (design/testing.md). Test structure is written as fact, and only the matching of cases against branches is left to LLM judgment. Policy and development methods are written only when documents state them, citing those sections as sources.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "The Links interface supplies relative links to other pages and to source locations, plus the language for fixed wording. Its comment says that render provides the implementation.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Links"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Coverage holds statement-level coverage for one package as total and covered statement counts. Percent returns the ratio as a percentage, and returns 0 when there are no statements, which avoids dividing by zero.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Coverage.Percent"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "SectionInput carries the graph, the links, the page and heading level, and the package node, along with optional LLM judgments and coverage. Per its comments, test functions of the external _test package count as part of the package, nil judgments (--no-llm) are omitted, and nil coverage is omitted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#SectionInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "TestFuncs and Fakes select test function nodes and test double type nodes respectively. Both treat a declaration from the package or its external _test package as belonging to the package.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#TestFuncs",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Section returns nil when the package has no test functions, and uses heading level 2 when none is given. Otherwise it emits a heading, a count of test functions by kind, the coverage sentence if measured, and one table row per test function.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#kindCounts"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Each table row links the test function and the production functions it tests, and shows its kind, the case count for table-driven tests, whether it runs in parallel, and its testdata. The test function and the tested functions are recorded as the row's evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#codes",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#mdLink"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "After the table, Section adds a subsection for test doubles if any exist. It adds a cases-and-branches subsection only when judgments and a block converter are both supplied and at least one block results.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Section",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#Fakes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "fakeItem describes one test double with a source link, the file that defines or generated it when the file node is found, and the interfaces it implements. Interface names are qualified by package base name where declaration data is available, then sorted and deduplicated.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fakeItem"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/testdesign/section.go",
+      "text": "Small helpers handle formatting: code wraps text in backticks, using a double-backtick form if the text already contains one, and fact marks a block as fact-based with its evidence. ids extracts node IDs, which serve as evidence for the summary of test function counts.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/testdesign#code",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#fact",
+        "github.com/yito0000/repowiki/internal/generate/testdesign#ids"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1977,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12440,
+        "cache_creation_1h_input_tokens": 12440
+      },
+      "seconds": 11.791,
+      "reported_cost_usd": 0.069534,
+      "raw_blocks": 11
+    }
+  ]
+}

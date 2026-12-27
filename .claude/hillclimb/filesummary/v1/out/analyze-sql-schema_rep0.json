@@ -1,0 +1,127 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "138b0dc84807",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "This file turns a repository's migrations or schema definitions into graph nodes for tables, columns and indexes, plus foreign-key edges. It keeps an in-memory model of the table state, replays parsed DDL statements against it in order, and then writes the final state into the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "When no SQL source is found, Analyze builds tables from the struct tags (gorm, db) of Go types in the graph. In both cases it adds maps-to edges from ORM models and sqlc-generated types to tables, and foreign-key edges inferred from column names.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Each source gets its own model. If Options.Parser is nil, Analyze uses the PostgreSQL parser, but switches the whole source to the MySQL parser and MySQL semantics if any of its files looks like MySQL. A caller-supplied parser does not turn on the MySQL semantics.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Options"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The Result lists one Source per schema origin, with its applied files, the number of tables built, and the statements that could not be interpreted, each tagged with file and line. Files is empty for ORM models.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Result",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Source",
+        "github.com/yito0000/repowiki/internal/analyze/sql#SkippedAt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Applying statements is lenient. Alterations, index creations and comments that name an unknown table are ignored. A repeated CREATE TABLE is ignored with IF NOT EXISTS and otherwise replaces the earlier definition while keeping its original order. Dropping a table also removes its indexes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Tables are keyed by schema and name, and an unqualified name falls in the public schema. In MySQL sources, a foreign-key target without a schema instead refers to the referencing table's own schema, and column names are matched case-insensitively and normalized to their defined spelling.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#key",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.ref",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.col",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.canon"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "MySQL index names are unique only within a table and are case-insensitive. An unnamed index takes its first column's name (or functional_index for an expression), with a numeric suffix from _2 on collision. An unnamed PostgreSQL index gets a name built from the table name, column identifiers and an idx suffix.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.addIndex",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.indexKey",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply",
+        "github.com/yito0000/repowiki/internal/analyze/sql#identParts"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Alterations keep dependent definitions in step. Dropping a column removes the constraints that use it and clears a primary key containing it, and renaming a column updates the primary key and constraints. For MySQL, these changes also reach indexes, and renaming a column or table updates the foreign keys that reference it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.alter",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.renameColumn",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.eachIndex"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Emission adds table and column nodes in table creation order, then index nodes in sorted key order, then foreign-key edges. Primary-key columns are forced to NOT NULL. A foreign key without referenced columns uses the target's primary key, and edges are added only when both column nodes exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit",
+        "github.com/yito0000/repowiki/internal/analyze/sql#sortedIndexes"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2015,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 29686,
+        "cache_creation_1h_input_tokens": 29686
+      },
+      "seconds": 12.053,
+      "reported_cost_usd": 0.138898,
+      "raw_blocks": 9
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "06f1438d151f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "This file is the entry point of the acceptance-check command. It checks that approved acceptance tests are not changed by later commits, and it reports the result with an exit code.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#main"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "Approval is recorded with an Acceptance-Approved trailer, and pinned behavior tests use an Acceptance-Pinned trailer. Files touched by an approved commit cannot be changed later without a new approval.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "main reads commits from the base ref to HEAD, reads pinned commits from history, and runs Check on the combined list. It then reads changes, runs Verify on the plan from Plan, and prints every problem through report. Any failure to run exits with code 2.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned",
+        "github.com/yito0000/repowiki/scripts/acceptance#report"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "readCommits returns the non-merge commits from base to HEAD in oldest-first order. readPinned returns only the commits that carry the pinned trailer, and it keeps only test files from each of them, so that they serve only to freeze files.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "logCommits runs git log with a custom format that extracts the hash, subject, and both trailers. It parses each record, marks approval and pinning, lists the changed files of each commit, and filters with a caller-supplied predicate. git is a thin wrapper around exec.Command that wraps errors with the command's stderr.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "report writes each problem on its own line, then a summary line with the counts of commits, approved commits, and problems. It returns 1 when there are problems and 0 otherwise.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#report"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1111,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9065,
+        "cache_creation_1h_input_tokens": 9065
+      },
+      "seconds": 6.494,
+      "reported_cost_usd": 0.0023687,
+      "raw_blocks": 6
+    }
+  ]
+}

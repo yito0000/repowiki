@@ -1,0 +1,66 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "0756eb702a55",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "This file holds the table-driven test detection helpers. It recognizes tests that range over a slice, array, or map of structs and call t.Run in the loop body, and records the case count and each case's source literal.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTableLit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "detectTable collects literals assigned in the test function and the package-level test variables, then follows a range statement over a composite literal or identifier. A match requires a table-shaped literal and a t.Run call in the body. Helper functions that receive cases are deliberately not treated as tables, so the case count is not guessed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "pkgTables gathers package-level variables initialized with composite literals from _test.go files, so tables declared as package variables can be followed. Each case's source text is truncated to 400 bytes with an ellipsis when longer.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "fileSource reads a file's contents relative to the repository root and caches the result under a mutex so each file is read once. Files whose real path lies outside the root, such as symlinks pointing elsewhere, are not read and yield nil.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#fileSource"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 836,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9652,
+        "cache_creation_1h_input_tokens": 9652
+      },
+      "seconds": 7.438,
+      "reported_cost_usd": 0.0023486,
+      "raw_blocks": 4
+    }
+  ]
+}

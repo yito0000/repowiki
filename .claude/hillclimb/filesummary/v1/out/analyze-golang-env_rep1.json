@@ -1,0 +1,106 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "aef2cf291faf",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/env.go",
+      "text": "This file controls the environment and toolchain preconditions for analysis. It builds a fixed environment for go commands so that the user's settings do not change the output, and it detects toolchain or dependency problems early with actionable messages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#toolchainEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkToolchain",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGOROOT",
+        "github.com/yito0000/repowiki/internal/analyze/golang#isMissingDependency"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`toolchainEnv` drops the inherited GOTOOLCHAIN, GOPROXY, CGO_ENABLED, GOFLAGS, GOWORK, GOOS and GOARCH, matching keys case-insensitively through `isFixedKey`. It then sets them to fixed or caller-supplied values: a local toolchain, no module proxy, cgo disabled and empty flags. Other variables, such as the module cache location, are passed through.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#toolchainEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#isFixedKey"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`TestEnv` returns an environment for running commands on the analyzed repository, such as `go test`, with the same build configuration as the analysis.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#TestEnv"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`goworkValue` returns the path of `go.work` under the repository root if that file exists, and `off` otherwise. This keeps a workspace outside the repository from affecting the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#goworkValue"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`isMissingDependency` recognizes go command messages that indicate a dependency is unavailable by matching a fixed list of substrings. The file also defines `ErrMissingDependencies`, which tells the user to run `go mod download` first.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#isMissingDependency"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`checkGOROOT` compares the version in `$GOROOT/VERSION` with the version of the go command, because a mismatch produces compile errors in every standard library package that hide the cause. The check is skipped when GOROOT is unset or a version cannot be read or parsed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGOROOT"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`checkToolchain` fails when the `go` or `toolchain` line in `go.mod` requires a newer version than the local toolchain. It reports the required version instead of downloading it, and does nothing if the local version is not valid.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkToolchain"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "`checkGoLine` fails when the `go` line is newer than the Go version repowiki was built with. Type checking uses the `go/types` built into repowiki, so that version, not the local go command, sets the limit.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGoLine"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1455,
+        "cache_read_input_tokens": 16015,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.116,
+      "reported_cost_usd": 0.0175235,
+      "raw_blocks": 8
+    }
+  ]
+}

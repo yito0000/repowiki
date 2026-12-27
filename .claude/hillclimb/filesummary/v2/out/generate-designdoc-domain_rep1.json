@@ -1,0 +1,88 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the domain model page of the design doc. It selects the central domain types from the LLM-curated registry, draws them as a class diagram, and lists each type's package, definition, references, and matching table.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader returns the comment written at the top of domain.yaml, which tells users that edits to the file become the input of the next generation. DomainPath and DomainKey name the output page and the YAML key for the domain type list.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates chooses the candidate types the LLM may pick from. A type qualifies if it is referenced from two or more packages, has methods, or maps to a table. Generated and test files are excluded, and handler input/output types with I/O-style name suffixes are dropped. Results are ordered by reference count, then by ID.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#packageOfFile"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes turns the members listed in the domain registry into a deduplicated list of type or interface node IDs that exist in the graph. A nil registry yields nothing, and Domain returns nil when no types remain, so no page is produced.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "The class diagram orders types by how many domain-to-domain references they have and caps the drawn set at a limit, defaulting to 30. Types beyond the limit are listed below the diagram instead of being drawn. Relations are shown with arrows for field and method-signature references and a diamond for embedding.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainInput carries the graph, the registry, optional LLM-written descriptions per type, and callbacks that produce links to package and table pages. When a callback is nil, the corresponding links are left out, so the page can be built without them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.para"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2756,
+        "cache_read_input_tokens": 44617,
+        "cache_creation_input_tokens": 2115,
+        "cache_creation_1h_input_tokens": 2115
+      },
+      "seconds": 11.543,
+      "reported_cost_usd": 0.00224757,
+      "raw_blocks": 6
+    }
+  ]
+}

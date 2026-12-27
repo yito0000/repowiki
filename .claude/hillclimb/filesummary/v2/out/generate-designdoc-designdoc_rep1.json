@@ -1,0 +1,80 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "317658e7dceb",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "This file defines the Page type that holds a design-doc page as a list of blocks, plus the Links interface the renderer implements for relative page and source links.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The package comment says pages are assembled from the structure graph under design/ and returned as blocks, with fact checking and writing left to the render step.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The Page helper methods heading, header, row, item, and para append block values to the page. The fact helper sets each block's basis to fact and records its evidence node IDs, so every generated statement carries its sources.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.heading",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.header",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.row",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.item",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.para",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.fact"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The diagram method adds a Mermaid code block whose evidence is the IDs of the nodes drawn in it, and keeps the diagram value on the block as auxiliary data for later checks.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.diagram"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The code and codes helpers wrap text in Markdown backticks, using a double-backtick form when the text contains a backtick, and join lists in the language given by the i18n setting. The mdLink helper builds a Markdown link and escapes unbalanced square brackets in the link text.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#code",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#codes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#mdLink"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1019,
+        "cache_read_input_tokens": 18941,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.334,
+      "reported_cost_usd": 0.00077891,
+      "raw_blocks": 5
+    }
+  ]
+}

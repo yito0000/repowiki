@@ -1,0 +1,95 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "ac0011a8c47a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "This file reads Kubernetes manifests and kustomization files for the infra analyzer. It turns each YAML document that has apiVersion, kind and metadata.name into an infra resource node, and it models kustomize overlays as per-environment value differences.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/infra/kubernetes.go",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readDocs splits a multi-document YAML stream into manifests and stops at the first decoding error, keeping the documents read before it. Documents that fail to decode into the manifest shape are skipped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs",
+        "github.com/yito0000/repowiki/internal/analyze/infra#manifest"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readManifests builds a resource for each document with apiVersion, kind and metadata.name. Workload kinds take their labels from the pod template (CronJob from its job template), and the image and replicas are recorded as attributes. Services record their selector, type and ports, and Ingresses record their backend services and hosts.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels",
+        "github.com/yito0000/repowiki/internal/analyze/infra#firstImage",
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "ingressBackends collects the Service names an Ingress points to, from both the networking v1 and the older v1beta1 backend shapes, including the default backend and every rule path. The names are de-duplicated and sorted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends",
+        "github.com/yito0000/repowiki/internal/analyze/infra#asMap"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readKustomization reads the resources, bases and patch file paths of a kustomization. A directory that has no local bases is treated as a plain kustomization and returns no overlay. An overlay collects patch documents, replica counts and image rewrites, keyed by the directory name as the environment.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#kustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isKustomization"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "overlay.apply adds environment-specific replicas and image values to each base resource whose file directory the overlay covers. Values come from direct replica and image rewrites, from matching patch documents, and from the base image name. The results are stored in the resource's EnvValues.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.covers",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1406,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13185,
+        "cache_creation_1h_input_tokens": 13185
+      },
+      "seconds": 6.46,
+      "reported_cost_usd": 0.0033402000000000006,
+      "raw_blocks": 6
+    }
+  ]
+}

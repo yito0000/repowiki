@@ -1,0 +1,91 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "aef2cf291faf",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/env.go",
+      "text": "This file prepares the environment for the go list and go test commands that repowiki runs on a repository. It pins the variables that could change analysis output and checks that the local Go toolchain matches what the repository and repowiki expect.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/env.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang#TestEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#toolchainEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGOROOT",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkToolchain",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGoLine"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "toolchainEnv copies the caller's environment but drops the fixed keys GOTOOLCHAIN, GOPROXY, CGO_ENABLED, GOFLAGS, GOWORK, GOOS and GOARCH. It then sets them to fixed values such as GOTOOLCHAIN=local, GOPROXY=off and CGO_ENABLED=0, so results do not depend on the user's machine.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#toolchainEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#isFixedKey"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "TestEnv builds the same environment for running the target repository's own commands such as go test, using the target GOOS and GOARCH and the repository's go.work setting.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#TestEnv",
+        "github.com/yito0000/repowiki/internal/analyze/golang#goworkValue"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "checkGOROOT compares the version in the VERSION file of the GOROOT setting with the go command on PATH and returns an error on mismatch. The check is skipped when GOROOT is unset or the version cannot be read, because a mismatch would otherwise produce confusing compile errors on standard library packages.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGOROOT"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "checkToolchain and checkGoLine reject a repository whose go or toolchain line in go.mod is newer than the local Go toolchain or the Go version repowiki was built with. They return an error telling the user what to install or update, since repowiki does not download toolchains.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkToolchain",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGoLine"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/env.go",
+      "text": "The file also detects missing-dependency failures by matching known error message fragments, and exports the ErrMissingDependencies error that tells the user to run go mod download first. goworkValue returns the path of a go.work file at the repository root, or off when none exists.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#isMissingDependency",
+        "github.com/yito0000/repowiki/internal/analyze/golang#goworkValue"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1319,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13684,
+        "cache_creation_1h_input_tokens": 13684
+      },
+      "seconds": 6.084,
+      "reported_cost_usd": 0.0033965,
+      "raw_blocks": 6
+    }
+  ]
+}

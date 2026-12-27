@@ -1,0 +1,105 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "53a29ceb9af5",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "This file builds the database design page of the design document. It turns the table, column and index nodes in the graph into an ER diagram and table definitions, and it returns no page when the repository has no tables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "Database groups tables by schema source. With one source, everything goes on a single page. With several sources, an index page links to one page per source. The second return value lists the sources that were split into per-table pages, so they can be recorded.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dbSource",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "A source is split into per-table pages if it was recorded as split earlier, or if it has more than SplitTables (30) tables and the frozen flag is off. DecideSplit makes this decision on its own. It returns the sources to split and the sources it held back because of frozen.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Database",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "With several sources, each source gets a directory named from a slug of its ID. sourceSlug lowercases the ID and collapses non-alphanumeric runs into hyphens. uniqueSlug adds a numeric suffix when two slugs collide.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourceSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#uniqueSlug",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dbSource.tablePagePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "sourcePages writes the page for one source. It gives an intro that depends on the origin: migrations, a schema file or ORM models. It lists statements that could not be parsed, with source links and a cap on how many are shown. Then it adds the ER diagram and either inline table sections or an index table that links to per-table pages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#sourcePages",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#originLabel"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "erDiagram collects foreign-key relations and ranks tables by how many references they have. It draws only the top tables up to the limit, which defaults to DefaultMaxNodes, and lists the remaining tables below the diagram. Only key columns (PK and FK) appear as attributes. Inferred foreign keys are drawn dotted, and only when inference is enabled.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#erDiagram",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#foreignKeys",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#columnsOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/database.go",
+      "text": "tableSection writes one table's definition. It covers the defining source link, the comment, optional LLM-written descriptions, the Go types that map to the table, a column table, and a table of indexes and constraints. At level 0 it omits the heading, which is the per-table page case. Without LLM descriptions it shows only comments.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#tableSection",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#indexesOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#typeLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DatabaseInput"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1660,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 25787,
+        "cache_creation_1h_input_tokens": 25787
+      },
+      "seconds": 10.645,
+      "reported_cost_usd": 0.119752,
+      "raw_blocks": 7
+    }
+  ]
+}

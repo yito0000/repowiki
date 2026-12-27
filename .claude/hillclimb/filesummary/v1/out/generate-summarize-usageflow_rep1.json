@@ -1,0 +1,118 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "84ca806b6403",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "This file produces usage flows: the typical orders in which a user goes through several entry points of the application to get one thing done. It builds one prompt, asks the LLM once, validates the answer, and caches the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`UsageFlowCalls` reports at most one call, and none when there are fewer than two entry points, because a single entry point has no order to describe. `DescribeUsageFlows` returns an empty result in that case.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowCalls",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "The cache key covers the usage-flow kind, its template version, the page model, the common parts and the full prompt, so a change to any of these inputs regenerates the flows. A cached entry is used only if it still decodes against the current entry points and clues.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "If the monitor has already stopped, or the call fails with a rate-limit or credits error while the monitor is stopped, the work is counted in `Left` rather than as a failure. Other call, decode or cache-write errors are recorded in `Failed`.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`decodeUsageFlows` drops unknown clue IDs and any step that has no text or names an entry point that was not supplied. It keeps only flows with a title, a purpose and at least two steps, up to five of them. A title, purpose or step text longer than `llm.MaxTextLen` makes the whole response invalid.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`usageFlowSchema` limits the response to five flows with a fixed set of fields. It restricts entry and clue IDs to an enumeration only when the list is non-empty and within `llm.EnumLimit`.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowSchema"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`usageFlowPrompt` always lists every entry point, even past the input budget. It then adds clues from tests and documents, followed by the use case descriptions of the entry points, only while they fit, and states how many of each were omitted. It returns the IDs of the clues it included.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageClues"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`entryDescription` gets a one-line, human-written description of an entry point: a command's short text, the summary or description of an OpenAPI operation, or the `.proto` comment of the RPC that a gRPC service method implements.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#entryDescription"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "`blocksText` joins only the text of blocks, with whitespace normalized. It is meant for input where evidence IDs must not be used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#blocksText"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1681,
+        "cache_read_input_tokens": 26756,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 10.593,
+      "reported_cost_usd": 0.0208576,
+      "raw_blocks": 9
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "ad79b5bfe7de",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "This file writes the build-related parts of the build and deploy design page. It reports facts from Makefile targets, Dockerfile stages and GoReleaser settings. It also lists what each CI job builds and where it sends the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "internal/generate/designdoc/buildsteps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobOutputs writes a section for each job. It adds the LLM descriptions when an LLM block builder is set. For each step it lists the build nodes the step invokes, each with a linked label. It also parses the step's run commands. For make and docker commands it reports a note when the Makefile target or Dockerfile cannot be identified.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.item"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildSteps returns without output when there are no Makefile targets, Dockerfile stages or GoReleaser configs. Otherwise it writes a Makefile table for each file with target, prerequisites, recipe and calling jobs. It adds a flowchart of target dependencies when any exist. It sorts Dockerfile stages by file and in-file order, and shows their base image, copied stages and calling jobs. For final stages it also lists artifacts, ENTRYPOINT, CMD and EXPOSE. For each GoReleaser config it lists OS, architecture, binaries, formats and destinations.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildNodeLabel turns a Makefile target, Docker stage or GoReleaser node into a short label with a link to its definition. It falls back to the node ID for other kinds. jobCallers finds the jobs whose steps invoke a build node and returns their keys as a de-duplicated joined list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "destinationLabel maps a release destination kind, such as brew, docker or scoop, to a display name. It uses the raw kind when the kind is unknown and appends the target when one exists. filesOf returns the distinct definition files of nodes in first-seen order.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1315,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21186,
+        "cache_creation_1h_input_tokens": 21186
+      },
+      "seconds": 8.907,
+      "reported_cost_usd": 0.097898,
+      "raw_blocks": 5
+    }
+  ]
+}

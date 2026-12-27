@@ -1,0 +1,89 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "99f72da4d657",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "This file holds the data model and triage logic for the mutation-testing report produced by Gremlins. It reads the JSON report, reads a ledger of mutants accepted as surviving, and classifies each surviving mutant as open, accepted, not covered, or stale.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseReport",
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage",
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "A mutant is identified by a path, function, and mutation type plus a sequence number, without line numbers, so its ID survives edits outside the function. The file is named by the report's Gremlins output format and is written in Japanese comments.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.File"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Mutant exposes its source file and package directory by splitting the ID at the first colon, so package membership is derived from the ID rather than stored separately.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.File",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.Package"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseAccepted reads a tab-separated ledger of mutant ID and reason, skipping blank lines and comment lines. It rejects lines without a reason and duplicate IDs, so every accepted survivor must carry a documented justification.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Triage sorts surviving mutants that are not in the ledger into Open, counts ledger-accepted survivors, and tallies NOT COVERED mutants per package. It only reports a ledger entry as Stale when its package ran in this report and the entry was killed or is missing, because timed-out mutants may return to Lived later.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage",
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Packages are decided from the mutants present in the report, not from the directories passed on the command line, since Gremlins also reports mutants in untested child packages. The NotCovered count is kept separately because packages whose tests live elsewhere can have no Open items while still having real gaps.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage",
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1187,
+        "cache_read_input_tokens": 7307,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.781,
+      "reported_cost_usd": 0.0007465699999999999,
+      "raw_blocks": 6
+    }
+  ]
+}

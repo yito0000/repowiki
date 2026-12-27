@@ -1,0 +1,98 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "8144e694578a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "This file decides which graph nodes the user-facing feature reference covers, and it loads and expands the features.yaml registry that groups them. The targets are entry points, configuration keys and public API declarations.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#Load",
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand",
+        "internal/generate/reference/targets.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Targets collects the IDs of CLI commands, flags, HTTP endpoints, gRPC services and config keys. It adds every node that IsPublicAPI accepts and returns the IDs sorted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "IsPublicAPI accepts only exported functions, types and interfaces. They must sit in a package that is not main, not an external test package and not under internal, and in a file that is neither a test nor generated. Methods are left out because they are reached through their types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI",
+        "github.com/yito0000/repowiki/internal/generate/reference#isAPIPackage",
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "isTestOrGenerated looks up the file node and checks its test and generated flags. If the file is not in the graph, it falls back to checking for a _test.go suffix.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Load reads features.yaml through the shared registry loader, using the features key and the allowed node kinds. Those kinds cover entry points, config keys, functions, types, interfaces and packages.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Load"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Expand turns package IDs in members and excluded into the public API declarations of those packages. It drops members missing from the graph and removes features left with no members. The caller is responsible for warning about the removed features.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Header returns the localized comment placed at the top of features.yaml. It explains that edits feed the next generation, that slug becomes the page URL, and that excluded nodes are not reported by check.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Header"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1204,
+        "cache_read_input_tokens": 8292,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 8.062,
+      "reported_cost_usd": 0.0143852,
+      "raw_blocks": 7
+    }
+  ]
+}

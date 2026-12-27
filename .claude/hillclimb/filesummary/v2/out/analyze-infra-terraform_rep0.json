@@ -1,0 +1,130 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "f92609a0b78c",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "terraform.go reads one Terraform module directory, parsing its .tf and .tfvars files into infra resource nodes, module call nodes, and per-environment attribute values and presence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "resource and data blocks become infra resource nodes. Their literal scalar attributes are recorded, while meta-arguments such as count, for_each, depends_on, provider, and lifecycle are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfResource"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "module blocks with a remote source become module call nodes that keep the source and version. Local sources starting with ./ or ../ are skipped, because those directories are read as modules of their own.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isLocalSource"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "terraform.tfvars and *.auto.tfvars in the module directory form a base layer shared by all environments. Other .tfvars files define an environment, named by the file name or, for terraform.tfvars in a subdirectory, by the parent directory name.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "varsFor builds the variable values for an environment by layering variable defaults, then the base tfvars, then the environment's own tfvars, with later layers overriding earlier ones.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.varsFor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "evaluate resolves attributes that use var.* into a value for each environment. It also determines, per environment, whether a resource that uses count or for_each is present and whether it can have multiple instances, marking it undetermined when the value cannot be known.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.evaluate",
+        "github.com/yito0000/repowiki/internal/analyze/infra#usesVar",
+        "github.com/yito0000/repowiki/internal/analyze/infra#evalWith"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "countOf interprets a count value as present when greater than zero and multiple when greater than one. For for_each it treats any iterable with elements as present and multiple. Null, unknown, or non-iterable values are reported as not known.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#countOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "references collects the resource, data source, and module addresses used in a block's expressions, including nested blocks. traversalAddress maps references to var, local, each, count, path, terraform, and self to no address.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#references",
+        "github.com/yito0000/repowiki/internal/analyze/infra#traversalAddress"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "evalWith evaluates an expression with the variables exposed under a var object, and fails if evaluation errors or the result is not wholly known. scalarString turns strings, numbers, and booleans into text, and lists, tuples, and sets into JSON when the result is 200 bytes or less.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#evalWith",
+        "github.com/yito0000/repowiki/internal/analyze/infra#scalarString"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Files that fail to parse are reported through the warn callback and skipped. Files that resolve outside the repository are silently skipped, and the warning is left to the caller.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2667,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13576,
+        "cache_creation_1h_input_tokens": 13576
+      },
+      "seconds": 13.949,
+      "reported_cost_usd": 0.0040489,
+      "raw_blocks": 10
+    }
+  ]
+}

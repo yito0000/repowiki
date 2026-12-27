@@ -1,0 +1,78 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "cd9415267af2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/evidence.go",
+      "text": "This file defines the data model for the evidence record that the renderer writes next to the generated wiki pages as .evidence.json. The record lists, for each block of each page, which graph nodes support it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref",
+        "internal/output/render/evidence.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Evidence holds the file format version, the repowiki and Go versions, an optional language code and the list of block records. When the language is empty, the file was written by an older version that did not record it, and that version wrote Japanese.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence",
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Lang"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "An EvidenceBlock is identified by its page path and the hash of its text. It stores the basis and a list of Ref values. Each Ref names a node ID and the version, file and line recorded when the page was generated.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#EvidenceBlock",
+        "github.com/yito0000/repowiki/internal/output/render#Ref"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Marshal produces deterministic output. It sorts blocks by page path, then by text hash, then by their serialized form as a tie-breaker. It turns a nil block list into an empty array and writes indented JSON without HTML escaping.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Marshal"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/output/render/evidence.go",
+      "text": "Pages returns the sorted, de-duplicated paths of recorded pages that end in .md. ReadEvidence loads and parses the JSON file. A missing file yields an error that wraps os.ErrNotExist, and a parse failure is wrapped with the path.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#Evidence.Pages",
+        "github.com/yito0000/repowiki/internal/output/render#ReadEvidence"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 946,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 14560,
+        "cache_creation_1h_input_tokens": 14560
+      },
+      "seconds": 6.976,
+      "reported_cost_usd": 0.067704,
+      "raw_blocks": 5
+    }
+  ]
+}

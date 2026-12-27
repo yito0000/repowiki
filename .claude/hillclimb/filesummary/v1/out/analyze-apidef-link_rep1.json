@@ -1,0 +1,113 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "This file connects API definitions to the implementation side of the graph. It adds specifies edges from OpenAPI operations to endpoints, and from .proto methods to gRPC services.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "NormalizePath makes paths comparable while ignoring differences in parameter names and trailing slashes. It replaces each parameter with {} and trims trailing slashes from paths longer than one character.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "The recognized parameter notations are {id}, :id, {id...}, chi's {id:[0-9]+}, and the gin and echo wildcard *filepath. An unnamed *, the notation for prefix registration, is not treated as a parameter.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Link matches an operation to endpoints with the same method and normalized path. An endpoint whose method is ANY is linked to operations of any method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "An RPC method is linked to every service node whose name equals the method's service name. The .proto package is not compared, so services that share a name are all linked. Nodes whose data is not of the expected type are skipped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "This file turns the service methods declared in a .proto file into RPC method nodes. It does not follow imports or resolve types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "Each node is named Service.Method and located at the RPC's line. Its data records the file, package, service, method, request and response type names, streaming flags, and the trimmed comment if there is one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "The package name is assigned to all nodes after the walk, so the value is the same even when the package statement follows a service.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "The returned nodes are sorted by ID. A parse failure is returned as an error with no nodes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1276,
+        "cache_read_input_tokens": 9449,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 8.128,
+      "reported_cost_usd": 0.0150769,
+      "raw_blocks": 9
+    }
+  ]
+}

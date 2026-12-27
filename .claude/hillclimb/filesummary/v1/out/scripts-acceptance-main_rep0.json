@@ -1,0 +1,132 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "06f1438d151f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/main.go",
+      "text": "The acceptance command checks that later commits have not changed acceptance tests that a human already approved. Its entry point runs both a static check over commit history and a test-execution verification, then reports any problems.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#Check",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "Acceptance tests are written in a separate commit before the implementation, and a human reviews only that commit. Approval is recorded with the `Acceptance-Approved` trailer. Files touched by an approved commit must not change in later commits unless a human approves the fix again with the same trailer.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "Test functions added by an approved commit must fail at that commit and pass at HEAD, because a test that already passes is no evidence that it was written before the implementation. In a package where a re-approving commit deletes previously approved tests, the added tests are treated as replacements and are not run at approval time.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "The `Acceptance-Pinned` trailer approves tests that fix current behavior, and these need not fail at approval. Files they touch stay frozen even if approved before the base, for commits in any pull request. Tests approved with `Acceptance-Approved` are frozen only within the same pull request.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "The command examines non-merge commits from `-base` (default `main`) to HEAD, oldest first. It exits with 0 when there are no problems, 1 when there are problems, and 2 when it cannot run.",
+      "basis": "doc",
+      "evidence": [
+        "scripts/acceptance/main.go",
+        "github.com/yito0000/repowiki/scripts/acceptance#main"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "`main` rejects positional arguments, then passes the pinned history commits followed by the range commits to `Check`. Only the range commits are read into changes, planned and verified, and problems from both stages are reported together.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#main",
+        "github.com/yito0000/repowiki/scripts/acceptance#Check",
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "`report` prints each problem, then a summary line counting commits, approved commits and problems. It returns 1 if there is any problem and 0 otherwise.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#report"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "`readPinned` collects the commits carrying `Acceptance-Pinned` in the history up to the base and narrows their file lists to test files. These history commits serve only to start the freeze, and their own problems are not examined.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readPinned",
+        "github.com/yito0000/repowiki/scripts/acceptance#isTest"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "`logCommits` parses `git log` output using NUL and record-separator bytes and fails if a record does not have four fields. A pinned commit also counts as approved. For each commit the caller keeps, it lists the touched files with `git diff-tree`, with rename detection disabled.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#logCommits"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "scripts/acceptance/main.go",
+      "text": "`git` runs a git command and returns its standard output. On failure the error includes the arguments and, when git exits unsuccessfully, its standard error.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1735,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11737,
+        "cache_creation_1h_input_tokens": 11737
+      },
+      "seconds": 10.604,
+      "reported_cost_usd": 0.064302,
+      "raw_blocks": 10
+    }
+  ]
+}

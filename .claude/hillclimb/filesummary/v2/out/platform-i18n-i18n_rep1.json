@@ -1,0 +1,107 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "334bda062045",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "This file defines the Lang type and the helpers that choose fixed wiki text in Japanese or English. Japanese keeps the literal key, while English looks the key up in a translation table.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/i18n/i18n.go",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "The package covers only the fixed text that repowiki writes itself, such as headings, table column names, badges, and HTML labels. LLM-written body text and CLI logs and errors are out of scope.",
+      "basis": "doc",
+      "evidence": [
+        "internal/platform/i18n/i18n.go",
+        "github.com/yito0000/repowiki/internal/platform/i18n"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Of maps a configured language string to Ja or En. Values starting with ja, ja-, or ja_ in any letter case select Japanese, and everything else, including an empty value, selects English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Of"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "T returns the Japanese key unchanged for Japanese and looks up the English translation otherwise. Plural does the same using a separate plural translation table, for nouns used as section headings or as counted column names.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Plural"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "F applies a format string with arguments. In Japanese it passes the format directly to Sprintf so go vet's printf checks still apply; in English it formats the translated string, and translations can use numbered argument indexes to reorder words.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.F"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Join and Sentences handle language-specific separators. Join uses a Japanese comma in Japanese and a comma with a space in English, while Sentences joins with no separator in Japanese and with a space in English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Join",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Sentences"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "lookup panics when a Japanese key has no English translation. The comment says this is deliberate, so a page with mixed-language text is never written silently.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "The comments say the Japanese key must be a string literal so that a coverage test (coverage_test.go) can check for missing translations. The English tables themselves live in a separate en.go file, which this file does not contain.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "internal/platform/i18n/i18n.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1306,
+        "cache_read_input_tokens": 5932,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 6.556,
+      "reported_cost_usd": 0.00079232,
+      "raw_blocks": 8
+    }
+  ]
+}

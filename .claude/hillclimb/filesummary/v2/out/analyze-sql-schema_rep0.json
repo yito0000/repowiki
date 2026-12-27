@@ -1,0 +1,100 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "138b0dc84807",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "schema.go is the entry point of the SQL schema analysis. Analyze reads migration or schema sources, replays their statements into an in-memory model, and adds table, column, index, and foreign-key nodes and edges to the structural graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "When no SQL sources are found, Analyze falls back to building tables from ORM struct tags already in the graph, and then links ORM types to tables and infers foreign keys from column names.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#ormTables",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mapTypes",
+        "github.com/yito0000/repowiki/internal/analyze/sql#inferForeignKeys"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Each source is parsed with a DDL parser. Options.Parser can be set explicitly; otherwise the parser defaults to PostgreSQL and switches to MySQL when any file in the source looks like MySQL. The result records per-source table counts and skipped statements with file and line.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Options",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Source",
+        "github.com/yito0000/repowiki/internal/analyze/sql#SkippedAt",
+        "github.com/yito0000/repowiki/internal/analyze/sql#isMySQL",
+        "github.com/yito0000/repowiki/internal/analyze/sql#PGParser",
+        "github.com/yito0000/repowiki/internal/analyze/sql#MySQLParser"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The model applies statements in order: CREATE TABLE, ALTER TABLE, CREATE INDEX, DROP TABLE, DROP INDEX, and COMMENT. Each ALTER action is handled by model.alter, which covers column add, drop, modify, rename, constraint changes, and table rename. Table, column, and index names are canonicalized case-insensitively for MySQL.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.alter",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.canon",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.renameColumn"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "MySQL index names are scoped per table and compared case-insensitively. Unnamed MySQL indexes take the first column's name, with a numeric suffix on collision. Dropping a column also removes it from indexes, and an index left with no columns is deleted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.addIndex",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.indexKey",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.eachIndex",
+        "github.com/yito0000/repowiki/internal/analyze/sql#IndexDef"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "model.emit writes the final state into the graph: tables first, then columns as contained children, then indexes, and finally foreign-key edges that connect referencing columns to referenced columns. Foreign-key edges are skipped when either endpoint column is missing from the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit",
+        "github.com/yito0000/repowiki/internal/analyze/sql#fkConstraint",
+        "github.com/yito0000/repowiki/internal/analyze/sql#sortedIndexes"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1606,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 27015,
+        "cache_creation_1h_input_tokens": 27015
+      },
+      "seconds": 7.048,
+      "reported_cost_usd": 0.0062062,
+      "raw_blocks": 6
+    }
+  ]
+}

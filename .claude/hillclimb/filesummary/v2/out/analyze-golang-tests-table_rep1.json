@@ -1,0 +1,78 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "0756eb702a55",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "This file holds the table-driven test detection helpers. It finds struct, array, or map literals that a test function ranges over and calls t.Run on, and records the case count and case source for each such test.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#isTableLit",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "detectTable first collects literals assigned to local variables in the test function, then inspects each range statement. When the ranged value is a table literal and the loop body calls t.Run, it marks the test as a table test and stores the element count and each element's source text.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#callsRun"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "Table literals can also be package-level variables in _test.go files. pkgTables gathers these, and detectTable falls back to them when a ranged identifier is not assigned locally. This covers the common standard-library style of declaring a test table as a package variable.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#pkgTables",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "Cases passed to helper functions are not detected, so the number of cases is never guessed for such tests. Each case literal is cut to a fixed maximum length, with an ellipsis appended when truncated, to keep stored data bounded.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#detectTable",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#source"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/tests/table.go",
+      "text": "fileSource reads a source file relative to the repository root and caches the bytes under a mutex, so each file is read once. Files whose real path lies outside the root, such as symbolic links pointing elsewhere, are not read and yield nil.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#fileSource",
+        "github.com/yito0000/repowiki/internal/analyze/golang/tests#objOf"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1040,
+        "cache_read_input_tokens": 9254,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.511,
+      "reported_cost_usd": 0.00069254,
+      "raw_blocks": 5
+    }
+  ]
+}

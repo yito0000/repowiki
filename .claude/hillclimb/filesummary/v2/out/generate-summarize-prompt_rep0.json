@@ -1,0 +1,122 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "e668dd2a7462",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "This file builds the prompts that the summarizer sends to the LLM for file, package, and Go module summaries. Each prompt states the task, lists the declarations and the lower-level summaries it may use, and says which evidence IDs are allowed.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "Every prompt starts with a shared header. It asks for JSON output with blocks, limits the sections and evidence IDs, requires the output language, and carries the project's style instructions when they exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.header",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#LanguageName"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "Repository text is wrapped in delimiters whose names include a hash of the content. The content cannot close its own delimiter, and the header tells the model to treat that text only as material to describe.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInputIfAny"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "Module prompts are reduced in stages when the estimated input is above the budget. The stages are the full list of uses and calls, per-package-pair aggregates with examples, package summaries cut to their overview sections, and finally only the largest pairs. The reduction is logged when it happens.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePromptAt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pairsOf"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "Input size is estimated from the byte length of the prompt, divided by three. The divisor is small on purpose, because identifier-heavy text tokenizes into more tokens than plain prose, so the estimate errs on the high side.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "moduleRefs and moduleCalls collect the cross-package evidence for a module. moduleRefs finds declarations that are used from another package in the same module, and moduleCalls finds direct calls between packages, skipping candidate calls.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleRefs",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleCalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "pairsOf groups uses and calls by source and target package, sorts the pairs, and keeps at most three example IDs per pair. This gives a compact view of how packages depend on each other when the full list is too large.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#pairsOf",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pkgPair"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The package prompt includes the package doc comment, its declarations, the summaries of its files, and the summaries of the packages it imports. Summaries that are missing are named in the prompt with an instruction not to guess their contents. Every ID that appears is added to the allowed list.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "The file prompt reads each source file from the repository root and lists the declarations it contains. The source is wrapped as repository input, so the model sees the code only as material to describe.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2923,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 26975,
+        "cache_creation_1h_input_tokens": 26975
+      },
+      "seconds": 14.63,
+      "reported_cost_usd": 0.0068567,
+      "raw_blocks": 9
+    }
+  ]
+}

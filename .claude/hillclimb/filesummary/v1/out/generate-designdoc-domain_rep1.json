@@ -1,0 +1,109 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "c0a4f32518d8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "This file builds the \"Domain model\" design page. It picks candidate domain types statically from the graph, reads back the chosen types from a registry, and renders them as a class diagram followed by a section for each type.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainCandidates returns types in the repository that are referenced from two or more packages, have methods, or are mapped to a table. They are ordered by reference count, then by ID.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Types in generated code and test files are left out of the candidates. So are types treated as handler input or output: not mapped to a table, located in the same file as a handler, and named with a suffix such as Request, Response or DTO.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainCandidates",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#hasIOSuffix",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "testOrGenerated relies on the flags of the file node in the graph. When the graph has no node for the file, it only checks for the _test.go suffix.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#testOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainHeader returns the comment written at the top of domain.yaml. It says that edits become input to the next generation, that members may hold only type node IDs, and that types listed in excluded are not passed to the LLM as candidates.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainHeader"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "DomainTypes returns the registry members that exist in the graph as a type or interface, without duplicates and in registry order. It returns nothing when the registry is nil.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainTypes"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Domain returns nil when there are no domain types. Otherwise the class diagram holds the types with the most references among domain types, up to MaxNodes (30 if unset), and any remaining types are listed as text below it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/domain.go",
+      "text": "Each type section, sorted by node ID, shows the package when known and a source link for the definition. It adds LLM descriptions, referenced domain types and links to mapped tables when the corresponding data and callbacks are available.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Domain",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#DomainInput",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#dedupStrings"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1428,
+        "cache_read_input_tokens": 24838,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 9.319,
+      "reported_cost_usd": 0.018135800000000004,
+      "raw_blocks": 8
+    }
+  ]
+}

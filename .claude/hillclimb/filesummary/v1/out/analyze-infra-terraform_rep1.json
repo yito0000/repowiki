@@ -1,0 +1,121 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "f92609a0b78c",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "This file reads one Terraform module directory, meaning its .tf and .tfvars files, into an in-memory model of resources, external module calls and variable values. It then works out how resource attributes and presence differ between environments.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.evaluate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Files that point outside the repository are skipped silently here, and a file with HCL parse errors is skipped with a warning. Other read errors abort the module.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Resource and data blocks become resource nodes, with data sources addressed under a \"data.\" prefix. Only attributes that evaluate without variables to a representable value are recorded as static attributes, and meta arguments such as count, for_each and provider are left out.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#scalarString"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "A module block with a local source (starting with ./ or ../) produces no module-call node, because that directory is read and expanded as a separate module. Other module blocks are recorded with their source and version.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#isLocalSource"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Values from terraform.tfvars and *.auto.tfvars in the module directory form a base that applies to every environment. Any other tfvars file defines an environment named after the file, or after its parent directory when the file is terraform.tfvars. Variables resolve as defaults, then base, then environment values.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readTerraform",
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.varsFor"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "References are collected from every expression in a resource body, including nested blocks, and turned into resource, data source or module addresses. Roots such as var, local, each and count are ignored.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#references",
+        "github.com/yito0000/repowiki/internal/analyze/infra#traversalAddress"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "For attributes that use variables, the value is evaluated once per environment and recorded only when it is fully known. The evaluation context supplies only var, so expressions that depend on anything else yield no value.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.evaluate",
+        "github.com/yito0000/repowiki/internal/analyze/infra#evalWith",
+        "github.com/yito0000/repowiki/internal/analyze/infra#usesVar"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "count and for_each determine whether a resource is present and whether it can have multiple instances. A for_each resource is always treated as multiple. If the value cannot be determined, the resource is marked undetermined, and per-environment presence is recorded only when the expression uses variables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#tfModule.evaluate",
+        "github.com/yito0000/repowiki/internal/analyze/infra#countOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/terraform.go",
+      "text": "Strings, numbers and booleans are rendered as text. Lists, tuples and sets are rendered as JSON only when the result is at most 200 bytes, and maps and objects are not rendered, although the function's comment mentions maps.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#scalarString"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1690,
+        "cache_read_input_tokens": 15906,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 10.363,
+      "reported_cost_usd": 0.019862600000000005,
+      "raw_blocks": 9
+    }
+  ]
+}

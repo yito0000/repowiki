@@ -1,0 +1,98 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "99f72da4d657",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "This file triages mutation-testing results from Gremlins. It reads the JSON report, reads a ledger of accepted surviving mutants, and sorts each mutant into open, accepted, not covered, or stale.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseReport",
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/mutation/triage.go",
+      "text": "The Mutant type describes one mutant from the Gremlins report. Its ID combines the file path, function, and mutation type with a sequence number, and omits line numbers so that edits outside a function do not change it.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Mutant.File returns the module-root file path taken from the ID, and Mutant.Package returns the directory of that file. Triage uses the package to decide which packages were actually run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.File",
+        "github.com/yito0000/repowiki/scripts/mutation#Mutant.Package",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "ParseAccepted reads the ledger as lines of an ID, a tab, and a reason. Blank lines and lines starting with # are skipped, and a line without a reason or a duplicate ID is an error.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#ParseAccepted"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Result separates surviving mutants that are still open from accepted ones, counts not-covered mutants per package, and lists stale ledger entries. A mutant with a timeout or other undecided status is not marked stale, because it may return to lived in a later run.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Result",
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Triage decides stale entries from the packages that appear in the report rather than from the directories passed on the command line. The reason given is that Gremlins also reports mutants from child packages without tests, so the report is the reliable source for which packages ran.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "scripts/mutation/triage.go",
+      "text": "Open mutants are sorted by file, line, and column so output is stable. Stale IDs are sorted as strings.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/mutation#Triage",
+        "github.com/yito0000/repowiki/scripts/mutation#Result"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1212,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 7706,
+        "cache_creation_1h_input_tokens": 7706
+      },
+      "seconds": 5.863,
+      "reported_cost_usd": 0.0021474000000000003,
+      "raw_blocks": 7
+    }
+  ]
+}

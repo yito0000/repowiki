@@ -1,0 +1,87 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "45f073435c86",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/files.go",
+      "text": "This file builds the per-file facts that the Go analyzer stores in the graph. It parses a Go source file's syntax tree and records its build constraint, go:generate directives, generated-code status, and imports.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/files.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "fileData takes an already-parsed AST and fills a graph FileData record. It collects the //go:build line, //go:generate commands with their line numbers, and the import paths, skipping the pseudo-import \"C\".",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#appendUnique"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "For files that ast.IsGenerated reports as generated, fileData scans header comments before the package clause. It takes the generator tool name from a 'Code generated ... DO NOT EDIT.' line and the origin from 'source:' lines.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "generatorName extracts a tool name from the text after 'Code generated'. It skips a leading 'by ', trims quotes and punctuation, and keeps only the last path segment, so values like protoc-gen-go or stringer come out clean.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#generatorName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "excludedFileData handles files left out of the build. It parses only imports and comments: a file importing \"C\" is marked as cgo-excluded, and any other file is marked as excluded by build constraints. It still records the build constraint line.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/files.go",
+      "text": "If parsing fails in excludedFileData, the function returns the default build-constraint exclusion without further detail. appendUnique is a small helper that appends a string only when it is not already present, which keeps import lists free of duplicates.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#appendUnique"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1094,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 12942,
+        "cache_creation_1h_input_tokens": 12942
+      },
+      "seconds": 6.972,
+      "reported_cost_usd": 0.0031356,
+      "raw_blocks": 6
+    }
+  ]
+}

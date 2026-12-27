@@ -1,0 +1,100 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "7752513a58aa",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "ci.go is the entry point of the CI analysis package. Analyze reads the build configuration files first, then the GitHub Actions workflow files, and finally links workflow steps to the build configurations they invoke, adding the results to the repository graph.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "The package stores CI results in a CI-system-independent graph shape, so the GitHub Actions specific parsing stays confined to the workflow file reading code.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Workflow files are read from the workflows directory, sorted by name, and only .yml and .yaml files are considered. Files that resolve outside the repository are skipped silently, while other read errors stop the analysis.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#analyzeWorkflows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "A workflow file is added to the graph all-or-nothing: its nodes and edges are built first, and only if the parse succeeds are they inserted. A file that fails to parse is reported through the warning callback and skipped, and the other files continue to be analyzed.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#addWorkflow",
+        "github.com/yito0000/repowiki/internal/analyze/ci#workflow"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "parseGitHubActions maps each workflow to a workflow node, each job to a job node contained by it, and each step to a step node contained by its job. It also records needs relations between jobs and warns about references to unknown jobs. Trigger events are taken from the on key, which may be a string, a list, or a mapping.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#parseGitHubActions",
+        "github.com/yito0000/repowiki/internal/analyze/ci#triggers"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Step uses values are split into an action name and a version at the last @, while docker:// references and local ./ actions are kept whole without a version. Step display names fall back from name to uses to the first line of run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#splitUses",
+        "github.com/yito0000/repowiki/internal/analyze/ci#stepName"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/ci/ci.go",
+      "text": "Helper functions read the YAML node tree: lookup finds a mapping value by key, stringList and scalarOrList accept either a scalar or a sequence, and endLine computes the last source line of a node, including multi-line literal and folded blocks.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/ci#lookup",
+        "github.com/yito0000/repowiki/internal/analyze/ci#stringList",
+        "github.com/yito0000/repowiki/internal/analyze/ci#scalarOrList",
+        "github.com/yito0000/repowiki/internal/analyze/ci#endLine"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1391,
+        "cache_read_input_tokens": 13036,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 6.685,
+      "reported_cost_usd": 0.0009058600000000001,
+      "raw_blocks": 7
+    }
+  ]
+}

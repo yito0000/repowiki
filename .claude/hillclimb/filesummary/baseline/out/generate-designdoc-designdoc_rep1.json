@@ -1,0 +1,93 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "317658e7dceb",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "This file is the shared base of the designdoc package. It defines the Page type, which holds a page's output path and an ordered list of blocks. It also defines the Links interface and small helpers for building Markdown text. Page builders in the package use these to assemble design pages from the structure graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links",
+        "internal/generate/designdoc/designdoc.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The package comment says pages are returned as sequences of blocks. Checking the evidence and writing the output are left to the render step.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page",
+        "internal/generate/designdoc/designdoc.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "Links is an interface that the render step implements. It produces a relative link from one page to another page, produces a relative link from a page to a source file at a line, and reports the language used for fixed wording. Builders use it so they don't have to compute paths themselves.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Links",
+        "internal/generate/designdoc/designdoc.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "Page has unexported helper methods that append blocks. heading and header add a heading and a table header row without evidence. para, row and item add a paragraph, a table row and a list item as fact blocks with the given evidence IDs. All three go through fact, which sets the block's basis to fact and attaches the evidence.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.heading",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.header",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.fact",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.para",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.row",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.item"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The diagram method adds a mermaid code block. Its text is the diagram's source, and the diagram value is kept on the block as auxiliary data. The evidence is the IDs of the nodes drawn in the diagram.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#Page.diagram"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/designdoc/designdoc.go",
+      "text": "The text helpers format inline Markdown. code wraps a string in backticks, using double backticks with padding when the string already contains a backtick. codes applies code to each string and joins the results in the given language. mdLink builds a Markdown link and escapes square brackets in the text when they are unbalanced.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#code",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#codes",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#mdLink"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1307,
+        "cache_read_input_tokens": 18138,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 8.699,
+      "reported_cost_usd": 0.016399800000000003,
+      "raw_blocks": 6
+    }
+  ]
+}

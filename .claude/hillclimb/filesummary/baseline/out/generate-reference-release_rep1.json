@@ -1,0 +1,84 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "befac421dcd8",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/release.go",
+      "text": "release.go decides how the reference documentation is divided across modules. It uses module and tag nodes in the graph to choose between a single reference and one reference per module. It also maps nodes and features to the module they belong to.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/generate/reference/release.go",
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit",
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "Split is the result of the split decision. ByModule means the reference is split per module. Undetermined means there are several modules but no tags, so the decision could not be made.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Split"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "DecideSplit determines the release unit from tags. If a previous split was recorded and there are several modules, it always splits. With one module or none it does not split. With several modules and no tags it does not split by module and sets Undetermined.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "For each module, DecideSplit finds the highest valid semver tag. It uses the module directory as a tag prefix and ignores tags with extra path separators or invalid versions. If those latest tags all share the same version and commit, the modules count as one release. Otherwise it splits by module. If no module has a usable tag, the result is Undetermined.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#DecideSplit"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "ModuleOf returns the module path a node belongs to. Declarations and packages take the module of their package. Other nodes get the module whose directory most deeply contains the node's source file, with the root module as the fallback.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#ModuleOf"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/reference/release.go",
+      "text": "moduleOfUnit returns the module that holds the most members of a feature. Ties go to the path that sorts first.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#moduleOfUnit"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 1943,
+        "cache_read_input_tokens": 15900,
+        "cache_creation_input_tokens": 1491,
+        "cache_creation_1h_input_tokens": 1491
+      },
+      "seconds": 12.554,
+      "reported_cost_usd": 0.026992000000000002,
+      "raw_blocks": 6
+    }
+  ]
+}

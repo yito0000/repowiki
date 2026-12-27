@@ -1,0 +1,113 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "138b0dc84807",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "schema.go is the core of the SQL analyzer: it replays parsed DDL statements in order against an in-memory model of tables, columns, and indexes, then writes the result into the repository graph as table, column, and index nodes with foreign-key edges.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/sql/schema.go",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Analyze is the entry point. It finds migration sources, picks a parser per source (PostgreSQL by default, MySQL when the files look like MySQL), and falls back to ORM struct tags when no SQL is found.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Options",
+        "github.com/yito0000/repowiki/internal/analyze/sql#isMySQL",
+        "github.com/yito0000/repowiki/internal/analyze/sql#ormTables"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Analyze replays each statement of a source file by file, then calls emit. If no migration sources exist, it reads ORM tables from the graph, then applies type mapping and foreign-key inference to the whole graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#findSources",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mapTypes",
+        "github.com/yito0000/repowiki/internal/analyze/sql#inferForeignKeys"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The model keeps tables keyed by schema and name, with a declared order, and a separate index map. For MySQL, index keys include the table name and are case-insensitive, and column names are matched case-insensitively. Dropped tables take their indexes with them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.indexKey",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.col",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "ALTER TABLE actions are applied to the model rather than the graph. They cover adding, dropping, modifying, and renaming columns, constraints, and indexes, and MySQL-specific rules such as removing dropped columns from indexes and renaming references in other tables.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.alter",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.renameColumn",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.eachIndex"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Column placement honors FIRST and AFTER clauses, and index names are generated when missing: MySQL uses the first column name with numeric suffixes for collisions, and PostgreSQL uses table_columns_idx. Functional indexes without a plain leading column get a fallback name.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.place",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.addIndex",
+        "github.com/yito0000/repowiki/internal/analyze/sql#identParts",
+        "github.com/yito0000/repowiki/internal/analyze/sql#indexColumn"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "emit writes table nodes with their columns (contained by the table) and index nodes, using deterministic ordering. It adds foreign-key edges only when both the referencing and referenced column nodes exist, so dangling references are skipped silently.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit",
+        "github.com/yito0000/repowiki/internal/analyze/sql#sortedIndexes",
+        "github.com/yito0000/repowiki/internal/analyze/sql#fkConstraint"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1786,
+        "cache_read_input_tokens": 26616,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 7.84,
+      "reported_cost_usd": 0.0012391600000000002,
+      "raw_blocks": 7
+    }
+  ]
+}

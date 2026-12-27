@@ -1,0 +1,127 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "ac0011a8c47a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "This file reads Kubernetes manifests and turns each resource into an infrastructure graph node. It also reads kustomization files, so that values an overlay changes can be recorded per environment on the base resources.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readDocs decodes a multi-document YAML stream and records a line number for each document. It stops at the first YAML decoding error and returns what it has read so far. A document that parses as YAML but does not fit the manifest shape is skipped, and reading continues.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readDocs",
+        "github.com/yito0000/repowiki/internal/analyze/infra#manifest",
+        "github.com/yito0000/repowiki/internal/analyze/infra#metadata"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readManifests ignores documents that lack apiVersion, kind or metadata.name. For the others it builds a node identified by file, kind and name, and keeps the namespace, labels and replica count when present.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "For workload kinds such as Deployment, StatefulSet, Job and CronJob, the Pod template labels replace the resource's own labels when they exist, and the first container image found is recorded. CronJob values are looked up inside jobTemplate.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#templateLabels",
+        "github.com/yito0000/repowiki/internal/analyze/infra#firstImage"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "For a Service, the label selector is kept on the resource, and the type and ports become attributes. For an Ingress, the hosts become an attribute and the names of the target Services are collected, deduplicated and sorted, from both the v1 and v1beta1 backend forms.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readManifests",
+        "github.com/yito0000/repowiki/internal/analyze/infra#ingressBackends",
+        "github.com/yito0000/repowiki/internal/analyze/infra#k8sResource"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "Resource specs are handled as untyped maps. The small helpers list, asMap, stringMap and dig return an empty result instead of failing when a value is missing or has an unexpected type.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#list",
+        "github.com/yito0000/repowiki/internal/analyze/infra#asMap",
+        "github.com/yito0000/repowiki/internal/analyze/infra#stringMap",
+        "github.com/yito0000/repowiki/internal/analyze/infra#dig"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "readKustomization returns the paths of the patch files, plus an overlay when resources or bases refer to other directories. Entries ending in .yaml or .yml, or containing a URL scheme, are not treated as base directories. The overlay's environment name is the last element of its own directory path.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#readKustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#kustomization",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "The overlay's apply method adds environment values for replicas and images to resources whose file sits directly in one of the base directories. The values come from the kustomization's replicas and images entries and from patches matching the same kind and name; namespace is not compared.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply",
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.covers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/kubernetes.go",
+      "text": "To match an images entry, apply takes the image name to be everything before the first colon. An image from a registry with a port number, or one pinned by digest, would therefore likely not match its entry.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#overlay.apply"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2190,
+        "cache_read_input_tokens": 15516,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 14.002,
+      "reported_cost_usd": 0.024823600000000005,
+      "raw_blocks": 9
+    }
+  ]
+}

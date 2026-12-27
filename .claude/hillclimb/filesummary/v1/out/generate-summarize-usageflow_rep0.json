@@ -1,0 +1,126 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "84ca806b6403",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "This file produces usage flows: the typical orders in which a user calls several entry points to get one thing done. It makes a single LLM call, caches the result, and validates the response before returning the flows.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "UsageFlowResult holds the flows, cost, number of calls made and left, and failure messages. Its Keys field records the cache key of the call that produced the result, which serves as material for the product overview key.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "UsageFlowCalls returns how many calls DescribeUsageFlows may make. It is zero with fewer than two entry points, because a single entry point has no order to describe, and one otherwise.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UsageFlowCalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "DescribeUsageFlows builds the cache key from the usage-flow kind, template version, page model, common parts and the full prompt, so a change in any of these regenerates the result. A cached response is reused only if it still decodes. Otherwise the client is called with a response schema and a check function, and the response is stored.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows",
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "If the monitor has already stopped, no call is made and the work is counted as left. A rate-limit or credits error while stopped is also counted as left rather than failed. Other call, decode or store errors are recorded in Failed.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "decodeUsageFlows removes clue IDs that were not supplied, and steps that have no text or name an unknown entry point. It drops any flow that lacks a title or purpose or keeps fewer than two steps, and retains at most five flows. A text longer than the maximum length rejects the whole response.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "usageFlowSchema defines the expected JSON: at most five flows, each with a title, purpose, clues and steps. Entry and clue IDs are restricted to an enumeration only when the list is non-empty and within the enumeration limit, so decoding filters unknown IDs as well.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowSchema",
+        "github.com/yito0000/repowiki/internal/generate/summarize#decodeUsageFlows"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "usageFlowPrompt always includes every entry point. It then adds clues from tests and documents, followed by use-case descriptions, as far as the token budget allows, and states how many of each were omitted. It returns the IDs of the clues actually included.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageFlowPrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#usageClues"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "entryDescription returns a one-line, author-written description of an entry point. It uses a command's short text, an OpenAPI operation's summary or description, or the .proto comment of the RPC that a gRPC service method implements.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#entryDescription"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/usageflow.go",
+      "text": "blocksText joins only the body text of blocks, one per line with whitespace collapsed. It is used for input where evidence IDs should not be exposed.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#blocksText"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1781,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 27097,
+        "cache_creation_1h_input_tokens": 27097
+      },
+      "seconds": 11.61,
+      "reported_cost_usd": 0.126202,
+      "raw_blocks": 10
+    }
+  ]
+}

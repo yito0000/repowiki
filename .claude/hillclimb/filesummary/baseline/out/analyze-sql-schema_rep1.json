@@ -1,0 +1,132 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "138b0dc84807",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "schema.go builds a table, column, index and foreign-key model of the repository's database schema and adds it to the structural graph. Its entry point is Analyze, which reads migrations or schema definitions, applies their statements in order, and emits graph nodes and edges.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit",
+        "internal/analyze/sql/schema.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "If no SQL sources are found, Analyze falls back to building tables from struct tags on Go types (gorm, db). In both cases it then links ORM models and sqlc types to tables with maps-to edges and adds foreign keys inferred from column names.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/sql#ormTables",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mapTypes",
+        "github.com/yito0000/repowiki/internal/analyze/sql#inferForeignKeys"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Options carries the repo root, the output directory and an optional DDLParser. When no parser is given, Analyze uses PGParser, and switches to MySQLParser if any source file looks like MySQL. The Result lists one Source per schema origin, with the files applied, the table count and the skipped statements, each tagged with file and line (SkippedAt).",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#Options",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Result",
+        "github.com/yito0000/repowiki/internal/analyze/sql#Source",
+        "github.com/yito0000/repowiki/internal/analyze/sql#SkippedAt",
+        "github.com/yito0000/repowiki/internal/analyze/sql#isMySQL",
+        "github.com/yito0000/repowiki/internal/analyze/sql#DDLParser"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The model type replays parsed statements in order and keeps the current state of tables, creation order and indexes. Its apply method handles CREATE TABLE, ALTER TABLE, CREATE INDEX, DROP TABLE, DROP INDEX and COMMENT. Unqualified names go into the default schema, public.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.apply",
+        "github.com/yito0000/repowiki/internal/analyze/sql#newModel",
+        "github.com/yito0000/repowiki/internal/analyze/sql#key",
+        "github.com/yito0000/repowiki/internal/analyze/sql#schemaOf",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mindex"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The alter method applies each ALTER action to a table. It covers adding, dropping, modifying and renaming columns, changing type, default or nullability, adding and dropping constraints and primary keys, table and index renames, and table comments. Column renames also update primary keys, constraints, indexes and referencing foreign keys.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.alter",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.renameColumn",
+        "github.com/yito0000/repowiki/internal/analyze/sql#AlterAction"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "MySQL needs special handling, which the model switches on with a mysql flag. Column names match case-insensitively and are restored to their defined spelling. Unqualified foreign-key targets resolve to the table's own schema. Index keys include the table name. Unnamed indexes are named after their first column, with numeric suffixes added on collision. FIRST and AFTER clauses reposition columns.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.canon",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.canonAll",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.ref",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.addIndex",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.indexKey",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.place",
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.eachIndex"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "The emit method writes the final model into the graph. It adds table nodes, column nodes and index nodes, each linked to its table by a contains edge. It then adds foreign-key edges between columns, using the referenced table's primary key when no referenced columns are given. Indexes are emitted in sorted key order so output is deterministic.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#model.emit",
+        "github.com/yito0000/repowiki/internal/analyze/sql#sortedIndexes",
+        "github.com/yito0000/repowiki/internal/analyze/sql#fkConstraint"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/sql/schema.go",
+      "text": "Column-level definitions are turned into table constraints by columnConstraints. This covers primary key, unique, foreign key and check. Helpers such as identParts and indexColumn derive default index names and column names from index column expressions.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.columnConstraints",
+        "github.com/yito0000/repowiki/internal/analyze/sql#mtable.addConstraint",
+        "github.com/yito0000/repowiki/internal/analyze/sql#identParts",
+        "github.com/yito0000/repowiki/internal/analyze/sql#indexColumn",
+        "github.com/yito0000/repowiki/internal/analyze/sql#contains"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2354,
+        "cache_read_input_tokens": 25813,
+        "cache_creation_input_tokens": 377,
+        "cache_creation_1h_input_tokens": 377
+      },
+      "seconds": 14.329,
+      "reported_cost_usd": 0.027633300000000003,
+      "raw_blocks": 8
+    }
+  ]
+}

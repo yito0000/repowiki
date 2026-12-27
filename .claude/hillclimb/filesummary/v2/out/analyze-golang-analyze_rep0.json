@@ -1,0 +1,202 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "22116e062ee0",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "This file holds the entry point of the golang analyzer. Analyze reads a Go repository with type information and turns it into a structural graph (repowiki's graph.Graph), which the package doc comment describes as its purpose.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/golang#Result",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Analyze first checks the module files and the Go toolchain, then loads each module's packages and adds them to the graph. Entry points, tests, and cross-package edges are added in later passes, after all declaration nodes exist.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkGoLine",
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkToolchain",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addModule"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Options sets the repository root, an output directory to exclude from analysis, GOOS and GOARCH (defaulting to linux and amd64, and ignoring the user's own environment variables), a warning callback, and the call-graph mode (defaulting to VTA).",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Options"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Result returns the built graph together with the Go version used (from go env GOVERSION), the target GOOS and GOARCH, and the call-graph stage that was actually used. The actual stage can differ from the requested one, because a module that falls back to CHA downgrades the result.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Result",
+        "github.com/yito0000/repowiki/internal/analyze/golang#Analyze"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Analyze loops over the modules and, for each one, loads packages with go/packages, adds them, builds the call graph, and collects dependency info. Entry detection runs only after every module's packages are in the graph, so that packages from other modules are not mistaken for external ones.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/golang#load",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addPackages",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addCalls",
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Test structure is extracted only after the declaration and file nodes exist. Import edges and type-reference edges are added last, so each edge can point at a node that is already in the graph.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addImportEdges",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addTypeRefEdges"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "load calls packages.Load on ./... with test packages included and a shared FileSet. It turns missing-dependency errors into ErrMissingDependencies and ignores errors that only mean the build constraints leave no files to compile.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#load",
+        "github.com/yito0000/repowiki/internal/analyze/golang#ignorableError",
+        "github.com/yito0000/repowiki/internal/analyze/golang#isMissingDependency",
+        "github.com/yito0000/repowiki/internal/analyze/golang#dedup"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "checkLoaded turns a silent failure into an error. If a module has Go files but go/packages returns no compiled files, the analysis stops instead of writing an almost empty result; this can happen when the toolchain cannot start the compiler, as with Windows Smart App Control.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#checkLoaded",
+        "github.com/yito0000/repowiki/internal/analyze/golang#hasGoFiles"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "addPackages groups each package's base and test variants into one pkgUnit, skipping the generated .test main packages and anything under excluded directories. addPackage then creates the package node and a file node for each source file, using all files from the base variant and only _test.go files from the test variant.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addPackages",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addPackage",
+        "github.com/yito0000/repowiki/internal/analyze/golang#pkgUnit",
+        "github.com/yito0000/repowiki/internal/analyze/golang#srcFile",
+        "github.com/yito0000/repowiki/internal/analyze/golang#fileData"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "Files that the build skipped (by constraints, build tags, or cgo) still get file nodes, built with excludedFileData and with no declarations. Each file is registered once in seenFiles, so the same file is not added twice when base and test variants overlap.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addPackage",
+        "github.com/yito0000/repowiki/internal/analyze/golang#excludedFileData",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "addDecls turns top-level functions, methods, init functions (numbered in order), types, and interfaces into graph nodes with signatures, doc synopses, and source text. Blank identifiers are skipped, and var or const specs go to blankImplements.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addDecls",
+        "github.com/yito0000/repowiki/internal/analyze/golang#declSource",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.blankImplements"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "blankImplements converts a compile-time assertion of the form var _ I = (*T)(nil) into an explicit implements edge from T to I. It creates no node for the blank declaration.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.blankImplements",
+        "github.com/yito0000/repowiki/internal/analyze/golang#namedOf",
+        "github.com/yito0000/repowiki/internal/analyze/golang#objectID"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "collectRefs records, for each non-test file, the IDs of package-level functions, types, and methods from other packages that it uses. addImportEdges adds a references edge only when the target node exists in the graph, and an imports edge only when the target is a package node; imports of packages outside the repository get no edge.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.collectRefs",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addImportEdges"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "addModule creates a module node that records the Go version, toolchain, requirements, and replace directives from go.mod. The analyzer struct holds the shared state for one run: the root, the excluder, the graph, the FileSet, the seen-file set, the import and reference maps, and the implementation lists.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.addModule",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.add",
+        "github.com/yito0000/repowiki/internal/analyze/golang#analyzer.rel"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/analyze.go",
+      "text": "goEnvVersion runs go env GOVERSION in the repository directory with the toolchain environment. If the command fails, it returns the stderr text, or a message saying the Go toolchain is required when the command cannot be started at all.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#goEnvVersion"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 4976,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21505,
+        "cache_creation_1h_input_tokens": 21505
+      },
+      "seconds": 20.168,
+      "reported_cost_usd": 0.0067892000000000004,
+      "raw_blocks": 15
+    }
+  ]
+}

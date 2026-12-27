@@ -1,0 +1,101 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "c67ceb0a10dc",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "This file connects API definition nodes to implementation nodes in the graph. It provides path normalization for comparing routes and a Link step that adds specifies edges.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "NormalizePath replaces path parameters with a common placeholder and trims trailing slashes, so paths compare equal regardless of parameter names. It recognizes brace-style, colon-style and named wildcard parameters. A bare * is not treated as a parameter.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Link adds specifies edges from OpenAPI operations to endpoints with the same method and normalized path. Endpoints whose method is ANY match operations of any method.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "github.com/yito0000/repowiki/internal/analyze/apidef#NormalizePath",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/link.go",
+      "text": "Link also adds specifies edges from each .proto RPC method to the gRPC services whose name matches the method's service name. Matching is by name only, so several services with the same name all receive an edge.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#Link",
+        "internal/analyze/apidef/link.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "This file turns the RPC methods declared in a .proto file into graph nodes. It does not follow imports or resolve types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto",
+        "internal/analyze/apidef/proto.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "parseProto parses the file with the emicklei/proto parser and returns an error if parsing fails. It walks the definition and creates one RPC method node per rpc in each service. Each node records the file, package, service, method, request and response types, streaming flags, and the leading comment if there is one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto",
+        "internal/analyze/apidef/proto.go"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/analyze/apidef/proto.go",
+      "text": "The package name is filled in after the walk, so it is the same for every method even if the package statement follows the services. The nodes are sorted by ID so the output is deterministic.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/apidef#parseProto",
+        "internal/analyze/apidef/proto.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1218,
+        "cache_read_input_tokens": 5917,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 8.161,
+      "reported_cost_usd": 0.0142877,
+      "raw_blocks": 7
+    }
+  ]
+}

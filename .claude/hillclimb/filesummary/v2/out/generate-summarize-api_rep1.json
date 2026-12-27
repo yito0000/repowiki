@@ -1,0 +1,86 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "a94ea54168f4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/api.go",
+      "text": "This file generates input and output descriptions for HTTP endpoints that are not tied to an API definition. An LLM reads each handler's source and writes what the request carries and what the response returns.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "UndefinedEndpoints selects endpoints that have a repository handler and no API definition, skipping endpoints registered via imports. It groups them by the package that registered them. External handlers are excluded, because their behavior cannot be read from the repository.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "DescribeEndpoints sends up to 20 endpoints per LLM call, grouped by registering package, and stores each result in the cache. It includes the endpoints' and handlers' content hashes in the cache key, so changed source triggers a new call. When the usage monitor has stopped, it skips the call and counts it as left over.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "Each returned block is attached to its endpoint, and the handler IDs are added to its evidence. The result records call count, cost, rate-limited skips, and failures per package, so the caller can report them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "APICalls gives an upper bound on the number of LLM calls DescribeEndpoints may make, computed as the endpoint count per package divided by 20, rounded up. Callers can use it to estimate cost before running.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "For a handler that is a type value, the file uses the type's ServeHTTP method as the handler source, because that method defines the input and output. Endpoints with handlers outside the structural graph are left out.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1120,
+        "cache_read_input_tokens": 22066,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 5.856,
+      "reported_cost_usd": 0.00086066,
+      "raw_blocks": 6
+    }
+  ]
+}

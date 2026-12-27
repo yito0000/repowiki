@@ -1,0 +1,14 @@
+{
+  "metrics": [
+    {"id": "clean", "kind": "binary", "label": "重い矛盾なし"},
+    {"id": "wrong", "kind": "float", "label": "重い矛盾", "better": "lower"},
+    {"id": "minor", "kind": "float", "label": "細かい矛盾", "better": "lower"},
+    {"id": "unverified", "kind": "float", "label": "確認不能の数", "better": "lower"},
+    {"id": "coverage", "kind": "float", "label": "宣言の割合", "scale": 1},
+    {"id": "blocks", "kind": "float", "label": "ブロック数"}
+  ],
+  "perf_fields": [
+    {"id": "cost_usd", "label": "費用", "unit": "$"},
+    {"id": "latency_s", "label": "時間", "unit": "s"}
+  ]
+}

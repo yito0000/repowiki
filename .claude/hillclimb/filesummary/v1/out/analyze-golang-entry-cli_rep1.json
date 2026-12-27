@@ -1,0 +1,99 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "9e9e724b58af",
+  "blocks": [
+    {
+      "kind": "description",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "Detects command-line and RPC entry points: subcommands and flags from the standard flag package and from cobra/pflag, and gRPC service registrations. The results are added to the structure graph as command, flag and service nodes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "Flag definition functions are interpreted by name. parseFlagFunc derives the flag type and the argument positions of name, shorthand, default and usage, handling the Var suffix and, for pflag only, the P suffix. flagData then reads those arguments as constant text and rejects a call whose flag name is not constant.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#parseFlagFunc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#flagArgs",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flagData"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "For the standard flag package, a FlagSet subcommand is created when its arguments are parsed, because some subcommands define no flags. Creating it at NewFlagSet would turn FlagSets that are only passed to libraries into subcommands. A FlagSet whose name is empty or equals the binary name is treated as belonging to the binary itself.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "ensureCommand creates a command node for a space-separated path if it is missing, and recursively creates its parents, linking them with contains edges. addFlag attaches a flag node to its command in the same way.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "The cobra command tree can be built across several functions, so cobraState first only collects facts: variables bound to a cobra.Command literal with a non-empty constant Use, AddCommand parent-child pairs, and pflag definitions made through Flags, PersistentFlags or LocalFlags, either chained or through a variable recorded in flagVars.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.bindCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "flush turns the collected facts into graph nodes. A command path is built from the first word of each Use up to the root, keeping the first parent seen for a child and guarding against cycles. A command whose chain includes an unknown variable is dropped, along with its flags.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.flush"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "gRPC detection matches non-method calls named Register...Server with at least two arguments and records a service node. The grpc-gateway HandlerServer form with three arguments counts as the same service, with the third argument as the implementation. A serves edge to the implementation type is added only when the argument's static type is not an interface.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1555,
+        "cache_read_input_tokens": 23349,
+        "cache_creation_input_tokens": 341,
+        "cache_creation_1h_input_tokens": 341
+      },
+      "seconds": 9.677,
+      "reported_cost_usd": 0.0192529,
+      "raw_blocks": 7
+    }
+  ]
+}

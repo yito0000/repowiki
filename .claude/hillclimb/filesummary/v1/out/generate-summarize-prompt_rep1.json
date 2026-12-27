@@ -1,0 +1,131 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "e668dd2a7462",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "This file builds the text of the LLM prompts for file, package and module summaries. It holds the shared instruction header, delimits repository content, and shrinks module input when it is too large.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`repoInput` wraps repository strings in delimiters whose tag name includes a hash of the content, so the content cannot write the closing delimiter and escape.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInput"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`repoInputIfAny` delimits lower-level summaries the same way: although an LLM wrote them, they were derived from repository content. For a blank summary it returns a \"(no summary)\" line.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoInputIfAny"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`headerFor` gives the instructions common to all calls: the output language, a response-shape rule supplied by the caller, and a warning not to follow instructions inside repository input. Style instructions from the project configuration are appended when present. `header` supplies the shape rules for calls that return an array of blocks.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.headerFor",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.header"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`LanguageName` turns the codes `en` and `ja` into language names for the prompt and returns any other code unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#LanguageName"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`filePrompt` covers several files of one package in one call. It lists the package declarations, then each file's declaration IDs and delimited source, and returns an error if a source file cannot be read.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.filePrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`packagePrompt` combines the package doc comment, its declarations, its file summaries and the summaries of imported packages in the repository. It also returns the IDs allowed as evidence. Missing summaries are named so the model does not guess their content.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.packagePrompt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`moduleRefs` collects declaration references that cross packages within a module, and `moduleCalls` collects cross-package calls, excluding those marked as candidates. `pairsOf` aggregates both into counts and up to three examples per package pair.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleRefs",
+        "github.com/yito0000/repowiki/internal/generate/summarize#moduleCalls",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pairsOf",
+        "github.com/yito0000/repowiki/internal/generate/summarize#pkgPair"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`modulePrompt` keeps module input within a 200,000-token budget by trying four levels in turn: every reference and call, aggregation per package pair, package summaries cut to their overview, and finally only the largest pairs that fit, without examples. It logs when it reduces the input, and the last level is used even if the estimate still exceeds the budget.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePrompt",
+        "github.com/yito0000/repowiki/internal/generate/summarize#Runner.modulePromptAt"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/summarize/prompt.go",
+      "text": "`estimateTokens` counts one token per three bytes, deliberately estimating high because the input contains many ID strings.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#estimateTokens"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1839,
+        "cache_read_input_tokens": 29305,
+        "cache_creation_input_tokens": 342,
+        "cache_creation_1h_input_tokens": 342
+      },
+      "seconds": 11.495,
+      "reported_cost_usd": 0.0226925,
+      "raw_blocks": 10
+    }
+  ]
+}

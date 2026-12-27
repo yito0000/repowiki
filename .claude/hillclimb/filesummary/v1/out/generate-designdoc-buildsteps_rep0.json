@@ -1,0 +1,128 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "ad79b5bfe7de",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "This file renders the build-related parts of the build and deploy design page. It describes what each CI job builds and where the results go, and lists the build procedures defined in Makefiles, Dockerfiles and GoReleaser configurations.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each job, jobOutputs writes a heading, then adds any LLM description blocks for that job when a block converter is supplied. For each step, it lists the build definitions the step invokes, each with a link back to the step's source.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#stepsOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobOutputs also parses each step's script and records what it could not resolve. This covers make targets assembled from variables, make commands with no identified Makefile target, and docker commands with no identified Dockerfile.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildNodeLabel turns a Makefile target, Docker stage or GoReleaser configuration node into a short description that links to its definition. A final Docker stage is labelled as such, and any other node kind is shown by its ID.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobCallers follows incoming invocation edges from steps to their jobs. It returns the keys of those jobs without duplicates.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildSteps writes nothing when there are no Makefile targets, Docker stages or release targets. For each Makefile it tables the targets with their prerequisites, recipe and calling jobs. When prerequisite edges exist, it also draws a flowchart with arrows from each prerequisite to the target that depends on it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#firstLine"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "Docker stages are ordered by their position within each Dockerfile rather than by ID.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each Dockerfile, buildSteps tables every stage with its base image, the stages it copies from and its calling jobs. For final stages it also lists the artifacts, entrypoint, command and exposed ports when present.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each GoReleaser configuration, buildSteps links to the definition and lists the calling jobs, target operating systems and architectures, binaries, artifact formats and distribution destinations when present. destinationLabel gives known destination kinds a display name, falls back to the raw kind, and appends the destination target if there is one.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "filesOf returns the definition files of a set of nodes, without duplicates and in order of first appearance. buildSteps uses it to group Makefile targets and Docker stages by file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1781,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 24681,
+        "cache_creation_1h_input_tokens": 24681
+      },
+      "seconds": 10.885,
+      "reported_cost_usd": 0.116538,
+      "raw_blocks": 10
+    }
+  ]
+}

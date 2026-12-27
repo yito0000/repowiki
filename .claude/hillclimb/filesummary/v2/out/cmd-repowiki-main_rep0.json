@@ -1,0 +1,99 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "f6deddeba2a2",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "This file is the entry point of the repowiki command. It dispatches the generate, check, html, and version subcommands and maps pipeline results to process exit codes.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#main",
+        "github.com/yito0000/repowiki/cmd/repowiki#run"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "cmd/repowiki/main.go",
+      "text": "The package doc describes the command as generating a wiki from a repository. The usage text lists the four commands: generate, check, html, and version.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#run",
+        "github.com/yito0000/repowiki/cmd/repowiki"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The version string comes from a package variable that release builds override with ldflags. When it is empty, init reads the build info and buildVersion returns the main module version, or devel when none is recorded.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#init.0",
+        "github.com/yito0000/repowiki/cmd/repowiki#buildVersion"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The generate subcommand parses its flags with the standard flag package, allowing flags before or after the repository path. runGenerate then copies only the flags the user actually set into a pipeline request, so unset options keep the pipeline defaults.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#parseGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#generateFlags",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "Exit codes: 0 for success, 1 for errors, 2 for usage errors, 3 when the usage limit stopped the run without writing pages, and 4 for a partial run where some LLM calls failed but pages were written.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor",
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "exitFor converts pipeline errors into exit codes. Errors that already reported a warning to the user, such as the usage limit and LLM failures, print nothing more. Usage errors and other errors print a message prefixed with the command name.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#exitFor"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "cmd/repowiki/main.go",
+      "text": "The newClient variable lets tests replace the LLM client with a fake. When it is nil, the pipeline calls Claude Code directly. warnTo wraps stderr so that warnings are printed with a repowiki warning prefix.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/cmd/repowiki#runGenerate",
+        "github.com/yito0000/repowiki/cmd/repowiki#warnTo"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1233,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 9120,
+        "cache_creation_1h_input_tokens": 9120
+      },
+      "seconds": 8.893,
+      "reported_cost_usd": 0.0024407,
+      "raw_blocks": 7
+    }
+  ]
+}

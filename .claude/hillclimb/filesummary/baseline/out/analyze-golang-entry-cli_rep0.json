@@ -1,0 +1,121 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "9e9e724b58af",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "This file detects command-line entry points in analyzed Go code. It covers the standard flag package and its FlagSet subcommands, cobra command trees with pflag flags, and gRPC service registrations. Results are added to the structure graph as command, flag and service nodes.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/analyze/golang/entry/cli.go",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "parseFlagFunc maps a flag or pflag definition function name, such as String, IntVar or BoolP, to a flagArgs value. That value holds the flag type and the argument positions of name, shorthand, default and usage, with -1 for absent ones. The P variants are accepted only for pflag, and Count has no default.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#parseFlagFunc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#flagArgs"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.flagData reads the constant text of the call arguments at the positions given by flagArgs and builds a FlagData. It fails when the flag name is not a constant.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flagData",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#constText"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.flag handles calls into the standard flag package. A flag defined on a named FlagSet belongs to the subcommand of that name. Other flags belong to the binary itself. A FlagSet's Parse call creates the subcommand, so FlagSets that are only passed to a library do not become commands. A FlagSet with an empty name or the binary's name is treated as the binary itself.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.flag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#binaryName",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#isMethod"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "extractor.ensureCommand creates a command node for a space-separated path if it does not exist yet. It also creates every ancestor and links each parent to its child with a contains edge. extractor.addFlag adds a flag node under its command, also with a contains edge.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.ensureCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#extractor.addFlag"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "cobraState collects the cobra command tree across functions. It records commands bound to variables, parent-child edges from AddCommand, and flags. A flag may be defined through Flags(), PersistentFlags() or LocalFlags(), or through a variable assigned from one of them. bindCommand reads the Use and Short fields from a cobra.Command composite literal, and the command is kept only when Use is set.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.bindCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraCmd",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraEdge",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraFlag",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#isCobraCommand",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#newCobraState"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.cobraCall records AddCommand relations and pflag flag definitions. It resolves the owning command from the receiver, using the helpers cobraRecv and identObj. cobraState.flush then computes each command's name path from the root, sorts the paths, and emits the commands and flags into the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraCall",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.cobraRecv",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.identObj",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#cobraState.flush"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/golang/entry/cli.go",
+      "text": "walker.grpc detects calls to generated Register\u003cService\u003eServer functions and adds a service node. It also accepts the grpc-gateway Register\u003cService\u003eHandlerServer form, where the third argument is read as the implementation. When the argument has a concrete type, it adds a serves edge from the service to that type. Interface-typed arguments are skipped.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#walker.grpc",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#typeID",
+        "github.com/yito0000/repowiki/internal/analyze/golang/entry#objID"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 2166,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 20194,
+        "cache_creation_1h_input_tokens": 20194
+      },
+      "seconds": 13.382,
+      "reported_cost_usd": 0.10244,
+      "raw_blocks": 8
+    }
+  ]
+}

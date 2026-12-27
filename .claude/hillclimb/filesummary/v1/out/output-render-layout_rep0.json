@@ -1,0 +1,142 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "71ee944bbd11",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/layout.go",
+      "text": "This file defines where module and package pages live in the output directory and how pages link to each other and to source files. It also has small helpers for writing Markdown links and code spans.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The product overview page is placed directly under the output directory as `index.md`. A module page is at `modules/\u003cmodule path\u003e/index.md`.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "Package pages are placed under `pkg/` inside the module's directory, so that the page of the root package does not collide with the module page.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The `linker` type holds the absolute repository root, the absolute output directory and the language of fixed wording. It builds escaped relative links between pages, and its exported `Page`, `Source` and `Lang` methods exist to satisfy `designdoc.Links`.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Source",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Lang"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "A source link is relative from the page's directory to the file in the repository, with a `#L` line anchor when the line is greater than zero. If no relative path can be computed, the joined target path is used instead.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker.source"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "`mdLink` escapes square brackets in the link text only when they are unbalanced, because inside a code span an escape would show up literally. `code` switches to double backticks when the string itself contains a backtick.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "This file decides whether a package page links to pkg.go.dev or an internal pkgsite, and builds that URL, including the module version derived from the analyzed commit.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "`PkgsiteOptions.Mode` is `auto`, `always`, `never` or the URL of an internal pkgsite, and an empty value means `auto`. `PseudoVersion` enables links with a pseudo-version for untagged commits.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "Public hosts are judged statically from a fixed list of module path prefixes, without querying the network or reading GOPRIVATE.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#isPublicHost"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "`moduleVersion` picks the highest valid tag on the commit that has no build metadata and matches the module's major version; a module in a subdirectory uses tags of the form `\u003cdir\u003e/v1.2.3`. With no such tag, it returns a pseudo-version only if that option is enabled and the commit is known, and otherwise an empty string.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "`pkgsiteURL` returns an empty string in `never` mode, or in `auto` mode when the host is not public or there is no version; the page then lists the public API instead. `always` uses pkg.go.dev, any other mode value is used as the base URL, and `@version` is appended only when a version exists.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1890,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 19394,
+        "cache_creation_1h_input_tokens": 19394
+      },
+      "seconds": 11.215,
+      "reported_cost_usd": 0.09648000000000001,
+      "raw_blocks": 11
+    }
+  ]
+}

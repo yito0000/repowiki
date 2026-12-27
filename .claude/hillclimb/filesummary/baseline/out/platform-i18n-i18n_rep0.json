@@ -1,0 +1,107 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "334bda062045",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "The i18n package turns the fixed text that repowiki writes itself into Japanese or English. This covers headings, table column names, fixed sentences, evidence marks, HTML labels and the leading comment of the .repowiki/ listing. It does not handle the body text written by the LLM, or CLI logs and errors.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n",
+        "internal/platform/i18n/i18n.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Each message is keyed by its Japanese string itself. Japanese returns the key unchanged without a table lookup, and English returns the translation from a separate table (en.go).",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Lang is a string type with constants Ja and En. The zero value behaves as English, because every method checks only for Ja.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Of picks the language from the config file's language value. It returns Japanese for ja, or for values starting with ja- or ja_, compared case-insensitively. Anything else, including an empty string, gives English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Of"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "T returns a fixed message, and Plural returns a noun in its English plural form. The same Japanese noun can therefore be singular as a column name via T and plural as a section heading via Plural.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Plural"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "F applies format arguments to the message, using the translated format in English. Translations can reorder arguments with indexed verbs such as %[2]s. Japanese passes the format straight to Sprintf so that go vet's printf check also covers F calls.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.F"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Join and Sentences handle language-specific separators. Join separates items with the translation of the Japanese comma, so English gets a comma and space. Sentences concatenates with no separator in Japanese and with a single space in English.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Join",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Sentences"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "lookup panics when a key has no English translation. A missing entry is treated as a forgotten table entry, so the program stops instead of writing a page that mixes in Japanese. A coverage test is noted as checking for missing translations.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1366,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 5507,
+        "cache_creation_1h_input_tokens": 5507
+      },
+      "seconds": 9.512,
+      "reported_cost_usd": 0.035692,
+      "raw_blocks": 8
+    }
+  ]
+}

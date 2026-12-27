@@ -1,0 +1,103 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "84c1718e0a9f",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "This file is the entry point of the infra package. Analyze walks a repository, collects Terraform, Helm chart, Compose, Kustomize, and Kubernetes definitions, and adds their resources and cross-references to the graph.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "The package only uses definitions found inside the repository. It does not expand external Terraform modules, does not render Helm templates, and does not contact any real environment or network.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Directory walk: Analyze skips vendor, testdata, node_modules, .terraform, dot-directories, and the output directory, then sorts IaC files by type (.tf, .tfvars, Chart.yaml, other YAML).",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Terraform: each directory containing .tf files becomes one module, and .tfvars files are attached to the nearest ancestor module. Resource references between modules become infra-reference edges.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Kubernetes: Service-to-workload edges are created when a Service selector matches workload labels in the same namespace, and Ingress-to-Service edges follow the Ingress backends. Kustomize patch files are excluded from plain manifests and applied as overlays instead.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Graph insertion: nodes are added first, and duplicate definitions produce a warning that keeps the first one. Edges are added only when their target node exists in the graph.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#Analyze",
+        "internal/analyze/infra/infra.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/analyze/infra/infra.go",
+      "text": "Helpers: matches checks that a label map contains every selector pair, sortedKeys returns map keys in sorted order for deterministic output, and samePath compares absolute paths case-insensitively to exclude the output directory.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/infra#matches",
+        "github.com/yito0000/repowiki/internal/analyze/infra#sortedKeys",
+        "github.com/yito0000/repowiki/internal/analyze/infra#samePath",
+        "internal/analyze/infra/infra.go"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1301,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11748,
+        "cache_creation_1h_input_tokens": 11748
+      },
+      "seconds": 6.267,
+      "reported_cost_usd": 0.0030003000000000004,
+      "raw_blocks": 7
+    }
+  ]
+}

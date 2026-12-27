@@ -1,0 +1,150 @@
+{
+  "model": "claude-haiku-5-5",
+  "prompt_sha": "7d48f8c2b0e3",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "This file checks that tests approved in the commit history behave as the approval workflow requires. It defines the Suite, Change, and RunProblem types, plans which tests to run (Plan), and runs them against the approval commits and HEAD (Verify).",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem",
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "scripts/acceptance/run.go",
+      "text": "An approved test must fail at the commit where it was approved, so that it was written before the implementation, and it must pass at HEAD. Tests that pin existing behavior are excluded from the failing check.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Suite groups the test function names of one approved commit by package directory. Change records the test functions that an approved commit added and removed in each package directory.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "readChanges runs git diff-tree on each approved commit, limited to _test.go files, and passes the patch to changedTests. changedTests reads the patch and collects added and removed Test functions per package. A renamed test appears as a removal plus an addition.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#readChanges",
+        "github.com/yito0000/repowiki/scripts/acceptance#changedTests",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan walks the approved changes in commit order and tracks which tests are still alive per package. A test added and removed in the same commit is treated as a move and is not required to fail. A test that replaces an earlier approved test is also not required to fail, because the implementation already existed when it was re-approved. Pinned commits are never required to fail.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Change"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Plan returns two lists. The red list holds suites whose tests must fail at their approval commit. The head list holds, for each approved commit, the tests it added that no later approval removed, and these must pass at HEAD.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Plan",
+        "github.com/yito0000/repowiki/scripts/acceptance#Suite"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "Verify checks out each red commit into a temporary git worktree and runs its tests there, then removes the worktree. It runs the head tests in the current working directory. Both runs go through goTest and judge.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#Verify",
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest",
+        "github.com/yito0000/repowiki/scripts/acceptance#judge",
+        "github.com/yito0000/repowiki/scripts/acceptance#git"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "goTest runs go test with -json for the named tests in one package, anchored as an exact-match regular expression. It ignores the exit code, because failing or unbuildable tests also exit non-zero, and decides outcomes only from the parsed output. results keeps the last pass, fail, or skip action for each top-level test and ignores subtests.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#goTest",
+        "github.com/yito0000/repowiki/scripts/acceptance#results"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "judge compares each test's result with the expected outcome. At the approval commit, a test that passes is reported as a problem. At HEAD, a test that does not pass is reported. A test with no result is reported with an empty status.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#judge",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "RunProblem.String formats a problem as the commit hash and subject, followed by a message saying either that the approved test does not pass at HEAD or that it already passes at its approval commit. A missing status is shown as not run.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem.String",
+        "github.com/yito0000/repowiki/scripts/acceptance#RunProblem"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "scripts/acceptance/run.go",
+      "text": "The small helpers set, unionKeys, and sortedKeys turn name lists into sets and return sorted key lists from the maps of test names. Plan and Verify use them to iterate in a stable order.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/scripts/acceptance#set",
+        "github.com/yito0000/repowiki/scripts/acceptance#unionKeys",
+        "github.com/yito0000/repowiki/scripts/acceptance#sortedKeys"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-haiku-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 3174,
+        "cache_read_input_tokens": 10192,
+        "cache_creation_input_tokens": 399,
+        "cache_creation_1h_input_tokens": 399
+      },
+      "seconds": 13.666,
+      "reported_cost_usd": 0.00176892,
+      "raw_blocks": 11
+    }
+  ]
+}

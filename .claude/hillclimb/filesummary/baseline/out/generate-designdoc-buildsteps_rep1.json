@@ -1,0 +1,90 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "ad79b5bfe7de",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "This file writes the build-steps part of the build and deploy design page. It describes Makefile targets, Dockerfile stages and GoReleaser settings as facts, and links them to the CI jobs that call them.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "internal/generate/designdoc/buildsteps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "buildSteps returns early when there are no Makefile targets, Docker stages or release configs. Otherwise it adds a section with one subsection per Makefile, per Dockerfile and per GoReleaser config. Docker stages are sorted by file and by their position in the Dockerfile, not by ID.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each Makefile, buildSteps writes a table of target, prerequisites, recipe and calling jobs. It also draws a flowchart of target dependencies when any exist, with arrows running from a prerequisite to the target that needs it.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "For each Dockerfile, buildSteps writes a table of stage, base image, copied-from stages and calling jobs, and marks the final stage. For final stages it adds items for artifacts, ENTRYPOINT, CMD and EXPOSE. For each GoReleaser config it lists the calling jobs, OS, architectures, binaries, archive formats and destinations.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildSteps",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobOutputs writes, for each job, a heading, any LLM descriptions, and one item per workflow step. Each item names the build config nodes the step invokes. It also parses the step's run script and reports cases where it cannot identify the make target, the make target built from variables, or the Dockerfile being built.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobOutputs",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/designdoc/buildsteps.go",
+      "text": "jobCallers finds the distinct jobs whose steps invoke a build config node and returns their keys as a localized joined list. buildNodeLabel turns a Make target, Docker stage or GoReleaser config into a short description linked to its source. filesOf returns the distinct definition files in order of first appearance. destinationLabel maps a release destination kind to a display name and falls back to the raw kind.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/designdoc#jobCallers",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#buildNodeLabel",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#filesOf",
+        "github.com/yito0000/repowiki/internal/generate/designdoc#destinationLabel"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1402,
+        "cache_read_input_tokens": 20808,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 9.714,
+      "reported_cost_usd": 0.017616800000000002,
+      "raw_blocks": 6
+    }
+  ]
+}

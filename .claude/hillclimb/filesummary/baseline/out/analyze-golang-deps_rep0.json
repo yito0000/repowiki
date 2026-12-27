@@ -1,0 +1,63 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "da2ee15a6f30",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "This file provides listDeps, which asks the Go toolchain for the module's packages and all their transitive dependencies. It returns them as a map from import path to entry.Dep records.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps",
+        "internal/analyze/golang/deps.go"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "listDeps runs `go list -deps` with a JSON field selection over ./... in the given directory and environment. It reads each package's directory, Go files and imports, and whether it is a standard-library package.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "If the command exits with an error, the function wraps the trimmed stderr text in a 'go list -deps' error. Other failures, such as the command not starting, are returned unchanged.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/analyze/golang/deps.go",
+      "text": "The output is a stream of JSON objects, which listDeps decodes one at a time. For packages that belong to a module, it records the module path and version. If the version is empty and the module is replaced, it uses the replacement's version.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/analyze/golang#listDeps"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 642,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 11330,
+        "cache_creation_1h_input_tokens": 11330
+      },
+      "seconds": 5.717,
+      "reported_cost_usd": 0.051744,
+      "raw_blocks": 4
+    }
+  ]
+}

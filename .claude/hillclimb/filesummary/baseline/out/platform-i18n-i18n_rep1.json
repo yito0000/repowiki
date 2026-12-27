@@ -1,0 +1,98 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "334bda062045",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "The i18n package renders the fixed wording that repowiki writes itself, such as headings, table column names, fixed sentences, evidence marks, HTML labels and the leading comment of the .repowiki/ listing, in either Japanese or English. It does not cover the body text written by the LLM or the CLI logs and errors.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Messages are keyed by the Japanese string itself. Japanese returns the key unchanged without consulting any table, while English looks up a translation table defined in a separate file (en.go).",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Of maps the language value from the config file to a Lang. A value equal to ja, or starting with ja- or ja_ (case-insensitive), becomes Japanese. Anything else, including an empty string, becomes English. The zero value of Lang also behaves as English.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Of",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "T returns a fixed phrase, and Plural returns the plural English form for nouns used as section headings that list things. The same Japanese noun can therefore be singular as a column name via T and plural as a heading via Plural.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Plural"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "F applies a format string and arguments, using the translated format in English. Where word order differs in translation, the translation can use indexed arguments such as %[2]s. In Japanese it passes the format straight to Sprintf so go vet's printf check also covers F calls.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.F"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "Join and Sentences adapt punctuation to the language. Join separates items with the translated form of the Japanese comma, which is a comma plus space in English. Sentences concatenates with no separator in Japanese and with a single space in English.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Join",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.Sentences"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/platform/i18n/i18n.go",
+      "text": "lookup panics when a key has no English translation. A missing entry is treated as a programming error, so the tool stops instead of writing a page with mixed Japanese. A test file, coverage_test.go, checks for missing translations.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/platform/i18n#lookup",
+        "github.com/yito0000/repowiki/internal/platform/i18n#Lang.T"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1349,
+        "cache_read_input_tokens": 5129,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 9.409,
+      "reported_cost_usd": 0.015518899999999999,
+      "raw_blocks": 7
+    }
+  ]
+}

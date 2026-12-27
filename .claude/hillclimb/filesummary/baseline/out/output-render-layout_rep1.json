@@ -1,0 +1,126 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "71ee944bbd11",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/layout.go",
+      "text": "This file decides where generated pages live under the output directory and how pages link to each other and to source files. It also has small Markdown helpers for links and code spans.",
+      "basis": "judgment",
+      "evidence": [
+        "internal/output/render/layout.go",
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#linker"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "Module pages go to modules/\u003cmodule\u003e/index.md. Package pages go under a pkg/ subdirectory of the module, so the root package does not collide with the module page.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#ModulePagePath",
+        "github.com/yito0000/repowiki/internal/output/render#PackagePagePath"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The linker holds absolute repo and output roots and the language for fixed text. It builds relative links from one page to another page, or to a source file with an optional line anchor. Paths are URL-escaped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker",
+        "github.com/yito0000/repowiki/internal/output/render#linker.page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.source",
+        "github.com/yito0000/repowiki/internal/output/render#escapePath"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "The exported methods Page, Source and Lang wrap the private ones so the linker satisfies the designdoc.Links interface.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#linker.Page",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Source",
+        "github.com/yito0000/repowiki/internal/output/render#linker.Lang"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/output/render/layout.go",
+      "text": "mdLink escapes square brackets in link text only when they are unbalanced. code wraps text in a code span and uses double backticks when the text contains a backtick.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#mdLink",
+        "github.com/yito0000/repowiki/internal/output/render#code"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "This file decides whether a package page links to pkg.go.dev or to an internal pkgsite, and what version the link carries. If it returns no link, the page lists the public API instead.",
+      "basis": "doc",
+      "evidence": [
+        "internal/output/render/pkgsite.go",
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "The mode is auto, always, never, or a custom pkgsite base URL, and an empty value means auto. In auto mode a link is made only for a known public host and only when a version is known.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#PkgsiteOptions",
+        "github.com/yito0000/repowiki/internal/output/render#pkgsiteURL",
+        "github.com/yito0000/repowiki/internal/output/render#isPublicHost"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "Public hosts are checked against a fixed static list. The check does not query the network or read GOPRIVATE.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#isPublicHost"
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "section": "details",
+      "target": "internal/output/render/pkgsite.go",
+      "text": "The module version is the highest valid semver tag on the analyzed commit. Submodules use tags prefixed with their directory, and tags must match the module's major version. With no tag and pseudo-versions enabled, a pseudo-version is built from the commit time and a 12-character revision.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/output/render#moduleVersion"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1604,
+        "cache_read_input_tokens": 15520,
+        "cache_creation_input_tokens": 378,
+        "cache_creation_1h_input_tokens": 378
+      },
+      "seconds": 14.637,
+      "reported_cost_usd": 0.019108,
+      "raw_blocks": 9
+    }
+  ]
+}

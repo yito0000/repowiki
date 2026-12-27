@@ -1,0 +1,78 @@
+{
+  "model": "claude-sonnet-5-5",
+  "prompt_sha": "8144e694578a",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/reference/targets.go",
+      "text": "This file decides which graph nodes the reference pages cover and keeps that choice in .repowiki/features.yaml. The targets are entry points, configuration keys and public API declarations.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#Load",
+        "internal/generate/reference/targets.go"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Targets collects the IDs of CLI commands, flags, HTTP endpoints, gRPC services and configuration keys. It adds every node that IsPublicAPI accepts and returns the IDs sorted.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Targets",
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "IsPublicAPI accepts only exported functions, types and interfaces. They must sit in a non-main, non-internal package and in a file that is neither a test nor generated. Methods are left out because they are used through their types.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#IsPublicAPI",
+        "github.com/yito0000/repowiki/internal/generate/reference#isAPIPackage",
+        "github.com/yito0000/repowiki/internal/generate/reference#isTestOrGenerated"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Load reads features.yaml through the generic registry loader. It passes the features key and the allowed member kinds, which cover entry kinds, declarations and packages. Header returns the localized comment placed at the top of that file.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Load",
+        "github.com/yito0000/repowiki/internal/generate/reference#Header"
+      ]
+    },
+    {
+      "kind": "item",
+      "section": "details",
+      "target": "internal/generate/reference/targets.go",
+      "text": "Expand turns package IDs in members and excluded into the public API declarations of those packages. It drops members that are missing from the graph and removes features left with no members. The caller is responsible for warning about the removed features.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/reference#Expand"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 930,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 8670,
+        "cache_creation_1h_input_tokens": 8670
+      },
+      "seconds": 6.53,
+      "reported_cost_usd": 0.043984,
+      "raw_blocks": 5
+    }
+  ]
+}

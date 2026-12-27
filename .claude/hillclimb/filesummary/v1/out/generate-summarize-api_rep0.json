@@ -1,0 +1,98 @@
+{
+  "model": "claude-sonnet-5-6",
+  "prompt_sha": "a94ea54168f4",
+  "blocks": [
+    {
+      "kind": "paragraph",
+      "section": "overview",
+      "target": "internal/generate/summarize/api.go",
+      "text": "This file has the LLM describe the input and output of HTTP endpoints that are not tied to an API definition, using the handler source as evidence. It selects the eligible endpoints, batches and caches the calls, and reports an upper bound on the number of calls.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "`UndefinedEndpoints` groups target endpoints by the package of the function that registered them. An endpoint qualifies only if no API definition specifies it, it is not a registration through an import judged as not exposed, and its handler is a declaration in the repository. External handlers are excluded so that their behavior is not guessed.",
+      "basis": "doc",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#UndefinedEndpoints"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "`repoHandlers` returns nothing for an endpoint if any of its handlers is missing from the graph or has no declaration data. When a type value was registered as the handler, its `ServeHTTP` method is used in place of the type declaration if that method exists, because the method determines the input and output.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "`DescribeEndpoints` processes packages in sorted order and makes one call for every chunk of up to 20 endpoints. The prompt asks for one short block per endpoint covering the request parameters and body, the response and its main status codes, based only on the handler source. The handler IDs are added to each targeted block's evidence if the model left them out, and blocks without a target are dropped.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#repoHandlers"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "The cache key combines the common parts, such as the template version, page model and shared options, with the content hashes of the endpoint nodes and their handlers. A cached entry is reused without a call. All keys are recorded in the result, and according to the field comment they feed the product overview's cache key.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "Once the monitor reports a stop, uncached chunks are counted in `Left` instead of being called. A rate-limit or credits-required error during a stop is counted the same way. Other call errors, and failures to store a result, are recorded in `Failed` per package without aborting the run; blocks from a response that could not be stored are still used.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints",
+        "github.com/yito0000/repowiki/internal/generate/summarize#APIResult"
+      ]
+    },
+    {
+      "kind": "description",
+      "section": "details",
+      "target": "internal/generate/summarize/api.go",
+      "text": "`APICalls` sums, over the packages, the number of 20-endpoint chunks. It is an upper bound on the calls `DescribeEndpoints` can make, since cached chunks need no call.",
+      "basis": "judgment",
+      "evidence": [
+        "github.com/yito0000/repowiki/internal/generate/summarize#APICalls",
+        "github.com/yito0000/repowiki/internal/generate/summarize#DescribeEndpoints"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-6",
+      "stop_reason": "tool_use",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1462,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 25137,
+        "cache_creation_1h_input_tokens": 25137
+      },
+      "seconds": 9.678,
+      "reported_cost_usd": 0.115172,
+      "raw_blocks": 7
+    }
+  ]
+}
