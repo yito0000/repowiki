@@ -2,7 +2,6 @@ package summarize
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -141,7 +140,7 @@ func DescribeEndpoints(ctx context.Context, opts Options, g *graph.Graph) APIRes
 			res.Calls += 1 + resp.Retries
 			res.Cost += resp.Cost
 			if err != nil {
-				if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
+				if opts.Monitor.Stopped() {
 					res.Left++
 					continue
 				}

@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -313,7 +312,7 @@ func DescribeOverview(ctx context.Context, opts Options, in OverviewInput) Overv
 	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
-		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
+		if opts.Monitor.Stopped() {
 			res.Left++
 			return res
 		}

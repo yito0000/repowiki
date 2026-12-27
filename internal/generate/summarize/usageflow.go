@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -73,7 +72,7 @@ func DescribeUsageFlows(ctx context.Context, opts Options, glossary Glossary, en
 	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
-		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
+		if opts.Monitor.Stopped() {
 			res.Left++
 			return res
 		}

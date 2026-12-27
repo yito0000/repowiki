@@ -452,6 +452,10 @@ func (r *Runner) runTask(ctx context.Context, t *task) {
 		t.skipped = true
 		return
 	}
+	if err != nil && r.opts.Monitor.Stopped() {
+		t.skipped = true // 次の回に呼び直すので、失敗ではなく残りに数える
+		return
+	}
 	if err != nil {
 		r.fail(t, err)
 		return

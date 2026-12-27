@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -325,7 +324,7 @@ func describeFeature(ctx context.Context, opts Options, glossary Glossary, in Fe
 	resp, err := opts.Client.Complete(ctx, req)
 	calls := 1 + resp.Retries
 	if err != nil {
-		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
+		if opts.Monitor.Stopped() {
 			return nil, resp.Cost, calls, true, nil
 		}
 		return nil, resp.Cost, calls, false, err

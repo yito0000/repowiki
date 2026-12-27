@@ -291,31 +291,38 @@ func mustTime(t *testing.T) (tm time.Time) {
 
 // TestRun_LLMUsageLimitAtOverview は、ほかの呼び出しの後のプロダクト概要で利用上限に当たると、
 // 残りの呼び出しの数にプロダクト概要の一回が数えられ、終了コード 3 でページを書かずに終わることを確かめる。
+// どの種類の失敗と同時に止まっても同じである。ログの呼び出しの数には、その前に失敗した起動も含める。
 func TestRun_LLMUsageLimitAtOverview(t *testing.T) {
-	repo, out := fixtureRepo(t)
-	var overview atomic.Int32
-	fakeLLM(t, func(mon *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
-		if strings.Contains(r.Prompt, "Write the top page of the wiki") {
-			overview.Add(1)
-			mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true, ResetsAt: mustTime(t)})
-			return llm.Response{}, llm.ErrCreditsRequired // 待たずに止まる
-		}
-		return llm.Response{}, nil
-	})
-	code, _, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
-	if code != 3 {
-		t.Fatalf("exit %d: %s", code, stderr)
-	}
-	if overview.Load() == 0 {
-		t.Fatal("the product overview must be called after the other calls")
-	}
-	for _, want := range []string{"while describing the product overview", "1 calls are left", "The pages were not written"} {
-		if !strings.Contains(stderr, want) {
-			t.Errorf("stderr lacks %q: %s", want, stderr)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(out, "index.md")); err == nil {
-		t.Error("the pages must not be written")
+	for name, last := range map[string]error{"クレジットの不足": llm.ErrCreditsRequired, "応答の形の誤り": llm.ErrInvalidResponse} {
+		t.Run(name, func(t *testing.T) {
+			repo, out := fixtureRepo(t)
+			var overview atomic.Int32
+			fakeLLM(t, func(mon *llm.UsageMonitor, r llm.Request) (llm.Response, error) {
+				if !strings.Contains(r.Prompt, "Write the top page of the wiki") {
+					return llm.Response{}, nil
+				}
+				if overview.Add(1) == 1 {
+					return llm.Response{Cost: 0.25}, llm.ErrInvalidResponse
+				}
+				mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true, ResetsAt: mustTime(t)})
+				return llm.Response{Cost: 0.25}, last
+			})
+			code, stdout, stderr := runCLI("generate", repo, "--out", out, "--concurrency", "1")
+			if code != 3 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			if want := "made 2 LLM calls for the product overview; cost $0.5000"; !strings.Contains(stdout, want) {
+				t.Errorf("stdout lacks %q: %s", want, stdout)
+			}
+			for _, want := range []string{"while describing the product overview", "1 calls are left", "The pages were not written"} {
+				if !strings.Contains(stderr, want) {
+					t.Errorf("stderr lacks %q: %s", want, stderr)
+				}
+			}
+			if _, err := os.Stat(filepath.Join(out, "index.md")); err == nil {
+				t.Error("the pages must not be written")
+			}
+		})
 	}
 }
 
