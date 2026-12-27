@@ -2,7 +2,6 @@ package summarize
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -21,7 +20,7 @@ type InfrastructureResult struct {
 	// Resources はリソース（とモジュールの呼び出し）のノード ID ごとの説明のブロック。
 	Resources map[string][]llm.Block
 	Cost      float64
-	// Calls は LLM を呼んだ回数。Left は利用上限で止まって呼ばなかった回数。
+	// Calls は claude を起動した回数（失敗した起動も数える）。Left は利用上限で止まって呼ばなかった回数。
 	Calls, Left int
 	Failed      []string
 }
@@ -75,10 +74,10 @@ func DescribeInfrastructure(ctx context.Context, opts Options, g *graph.Graph) I
 	}
 	req := llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: sb.String(), Sections: InfrastructureSections, Targets: targets, Allowed: targets, Budget: opts.Budget}
 	resp, err := opts.Client.Complete(ctx, req)
-	res.Calls++
+	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
-		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
+		if opts.Monitor.Stopped() {
 			res.Left++
 			return res
 		}

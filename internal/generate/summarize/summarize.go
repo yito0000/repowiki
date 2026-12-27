@@ -78,8 +78,9 @@ type Result struct {
 	Stopped bool
 	// Remaining は止まったときに実行されなかった呼び出しの数。
 	Remaining int
-	Calls     int
-	Cost      float64
+	// Calls は claude を起動した回数（失敗した起動も数える）。Cost はその費用の合計（USD）。
+	Calls int
+	Cost  float64
 }
 
 // Plan は実行の前に数えた呼び出し。
@@ -437,7 +438,7 @@ func (r *Runner) runTask(ctx context.Context, t *task) {
 	}
 	resp, err := r.opts.Client.Complete(ctx, req)
 	r.mu.Lock()
-	r.res.Calls++
+	r.res.Calls += 1 + resp.Retries
 	r.res.Cost += resp.Cost
 	r.mu.Unlock()
 	if r.opts.Monitor != nil {
@@ -449,6 +450,10 @@ func (r *Runner) runTask(ctx context.Context, t *task) {
 			r.opts.Monitor.StopForCredits()
 		}
 		t.skipped = true
+		return
+	}
+	if err != nil && r.opts.Monitor.Stopped() {
+		t.skipped = true // 次の回に呼び直すので、失敗ではなく残りに数える
 		return
 	}
 	if err != nil {

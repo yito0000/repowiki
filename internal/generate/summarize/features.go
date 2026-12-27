@@ -3,7 +3,6 @@ package summarize
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -249,7 +248,7 @@ type FeatureResult struct {
 	// Features は機能の slug ごとのブロック。
 	Features map[string][]llm.Block
 	Cost     float64
-	// Calls は LLM を呼んだ回数。Left は利用上限で止まって呼ばなかった回数。
+	// Calls は claude を起動した回数（失敗した起動も数える）。Left は利用上限で止まって呼ばなかった回数。
 	Calls, Left int
 	Failed      []string
 }
@@ -287,13 +286,11 @@ func DescribeFeatures(ctx context.Context, opts Options, glossary Glossary, inpu
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			blocks, cost, called, left, err := describeFeature(ctx, opts, glossary, in, packages)
+			blocks, cost, calls, left, err := describeFeature(ctx, opts, glossary, in, packages)
 			mu.Lock()
 			defer mu.Unlock()
 			res.Cost += cost
-			if called {
-				res.Calls++
-			}
+			res.Calls += calls
 			if left {
 				res.Left++
 			}
@@ -314,27 +311,28 @@ func DescribeFeatures(ctx context.Context, opts Options, glossary Glossary, inpu
 	return res
 }
 
-func describeFeature(ctx context.Context, opts Options, glossary Glossary, in FeatureInput, packages map[string][]llm.Block) ([]llm.Block, float64, bool, bool, error) {
+func describeFeature(ctx context.Context, opts Options, glossary Glossary, in FeatureInput, packages map[string][]llm.Block) ([]llm.Block, float64, int, bool, error) {
 	key := FeatureKey(opts, glossary, in, packages)
 	if e, ok, err := opts.Store.Get(key); err == nil && ok {
-		return e.Blocks, 0, false, false, nil
+		return e.Blocks, 0, 0, false, nil
 	}
 	if opts.Monitor.Stopped() {
-		return nil, 0, false, true, nil
+		return nil, 0, 0, true, nil
 	}
 	prompt, targets, allowed := FeaturePrompt(opts, glossary, in, packages)
 	req := llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Sections: FeatureSections, Targets: targets, Allowed: allowed, Budget: opts.Budget}
 	resp, err := opts.Client.Complete(ctx, req)
+	calls := 1 + resp.Retries
 	if err != nil {
-		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
-			return nil, resp.Cost, true, true, nil
+		if opts.Monitor.Stopped() {
+			return nil, resp.Cost, calls, true, nil
 		}
-		return nil, resp.Cost, true, false, err
+		return nil, resp.Cost, calls, false, err
 	}
 	if err := opts.Store.Put(key, cache.Entry{Blocks: resp.Blocks, Cost: resp.Cost}); err != nil {
-		return resp.Blocks, resp.Cost, true, false, err
+		return resp.Blocks, resp.Cost, calls, false, err
 	}
-	return resp.Blocks, resp.Cost, true, false, nil
+	return resp.Blocks, resp.Cost, calls, false, nil
 }
 
 // FeaturePrompt は機能のページのプロンプトと、Target と根拠に使ってよいノード ID を返す。

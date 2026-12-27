@@ -345,6 +345,24 @@ func TestRun_UsageLimit(t *testing.T) {
 	}
 }
 
+// TestRun_FailureAtUsageLimit は、失敗と同時に利用上限で止まった要約を、失敗ではなく残りに数えることを確かめる。
+func TestRun_FailureAtUsageLimit(t *testing.T) {
+	repo, g := manualGraph(t, 3)
+	mon := &llm.UsageMonitor{Limit: 0.5}
+	rec := &recorder{fail: func(llm.Request) error {
+		mon.Observe(llm.RateLimit{Utilization: 0.6, HasUtilization: true})
+		return llm.ErrInvalidResponse
+	}}
+	opts := options(repo, g, rec)
+	opts.Client = &llm.Retrying{Client: rec, Retries: 2, Monitor: mon}
+	opts.Concurrency = 1
+	opts.Monitor = mon
+	res := run(t, opts)
+	if !res.Stopped || res.Calls != 1 || res.Remaining != 7 || len(res.Failed) != 0 {
+		t.Errorf("stopped = %v, calls = %d, remaining = %d, failed = %v, want true, 1, 7, none", res.Stopped, res.Calls, res.Remaining, res.Failed)
+	}
+}
+
 func TestRun_CreditsRequired(t *testing.T) {
 	repo, g := manualGraph(t, 3)
 	mon := &llm.UsageMonitor{Limit: 0.5, AllowCredits: true}
