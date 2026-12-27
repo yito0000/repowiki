@@ -298,7 +298,7 @@ callgraph: vta                 # 呼び出しグラフの作り方（vta か cha
 language: ja                   # 生成する文書の言語（既定 en）
 instructions: 常体で書く       # すべての呼び出しのプロンプトに含める生成の指示
 models:
-  summary: claude-sonnet-5-5   # ファイル要約とパッケージ要約
+  summary: claude-sonnet-5-6   # ファイル要約とパッケージ要約
   page: claude-opus-5-5        # モジュール要約とそれ以外
 file_page_lines: 400           # これを超える行数のファイルは独立したページにする
 file_page_decls: 20            # これを超える宣言を持つファイルも独立したページにする

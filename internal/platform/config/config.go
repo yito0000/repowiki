@@ -53,7 +53,7 @@ type Models struct {
 // 既定値。モデルの既定値は、初回の呼び出しの費用と出力の読み比べで見直す。
 const (
 	DefaultLanguage      = "en"
-	DefaultSummaryModel  = "claude-sonnet-5-5"
+	DefaultSummaryModel  = "claude-sonnet-5-6"
 	DefaultPageModel     = "claude-opus-5-5"
 	DefaultFilePageLines = 400
 	DefaultFilePageDecls = 20
