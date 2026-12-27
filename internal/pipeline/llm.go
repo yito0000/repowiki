@@ -54,7 +54,7 @@ func llmOptions(req GenerateRequest, s settings, repo string, an *analysis, mon 
 			return &claudecode.Client{UserSettings: userSettings, OnRateLimit: mon.Observe}
 		}
 	}
-	client := &llm.Retrying{Client: newClient(req.UserSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute, OnAuthFailure: mon.StopForAuth}
+	client := &llm.Retrying{Client: newClient(req.UserSettings, mon), Retries: 2, Backoff: 30 * time.Second, MaxWait: 15 * time.Minute, OnAuthFailure: mon.StopForAuth, Monitor: mon}
 	cfg := s.llm
 	return summarize.Options{
 		Graph: res.Graph, RepoRoot: repo, Client: client, Store: store,
@@ -407,7 +407,7 @@ func describeOverview(ctx context.Context, req GenerateRequest, s settings, lo *
 	}
 	res := summarize.DescribeOverview(ctx, lo.opts, in)
 	if res.Calls > 0 {
-		req.Log(fmt.Sprintf("made %d LLM call for the product overview; cost $%.4f", res.Calls, res.Cost))
+		req.Log(fmt.Sprintf("made %d LLM calls for the product overview; cost $%.4f", res.Calls, res.Cost))
 	}
 	if lo.mon.AuthFailed() {
 		req.Warn(authStopMessage)

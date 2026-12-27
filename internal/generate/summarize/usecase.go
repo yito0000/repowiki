@@ -307,7 +307,7 @@ func describeCached(ctx context.Context, opts Options, res *DescribeResult, key 
 		return
 	}
 	resp, err := opts.Client.Complete(ctx, req)
-	res.Calls++
+	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
 		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {

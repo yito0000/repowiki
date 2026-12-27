@@ -74,8 +74,10 @@ type Request struct {
 // Response は一回の呼び出しの結果。
 type Response struct {
 	Blocks []Block
-	// Cost は呼び出しの費用（USD）。
+	// Cost は呼び出しの費用（USD）。失敗した起動の分も含み、エラーと一緒に返ることもある。
 	Cost float64
+	// Retries は、失敗した後に起動し直した回数。0 なら起動は一回。Cost と同じく、エラーと一緒に返ることもある。
+	Retries int
 	// Raw は Request.Schema を指定したときの構造化された出力。
 	Raw json.RawMessage
 }
@@ -196,7 +198,8 @@ func sortedUnique(ss []string) []string {
 
 // Retrying は失敗した呼び出しを再試行する Client。
 // 一般の失敗は Retries 回まで再試行し、レート制限は回数に数えず待ち時間を伸ばしながら MaxWait まで再試行する。
-// ErrCreditsRequired と ErrAuth は再試行しない。
+// ErrCreditsRequired と ErrAuth は再試行しない。Monitor が止まった後は、どの失敗も再試行しない。
+// 成功でも失敗でも、すべての起動の Cost の合計と Retries を返す。
 type Retrying struct {
 	Client  Client
 	Retries int
@@ -208,6 +211,8 @@ type Retrying struct {
 	Sleep func(context.Context, time.Duration) error
 	// OnAuthFailure は認証の失敗を受けたときに呼ぶ。生成の全体を止めるために使う。
 	OnAuthFailure func()
+	// Monitor は利用上限の監視役。nil なら止まったかを見ない。
+	Monitor *UsageMonitor
 }
 
 func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
@@ -226,8 +231,12 @@ func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
 	}
 	failures := 0
 	wait, waited := c.Backoff, time.Duration(0)
-	for {
+	// spent はすべての起動の Cost の合計と Retries だけを持つ。エラーと一緒に返す。
+	var spent Response
+	for ; ; spent.Retries++ {
 		resp, err := c.Client.Complete(ctx, r)
+		spent.Cost += resp.Cost
+		resp.Cost, resp.Retries = spent.Cost, spent.Retries
 		if err == nil && len(r.Schema) > 0 {
 			if r.Check == nil {
 				return resp, nil
@@ -250,22 +259,26 @@ func (c *Retrying) Complete(ctx context.Context, r Request) (Response, error) {
 			if c.OnAuthFailure != nil {
 				c.OnAuthFailure()
 			}
-			return Response{}, err
-		case errors.Is(err, ErrCreditsRequired), ctx.Err() != nil:
-			return Response{}, err
+			return spent, err
+		case errors.Is(err, ErrCreditsRequired), ctx.Err() != nil, c.Monitor.Stopped():
+			return spent, err
 		case errors.Is(err, ErrRateLimited):
 			if waited+wait > c.MaxWait {
-				return Response{}, fmt.Errorf("rate limited for longer than %s: %w", c.MaxWait, err)
+				return spent, fmt.Errorf("rate limited for longer than %s: %w", c.MaxWait, err)
 			}
 			if serr := sleep(ctx, wait); serr != nil {
-				return Response{}, serr
+				return spent, serr
+			}
+			// 待つ間に、別の呼び出しで止まることがある
+			if c.Monitor.Stopped() {
+				return spent, err
 			}
 			waited += wait
 			wait *= 2
 		default:
 			failures++
 			if failures > c.Retries {
-				return Response{}, err
+				return spent, err
 			}
 		}
 	}

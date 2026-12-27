@@ -53,9 +53,9 @@ func fakeClaude() int {
 		fmt.Println(`{"type":"result","subtype":"success","is_error":false,"result":"text","total_cost_usd":0.1}`)
 	case "ratelimit":
 		fmt.Println(`{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","utilization":1,"rateLimitType":"five_hour"}}`)
-		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rate limit reached"}`)
+		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rate limit reached","total_cost_usd":0.1}`)
 	case "credits":
-		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rejected","errorCode":"credits_required"}`)
+		fmt.Println(`{"type":"result","subtype":"error","is_error":true,"result":"rejected","errorCode":"credits_required","total_cost_usd":0.1}`)
 	case "notloggedin":
 		// ログインしていない claude（2.1.317）は、stderr に何も出さず、エラーの result を流して終了コード 1 で終わる
 		return replay("not-logged-in")
@@ -173,8 +173,12 @@ func TestComplete_Failures(t *testing.T) {
 	for mode, want := range cases {
 		t.Run(mode, func(t *testing.T) {
 			c, _ := fake(t, mode)
-			if _, err := c.Complete(context.Background(), request()); !errors.Is(err, want) {
+			resp, err := c.Complete(context.Background(), request())
+			if !errors.Is(err, want) {
 				t.Errorf("err = %v, want %v", err, want)
+			}
+			if resp.Cost != 0.1 {
+				t.Errorf("cost = %v, want 0.1 that claude reported", resp.Cost)
 			}
 		})
 	}

@@ -70,7 +70,7 @@ func DescribeUsageFlows(ctx context.Context, opts Options, glossary Glossary, en
 		return err
 	}
 	resp, err := opts.Client.Complete(ctx, llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: prompt, Budget: opts.Budget, Schema: usageFlowSchema(entries, clues), Check: check})
-	res.Calls++
+	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
 		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {

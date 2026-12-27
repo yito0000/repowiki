@@ -122,14 +122,16 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 	res, perr := ReadStream(stdout, c.OnRateLimit)
 	io.Copy(io.Discard, stdout)
 	werr := cmd.Wait()
+	// 失敗しても、claude が報告した費用は返す
+	failed := llm.Response{Cost: res.cost}
 	if perr != nil {
-		return llm.Response{}, perr
+		return failed, perr
 	}
 	if res.creditsRequired {
-		return llm.Response{}, llm.ErrCreditsRequired
+		return failed, llm.ErrCreditsRequired
 	}
 	if res.rateLimited {
-		return llm.Response{}, llm.ErrRateLimited
+		return failed, llm.ErrRateLimited
 	}
 	if werr != nil {
 		msg := strings.TrimSpace(stderr.String())
@@ -138,27 +140,27 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 			msg = res.errorText
 		}
 		if isRateLimit(msg) {
-			return llm.Response{}, llm.ErrRateLimited
+			return failed, llm.ErrRateLimited
 		}
 		if isAuthFailure(msg) {
-			return llm.Response{}, fmt.Errorf("%w: %s", llm.ErrAuth, msg)
+			return failed, fmt.Errorf("%w: %s", llm.ErrAuth, msg)
 		}
-		return llm.Response{}, fmt.Errorf("claude exited: %v: %s", werr, msg)
+		return failed, fmt.Errorf("claude exited: %v: %s", werr, msg)
 	}
 	if !res.hasResult {
-		return llm.Response{}, fmt.Errorf("%w: no result message", llm.ErrInvalidResponse)
+		return failed, fmt.Errorf("%w: no result message", llm.ErrInvalidResponse)
 	}
 	if res.isError {
 		if isRateLimit(res.errorText) {
-			return llm.Response{}, llm.ErrRateLimited
+			return failed, llm.ErrRateLimited
 		}
 		if isAuthFailure(res.errorText) {
-			return llm.Response{}, fmt.Errorf("%w: %s", llm.ErrAuth, res.errorText)
+			return failed, fmt.Errorf("%w: %s", llm.ErrAuth, res.errorText)
 		}
-		return llm.Response{}, fmt.Errorf("claude returned an error: %s", res.errorText)
+		return failed, fmt.Errorf("claude returned an error: %s", res.errorText)
 	}
 	if len(res.structured) == 0 || string(res.structured) == "null" {
-		return llm.Response{Cost: res.cost}, fmt.Errorf("%w: no structured output", llm.ErrInvalidResponse)
+		return failed, fmt.Errorf("%w: no structured output", llm.ErrInvalidResponse)
 	}
 	if len(r.Schema) > 0 {
 		return llm.Response{Raw: res.structured, Cost: res.cost}, nil
@@ -167,7 +169,7 @@ func (c *Client) Complete(ctx context.Context, r llm.Request) (llm.Response, err
 		Blocks []llm.Block `json:"blocks"`
 	}
 	if err := json.Unmarshal(res.structured, &out); err != nil {
-		return llm.Response{Cost: res.cost}, fmt.Errorf("%w: %v", llm.ErrInvalidResponse, err)
+		return failed, fmt.Errorf("%w: %v", llm.ErrInvalidResponse, err)
 	}
 	return llm.Response{Blocks: out.Blocks, Cost: res.cost}, nil
 }

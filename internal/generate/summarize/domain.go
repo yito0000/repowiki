@@ -212,7 +212,7 @@ func DescribeDomain(ctx context.Context, opts Options, glossary Glossary, types 
 	}
 	req := llm.Request{Stage: llm.StagePage, Model: opts.Models.Page, Prompt: sb.String(), Sections: DomainSections, Targets: types, Allowed: allowed, Budget: opts.Budget}
 	resp, err := opts.Client.Complete(ctx, req)
-	res.Calls++
+	res.Calls += 1 + resp.Retries
 	res.Cost += resp.Cost
 	if err != nil {
 		if opts.Monitor.Stopped() && (errors.Is(err, llm.ErrRateLimited) || errors.Is(err, llm.ErrCreditsRequired)) {
