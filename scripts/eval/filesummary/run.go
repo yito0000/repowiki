@@ -179,7 +179,11 @@ func runEval(ctx context.Context, args []string) error {
 			return err
 		}
 	}
-	done, err := r.existing(*regrade)
+	prompts := map[string]string{}
+	for _, c := range cs.Cases {
+		prompts[c.ID] = promptSHA(reqs[c.Files[0]].Prompt)
+	}
+	done, err := r.existing(prompts, *regrade)
 	if err != nil {
 		return err
 	}
@@ -262,8 +266,9 @@ func readRows(file string) ([]Row, error) {
 	return rows, nil
 }
 
-// existing は、済んだ組を返す。モデルか採点の仕方が違う行があれば、混ぜずに誤りにする。
-func (r *runner) existing(regrade bool) (map[string]bool, error) {
+// existing は、済んだ組を返す。モデル、プロンプト、採点の仕方のどれかが違う行があれば、混ぜずに誤りにする。
+// prompts は、ケースの ID から、いまのプロンプトのハッシュへの対応。
+func (r *runner) existing(prompts map[string]string, regrade bool) (map[string]bool, error) {
 	file := filepath.Join(r.dir, "results.jsonl")
 	rows, err := readRows(file)
 	if err != nil {
@@ -275,6 +280,9 @@ func (r *runner) existing(regrade bool) (map[string]bool, error) {
 	for _, row := range rows {
 		if row.Model != r.model {
 			return nil, fmt.Errorf("%s holds results of %s; use another -variant for %s", r.dir, row.Model, r.model)
+		}
+		if row.Meta.PromptSHA != prompts[row.PromptID] {
+			return nil, fmt.Errorf("%s holds a result of %s for another prompt; use another -variant", r.dir, row.PromptID)
 		}
 		if row.Meta.Grader != graderSHA(r.judge) {
 			stale++

@@ -118,3 +118,19 @@ func TestExtract(t *testing.T) {
 		t.Errorf("a file was written outside the directory: %v", err)
 	}
 }
+
+func TestExistingRefusesOtherPrompts(t *testing.T) {
+	r := &runner{dir: t.TempDir(), model: "m", judge: "j"}
+	row := Row{PromptID: "a", Model: "m", Meta: Meta{Grader: graderSHA("j"), PromptSHA: "p1"}}
+	if err := r.appendLine("results.jsonl", row); err != nil {
+		t.Fatal(err)
+	}
+	if done, err := r.existing(map[string]string{"a": "p1"}, false); err != nil || !done[key("a", 0)] {
+		t.Errorf("same prompt: %v, %v", done, err)
+	}
+	for name, prompts := range map[string]map[string]string{"changed prompt": {"a": "p2"}, "removed case": {"b": "p1"}} {
+		if done, err := r.existing(prompts, true); err == nil {
+			t.Errorf("%s: want an error, got %v", name, done)
+		}
+	}
+}
