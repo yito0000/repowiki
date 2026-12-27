@@ -1,9 +1,12 @@
 package main
 
 import (
+	"archive/tar"
+	"bytes"
 	"encoding/json"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -82,5 +85,36 @@ func TestParseStream(t *testing.T) {
 	}
 	if _, err := parseStream(strings.NewReader(`{"type":"system","subtype":"init","apiKeySource":"ANTHROPIC_API_KEY"}`)); err == nil {
 		t.Error("an API key must be refused")
+	}
+}
+
+func TestExtract(t *testing.T) {
+	archive := func(name string) *bytes.Buffer {
+		var buf bytes.Buffer
+		w := tar.NewWriter(&buf)
+		if err := w.WriteHeader(&tar.Header{Name: name, Typeflag: tar.TypeReg, Mode: 0o644, Size: 1}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte("x")); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return &buf
+	}
+	root := t.TempDir()
+	dir := filepath.Join(root, "src")
+	if err := extract(archive("a/b.go"), dir); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "a", "b.go")); err != nil || string(b) != "x" {
+		t.Errorf("a/b.go = %q, %v", b, err)
+	}
+	if err := extract(archive("../evil.go"), dir); err == nil {
+		t.Error("a path outside the directory must be refused")
+	}
+	if _, err := os.Stat(filepath.Join(root, "evil.go")); !os.IsNotExist(err) {
+		t.Errorf("a file was written outside the directory: %v", err)
 	}
 }

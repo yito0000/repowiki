@@ -133,7 +133,12 @@ func checkout(ctx context.Context, repo, commit, dir string) error {
 	if err != nil {
 		return fmt.Errorf("git archive %s: %w: %s", commit, err, strings.TrimSpace(stderr.String()))
 	}
-	tr := tar.NewReader(bytes.NewReader(out))
+	return extract(bytes.NewReader(out), dir)
+}
+
+// extract は、tar の通常のファイルを dir に書き出す。dir の外を指すパスがあれば誤りにする。
+func extract(r io.Reader, dir string) error {
+	tr := tar.NewReader(r)
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -145,7 +150,11 @@ func checkout(ctx context.Context, repo, commit, dir string) error {
 		if h.Typeflag != tar.TypeReg {
 			continue
 		}
-		p := filepath.Join(dir, filepath.FromSlash(h.Name))
+		name := filepath.FromSlash(h.Name)
+		if !filepath.IsLocal(name) {
+			return fmt.Errorf("the archive has a path outside the directory: %q", h.Name)
+		}
+		p := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			return err
 		}
